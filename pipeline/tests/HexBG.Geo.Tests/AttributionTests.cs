@@ -13,5 +13,8 @@ public class AttributionTests
         Assert.Contains("usaciv", Attribution.Credits);
         Assert.Contains("Hexpaña", Attribution.Credits);
         Assert.Contains("MIT", Attribution.Credits);
+        Assert.Contains("CORINE Land Cover 2024", Attribution.Corine);
+        Assert.Contains("European Commission", Attribution.Corine);
+        Assert.Contains("eea.europa.eu/legal/copyright", Attribution.Corine);
     }
 }

@@ -54,7 +54,7 @@ What: 100 m land-cover raster, released Sep 2026.
 
 Licence: VERIFIED. EEA standard re-use policy: unless otherwise indicated, reuse for commercial or non-commercial purposes is permitted free of charge provided the source is acknowledged. Copyright holder: European Commission. Policy: https://www.eea.europa.eu/legal/copyright
 
-Exports: PARTIAL. The EEA datahub item for the CLC accounting layer (https://www.eea.europa.eu/en/datahub/dataset-redirect/DAT-214-en) lists CORINE Land Cover 2024, raster 100 m, version 21 (Sep 2026), already marked superseded by a newer version. The datahub pages do not respond to automated access (timeouts on repeated attempts), so resolve the direct GeoTIFF URL from a browser at build time, or use the Copernicus Land Monitoring Service distribution.
+Exports: RESOLVED direct URL, currently DISRUPTED at the EEA. The direct GeoTIFF on the EEA SDI public datastore, resolved via the EEA SDI dataset record a65428d3-bd66-4b47-bcf9-6bfd6fa5df0c (mirrored on data.europa.eu, DOI 10.2909/a65428d3-bd66-4b47-bcf9-6bfd6fa5df0c; datahub item DAT-214-en / a55d9224-a326-4cb1-9b9c-3a324520341a): https://sdi.eea.europa.eu/webdav/datastore/public/eea_r_3035_100_m_clc-2024-acc_p_2024_v21_r01 — CORINE Land Cover 2024 accounting layer, raster 100 m, EPSG:3035 (LAEA Europe), version 21 (released Sep 2026), 44 classes coded 111-523, TIFF. Registered in the pipeline as `corine-clc2024` (file `clc2024-acc-100m-v21.tif`). Status 2026-12: the URL returns HTTP 503 ("Temporary disruption to European Environment Agency online services"), the datahub pages hang and land.copernicus.eu is unreachable, so the download currently fails — the pipeline stops and reports (exit code 2, "download failed"), never substitutes an estimate, and the manifest records the source only after a real successful download. Retry at build time.
 
 ## 5. geoBoundaries
 
@@ -87,7 +87,7 @@ Exports: PARTIAL. Labour-market reviews and bulletins are published as HTML page
 ## Open items after this probe
 
 - [x] GDP regional vintage: 2024 confirmed (NSI announcement, 8921)
-- [ ] Confirm the CORINE 2024 direct download URL (datahub not machine-accessible; resolve in a browser or use Copernicus Land)
+- [x] Confirm the CORINE 2024 direct download URL — resolved to the EEA SDI public datastore GeoTIFF above (EEA SDI dataset record a65428d3-...; currently HTTP 503, EEA-side disruption)
 - [ ] Employment Agency: HTML confirmed, scraper needed, no bulk format
 - [x] Confirm the INFOSTAT export format per table; prefer SDMX and direct publication files — confirmed: direct time-series XLSX files are used (issue #3); INFOSTAT stays un-automated
 - [x] GRAO scraper spike: the tables are direct plain-text .txt downloads (windows-1251, pipe-delimited), not HTML pages; three pinned endpoints registered (issue #4)

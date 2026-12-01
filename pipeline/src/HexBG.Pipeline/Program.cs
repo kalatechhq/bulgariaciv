@@ -65,6 +65,7 @@ try
                     Console.WriteLine($"cross-file delta (reported, not smoothed): област {delta.Oblast} t41nm vs t41ob {SourceRegistry.GraoMunicipalities20260915Id}: permanent {delta.SettlementsPermanent} vs {delta.MunicipalitiesPermanent}, present {delta.SettlementsPresent} vs {delta.MunicipalitiesPresent}");
                 }
 
+                Console.WriteLine($"landcover: {summary.LandCover.HexesClassified} land hexes classified, {summary.LandCover.HexesNull} null, raster country area {summary.LandCover.RasterCountryAreaKm2:F1} km2 vs hex land area {summary.LandCover.HexLandAreaKm2:F1} km2, diff {summary.LandCover.DifferenceKm2:F1} km2 within tolerance {summary.LandCover.ToleranceKm2:F1} km2 ({Attribution.Corine})");
                 Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/, elections/, lenses/, reconciliation.json)");
                 return 0;
             }

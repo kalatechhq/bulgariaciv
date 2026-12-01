@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,6 +16,10 @@ namespace HexBG.Pipeline;
 /// </summary>
 public static class DerivedBuilder
 {
+    public const string LandCoverLensId = "landcover-2024";
+
+    public const string LandCoverLensFileName = "landcover-2024.json";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -118,6 +123,22 @@ public static class DerivedBuilder
             LensWriter.Write(lensesDir, lens);
         }
 
+        // the land-cover lens (issue #7) from the CORINE 2024 raster; Compute throws when the
+        // area reconciliation is out of tolerance, so the build fails
+        LandCoverSummary landCover;
+        using (var raster = ClcRaster.Open(cachePaths[SourceRegistry.CorineClc2024Id]))
+        {
+            var lens = LandCoverLens.Compute(raster, landHexes, country);
+            WriteLandCoverLens(Path.Combine(lensesDir, LandCoverLensFileName), lens, raster.CellWidthMeters);
+            landCover = new LandCoverSummary(
+                HexesClassified: lens.Hexes.Count(h => h.ClassShares is not null),
+                HexesNull: lens.Hexes.Count(h => h.ClassShares is null),
+                RasterCountryAreaKm2: lens.Reconciliation.RasterCountryAreaKm2,
+                HexLandAreaKm2: lens.Reconciliation.HexLandAreaKm2,
+                DifferenceKm2: lens.Reconciliation.DifferenceKm2,
+                ToleranceKm2: lens.Reconciliation.ToleranceKm2);
+        }
+
         var summary = new BuildSummary(
             SettlementsTotal: settlements.Count,
             WithCoordinates: settlements.Count - spine.WithoutCoordinates.Count,
@@ -140,7 +161,8 @@ public static class DerivedBuilder
             LensObshtinasWithoutAdm2: populationLens.ObshtinasWithoutAdm2,
             LensObshtinasWithoutPopulation: populationLens.ObshtinasWithoutPopulation,
             LensIds: PopulationLenses.Create(populationLens).Select(l => l.Id).ToList(),
-            OutDir: outDir);
+            OutDir: outDir,
+            LandCover: landCover);
         WriteSummary(Path.Combine(outDir, "summary.json"), summary);
         return summary;
     }
@@ -200,6 +222,63 @@ public static class DerivedBuilder
         File.WriteAllText(path, fc.ToJsonString(JsonOptions) + Environment.NewLine);
     }
 
+    private static void WriteLandCoverLens(string path, LandCoverResult lens, double cellSizeMeters)
+    {
+        var values = new JsonObject();
+        var classes = new JsonObject();
+        foreach (var hex in lens.Hexes)
+        {
+            values[hex.HexId] = hex.DominantClassCode is { } dominant ? JsonValue.Create(dominant) : null;
+            if (hex.ClassShares is null)
+            {
+                classes[hex.HexId] = null; // missing is null, never zero
+            }
+            else
+            {
+                var shares = new JsonObject();
+                foreach (var kv in hex.ClassShares.OrderBy(kv => kv.Key))
+                {
+                    shares[kv.Key.ToString(CultureInfo.InvariantCulture)] = kv.Value;
+                }
+
+                classes[hex.HexId] = shares;
+            }
+        }
+
+        var payload = new JsonObject
+        {
+            ["id"] = LandCoverLensId,
+            ["level"] = "hex",
+            ["year"] = 2024,
+            ["palette"] = "viridis",
+            ["titles"] = new JsonObject
+            {
+                ["bg"] = "Земно покритие 2024 (CORINE)",
+                ["en"] = "Land cover 2024 (CORINE)",
+            },
+            ["unit"] = new JsonObject
+            {
+                ["bg"] = "доминантен клас по CLC",
+                ["en"] = "dominant CLC class",
+            },
+            ["sourceIds"] = new JsonArray(SourceRegistry.CorineClc2024Id),
+            ["file"] = LandCoverLensFileName,
+            ["values"] = values,
+            ["classes"] = classes,
+            ["attribution"] = Attribution.Corine,
+            ["crs"] = $"EPSG:{ClcRaster.EpsgCode}",
+            ["cellSizeM"] = cellSizeMeters,
+            ["reconciliation"] = new JsonObject
+            {
+                ["rasterCountryAreaKm2"] = Math.Round(lens.Reconciliation.RasterCountryAreaKm2, 3),
+                ["hexLandAreaKm2"] = Math.Round(lens.Reconciliation.HexLandAreaKm2, 3),
+                ["differenceKm2"] = Math.Round(lens.Reconciliation.DifferenceKm2, 3),
+                ["toleranceKm2"] = Math.Round(lens.Reconciliation.ToleranceKm2, 3),
+            },
+        };
+        File.WriteAllText(path, payload.ToJsonString(JsonOptions) + Environment.NewLine);
+    }
+
     private static void WriteSummary(string path, BuildSummary s)
     {
         var payload = new
@@ -245,6 +324,24 @@ public static class DerivedBuilder
                     rule = "hex values are sums of settlement point values only; no areal interpolation of municipality values",
                 },
                 lenses = s.LensIds,
+            },
+            landcover = new
+            {
+                lens = LandCoverLensId,
+                file = LandCoverLensFileName,
+                year = 2024,
+                crs = $"EPSG:{ClcRaster.EpsgCode}",
+                hexesClassified = s.LandCover.HexesClassified,
+                hexesNull = s.LandCover.HexesNull,
+                reconciliation = new
+                {
+                    rasterCountryAreaKm2 = Math.Round(s.LandCover.RasterCountryAreaKm2, 3),
+                    hexLandAreaKm2 = Math.Round(s.LandCover.HexLandAreaKm2, 3),
+                    differenceKm2 = Math.Round(s.LandCover.DifferenceKm2, 3),
+                    toleranceKm2 = Math.Round(s.LandCover.ToleranceKm2, 3),
+                    rule = "raster cell centres inside ADM0 (EPSG:3035) vs exact land-hex areas (LAEA-Bulgaria); the build fails outside the tolerance",
+                },
+                attribution = Attribution.Corine,
             },
             attribution = new { geometry = Attribution.GeoBoundaries, credits = Attribution.Credits },
         };

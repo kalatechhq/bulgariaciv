@@ -50,6 +50,16 @@ Source: the ЦИК open-data `export.zip` of each round (the updated database ac
 - Reconciliation: the sum over the 265 municipalities and the file's own country row must both equal the published official total 6,423,207 exactly, or the build fails. The `run` command prints the reconciliation summary; `summary.json` carries it.
 - Density spot-check: geometry area of the 265 mapped municipalities is 110,877.3 km², so national density is 6,423,207 / 110,877.3 = 57.9/km² — the same 57.9/km² NSI publishes for 31.12.2025 (6,423,207 over the official territory 110,993.6 km²). The geometry area differs from the cadastral area by ~0.1%; municipality densities use the geometry area consistently.
 
+## Land-cover lens (CORINE 2024)
+
+- **Source.** CORINE Land Cover 2024 accounting layer, registered as `corine-clc2024`: direct GeoTIFF on the EEA SDI public datastore, `https://sdi.eea.europa.eu/webdav/datastore/public/eea_r_3035_100_m_clc-2024-acc_p_2024_v21_r01` (resolved via the EEA SDI dataset record a65428d3-bd66-4b47-bcf9-6bfd6fa5df0c, DOI 10.2909/a65428d3-bd66-4b47-bcf9-6bfd6fa5df0c, datahub item DAT-214-en). Raster 100 m, EPSG:3035 (LAEA Europe), version 21 (released Sep 2026), single band, CLC class codes 111-523, nodata where unclassified. Licence: EEA standard re-use policy, https://www.eea.europa.eu/legal/copyright. See docs/SOURCES.md section 4 for the current download status.
+- **Clip.** All raster reads are clipped to the national bbox: every pixel window is the intersection of the requested EPSG:3035 envelope (country polygon or hex polygon) with the raster bounds.
+- **Zonal statistics.** For every land hex (polygon transformed LAEA-Bulgaria → WGS84 → EPSG:3035), count the raster cell CENTRES inside the hex polygon per CLC class code; nodata cells are excluded from the tally. Per-hex class shares are those counts as fractions of the classified cells. Hex values are sums of raster cells — direct measurements, no areal interpolation in v1.0.
+- **Missing is null.** A land hex with zero classified raster cells gets null shares (and a null dominant class in `values`), never zero.
+- **One vintage.** The lens is labelled 2024 (`out/lenses/landcover-2024.json`, `year: 2024`).
+- **Area reconciliation.** The raster-derived country area — every raster cell whose centre is inside the ADM0 country polygon in EPSG:3035 (nodata included: it measures the polygon's area at cell resolution), each cell 100 m × 100 m = 1 ha — must match the sum of the land-hex areas (exact in the LAEA-Bulgaria plane) within a tolerance of **2% of the larger of the two areas**. The lens build throws — the build fails — when the difference is outside the tolerance, and the per-lens reconciliation summary (both areas, difference, tolerance) is printed by the pipeline and written to the lens file and `summary.json`. On Bulgaria-shaped geometry the boundary-hex effect is ~0.8% of the country area, so 2% leaves margin while still catching a wrong raster, CRS or country polygon.
+- **Attribution.** "CORINE Land Cover 2024 (c) European Commission / EEA — EEA standard re-use policy, https://www.eea.europa.eu/legal/copyright".
+
 ## Known limitations
 
 Any assumption that affects displayed values must be stated here.

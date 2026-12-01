@@ -25,4 +25,5 @@ public sealed record BuildSummary(
     IReadOnlyList<string> LensObshtinasWithoutAdm2,
     IReadOnlyList<string> LensObshtinasWithoutPopulation,
     IReadOnlyList<string> LensIds,
-    string OutDir);
+    string OutDir,
+    LandCoverSummary LandCover);
