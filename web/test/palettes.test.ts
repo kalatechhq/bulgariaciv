@@ -29,14 +29,13 @@ function isBlueDominant(hex: string): boolean {
 }
 
 describe('palettes', () => {
-    it('contains no red-green pair in any data palette', () => {
+    it('contains no red-dominant and green-dominant stop together in any data palette', () => {
         for (const palette of DataPalettes) {
-            const reds = palette.stops.filter(isRedDominant);
-            const greens = palette.stops.filter(isGreenDominant);
-            expect({ palette: palette.name, reds, greens }).toEqual({
+            const hasRed = palette.stops.some(isRedDominant);
+            const hasGreen = palette.stops.some(isGreenDominant);
+            expect({ palette: palette.name, redGreenPair: hasRed && hasGreen }).toEqual({
                 palette: palette.name,
-                reds: [],
-                greens: []
+                redGreenPair: false
             });
         }
     });
@@ -62,18 +61,38 @@ describe('palettes', () => {
         expect(names).toEqual(expect.arrayContaining(['viridis', 'magma', 'inferno', 'plasma']));
     });
 
-    it('has diverging palettes with a blue-ish and a red/orange-ish endpoint', () => {
+    it('has diverging palettes whose endpoints are not a red-green pair', () => {
         expect(DivergingPalettes.length).toBeGreaterThanOrEqual(2);
         for (const palette of DivergingPalettes) {
             const first = palette.stops[0];
             const last = palette.stops[palette.stops.length - 1];
-            const firstIsBlueOrNeutral = isBlueDominant(first) || !isRedDominant(first);
-            expect(firstIsBlueOrNeutral).toBe(true);
-            expect(isRedDominant(last) || hexToRgb(last)[0] > hexToRgb(last)[2]).toBe(true);
+            const endpointsAreRedGreen =
+                (isRedDominant(first) && isGreenDominant(last)) ||
+                (isGreenDominant(first) && isRedDominant(last));
+            expect({ palette: palette.name, endpointsAreRedGreen }).toEqual({
+                palette: palette.name,
+                endpointsAreRedGreen: false
+            });
         }
+    });
+
+    it('has a blue-to-vermillion diverging palette with Okabe-Ito endpoints', () => {
         const blueVermillion = paletteByName('blue-vermillion');
+        expect(blueVermillion.kind).toBe('diverging');
         expect(blueVermillion.stops[0]).toBe('#0072B2');
-        expect(blueVermillion.stops[blueVermillion.stops.length - 1]).toBe('#D55E00');
+        expect(isBlueDominant(blueVermillion.stops[0])).toBe(true);
+        const last = blueVermillion.stops[blueVermillion.stops.length - 1];
+        expect(last).toBe('#D55E00');
+        expect(hexToRgb(last)[0] > hexToRgb(last)[2]).toBe(true);
+    });
+
+    it('has a purple-to-orange diverging palette', () => {
+        const purpleOrange = paletteByName('purple-orange');
+        expect(purpleOrange.kind).toBe('diverging');
+        expect(purpleOrange.stops[0]).toBe('#CC79A7');
+        const last = purpleOrange.stops[purpleOrange.stops.length - 1];
+        expect(last).toBe('#E69F00');
+        expect(hexToRgb(last)[0] > hexToRgb(last)[2]).toBe(true);
     });
 
     it('buildScale maps the domain endpoints to the palette endpoints', () => {
