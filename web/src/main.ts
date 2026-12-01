@@ -9,7 +9,7 @@ import type { Level } from './levels';
 import { HexMap, loadBaseData } from './map';
 import { renderLegend } from './legend';
 import { renderProvenance } from './provenance';
-import { currentRoute, renderAbout, renderHeader, renderLensBar } from './ui';
+import { currentRoute, ensureMapView, renderAbout, renderHeader, renderLensBar } from './ui';
 
 interface State {
     lang: Lang;
@@ -128,27 +128,13 @@ function renderMapView(): void {
     if (!main) {
         return;
     }
-    main.replaceChildren();
-    const view = document.createElement('div');
-    view.id = 'map-view';
-    const canvas = document.createElement('div');
-    canvas.id = 'map-canvas';
-    const lensBar = document.createElement('div');
-    lensBar.id = 'lens-bar';
-    const legend = document.createElement('div');
-    legend.id = 'legend';
-    const panel = document.createElement('aside');
-    panel.id = 'provenance-panel';
-    panel.hidden = !state.provenanceOpen;
-    const tooltip = document.createElement('div');
-    tooltip.id = 'map-tooltip';
-    view.append(canvas, lensBar, legend, panel, tooltip);
-    main.append(view);
+    const elements = ensureMapView(main);
     renderLensBarView();
     renderLegendView();
     renderProvenanceView();
     if (!state.hexMap) {
-        void initMap(canvas, tooltip);
+        void initMap(elements.canvas, elements.tooltip);
+
     } else {
         state.hexMap.map.resize();
         state.hexMap.setTooltipText(tooltipText);

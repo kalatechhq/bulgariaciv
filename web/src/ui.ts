@@ -9,6 +9,50 @@ export function currentRoute(): Route {
     return window.location.hash.startsWith('#/about') ? 'about' : 'map';
 }
 
+export interface MapViewElements {
+    view: HTMLElement;
+    canvas: HTMLElement;
+    lensBar: HTMLElement;
+    legend: HTMLElement;
+    panel: HTMLElement;
+    tooltip: HTMLElement;
+}
+
+// Builds the map view skeleton once and reuses it on later renders: the
+// MapLibre map is bound to its canvas element, so recreating the element on
+// every route change (e.g. map -> about -> map) would detach it and leave a
+// blank map.
+export function ensureMapView(main: HTMLElement): MapViewElements {
+    const existing = main.querySelector<HTMLElement>('#map-view');
+    if (existing) {
+        return {
+            view: existing,
+            canvas: existing.querySelector<HTMLElement>('#map-canvas') as HTMLElement,
+            lensBar: existing.querySelector<HTMLElement>('#lens-bar') as HTMLElement,
+            legend: existing.querySelector<HTMLElement>('#legend') as HTMLElement,
+            panel: existing.querySelector<HTMLElement>('#provenance-panel') as HTMLElement,
+            tooltip: existing.querySelector<HTMLElement>('#map-tooltip') as HTMLElement
+        };
+    }
+    main.replaceChildren();
+    const view = document.createElement('div');
+    view.id = 'map-view';
+    const canvas = document.createElement('div');
+    canvas.id = 'map-canvas';
+    const lensBar = document.createElement('div');
+    lensBar.id = 'lens-bar';
+    const legend = document.createElement('div');
+    legend.id = 'legend';
+    const panel = document.createElement('aside');
+    panel.id = 'provenance-panel';
+    panel.hidden = true;
+    const tooltip = document.createElement('div');
+    tooltip.id = 'map-tooltip';
+    view.append(canvas, lensBar, legend, panel, tooltip);
+    main.append(view);
+    return { view, canvas, lensBar, legend, panel, tooltip };
+}
+
 export interface HeaderCallbacks {
     onLangChange(lang: Lang): void;
     onProvenanceToggle(): void;

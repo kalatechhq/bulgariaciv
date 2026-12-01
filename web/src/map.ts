@@ -199,7 +199,11 @@ export class HexMap {
             zoom: 6,
             attributionControl: false
         });
-        this.map.addControl(new maplibregl.AttributionControl({ customAttribution: '© OpenStreetMap contributors' }));
+        this.map.addControl(
+            new maplibregl.AttributionControl({
+                customAttribution: '© OpenStreetMap contributors · geoBoundaries (CC BY 4.0) — geoboundaries.org'
+            })
+        );
         this.map.addControl(new maplibregl.NavigationControl());
         this.map.on('load', () => {
             this.map.addImage('hatch', makeHatchImage());
