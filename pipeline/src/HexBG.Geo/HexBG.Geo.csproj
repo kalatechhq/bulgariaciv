@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MaxRev.Gdal.Universal" Version="3.13.3.653" />
     <PackageReference Include="NetTopologySuite" Version="2.6.0" />
     <PackageReference Include="ProjNet" Version="2.1.0" />
   </ItemGroup>

@@ -16,7 +16,8 @@ public static class Epsg3035Projection
 {
     public const int EpsgCode = 3035;
 
-    private const string Wkt = """
+    public const string Wkt = """
+
         PROJCS["ETRS89-extended / LAEA Europe",
           GEOGCS["ETRS89",
             DATUM["European_Terrestrial_Reference_System_1989",
