@@ -1,4 +1,6 @@
 using HexBG.Geo;
+
+using HexBG.Lenses;
 using HexBG.Pipeline;
 using HexBG.Sources;
 
@@ -48,6 +50,23 @@ try
                 Console.WriteLine($"lens population-2025: density on ADM2 geometry area {summary.LensAreaKm2:F1} km2 (national {summary.LensNationalSum / summary.LensAreaKm2:F1} per km2); hex aggregation: {summary.LensSettlementsWithValue} settlements with point values, {summary.LensSettlementsWithoutValue} without (no areal interpolation); lenses: {string.Join(", ", summary.LensIds)}");
 
                 Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/, elections/, lenses/)");
+                var lensSummary = GraoLensBuilder.Build(cachePaths, outDir);
+                foreach (var lens in lensSummary.Lenses)
+                {
+                    Console.WriteLine($"lens: {lens.Id} ({lens.File}) snapshot {lens.SnapshotDate:yyyy-MM-dd}: {lens.Rows} rows, {lens.Matched} matched, {lens.Ambiguous} ambiguous, {lens.Unmatched} unmatched, {lens.NullCount} null; permanent {lens.SumPermanent} vs printed {lens.PrintedPermanentTotal}, present {lens.SumPresent} vs printed {lens.PrintedPresentTotal}");
+                }
+
+                foreach (var table in lensSummary.Tables)
+                {
+                    Console.WriteLine($"reconcile: {table.SourceId} snapshot {table.SnapshotDate:yyyy-MM-dd}: {table.Blocks} blocks, {table.Rows} rows, permanent {table.SumPermanent} vs printed {table.PrintedPermanent}, present {table.SumPresent} vs printed {table.PrintedPresent}" + (table.SumSettlementCount is { } count ? $", settlements {count} vs printed {table.PrintedSettlementCount}" : string.Empty));
+                }
+
+                foreach (var delta in lensSummary.CrossFileDeltas)
+                {
+                    Console.WriteLine($"cross-file delta (reported, not smoothed): област {delta.Oblast} t41nm vs t41ob {SourceRegistry.GraoMunicipalities20260915Id}: permanent {delta.SettlementsPermanent} vs {delta.MunicipalitiesPermanent}, present {delta.SettlementsPresent} vs {delta.MunicipalitiesPresent}");
+                }
+
+                Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/, elections/, lenses/, reconciliation.json)");
                 return 0;
             }
 
