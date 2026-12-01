@@ -25,6 +25,41 @@ describe('ensureMapView', () => {
     });
 });
 
+describe('route navigation', () => {
+    it('Navigate_MapAboutMap_KeepsTheSameMapCanvasAttached', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+        const before = ensureMapView(main);
+        renderAbout(main, 'en');
+        const mapView = main.querySelector<HTMLElement>('#map-view');
+        expect(mapView).not.toBeNull();
+        expect(mapView?.hidden).toBe(true);
+        expect(main.querySelector('#about-view')).not.toBeNull();
+        const after = ensureMapView(main);
+        expect(after.canvas).toBe(before.canvas);
+        expect(main.querySelectorAll('#map-canvas')).toHaveLength(1);
+        expect(mapView?.hidden).toBe(false);
+        expect(main.querySelector<HTMLElement>('#about-view')?.hidden).toBe(true);
+    });
+
+    it('RenderAbout_AgainOnSameContainer_ReusesAboutViewAndKeepsMapViewAttached', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+        const map = ensureMapView(main);
+        renderAbout(main, 'en');
+        const aboutFirst = main.querySelector<HTMLElement>('#about-view');
+        expect(aboutFirst?.textContent).toContain('About HexBG');
+        renderAbout(main, 'bg');
+        const aboutSecond = main.querySelector<HTMLElement>('#about-view');
+        expect(aboutSecond).toBe(aboutFirst);
+        expect(main.querySelectorAll('#about-view')).toHaveLength(1);
+        expect(aboutSecond?.hidden).toBe(false);
+        expect(aboutSecond?.textContent).toContain('Относно HexBG');
+        expect(main.querySelector('#map-view')).toBe(map.view);
+        expect(map.view.hidden).toBe(true);
+    });
+});
+
 describe('renderLensBar', () => {
     const index = parseLensIndex([
         {
