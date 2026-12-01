@@ -119,7 +119,7 @@ public static class PopulationLensBuilder
         foreach (var claimed in map.GroupBy(kv => kv.Value.ShapeId, StringComparer.Ordinal).Where(g => g.Count() > 1))
         {
             var keep = claimed
-                .OrderByDescending(kv => votes[kv.Key].Values.Max())
+                .OrderByDescending(kv => votes.TryGetValue(kv.Key, out var c) ? c.Values.Max() : 0)
                 .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
                 .First();
             foreach (var kv in claimed)
