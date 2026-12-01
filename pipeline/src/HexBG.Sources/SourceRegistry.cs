@@ -7,6 +7,17 @@ namespace HexBG.Sources;
 public sealed class SourceRegistry
 {
     public const string EkatteId = "ekatte";
+    public const string EkatteSpineId = "ekatte-spine";
+    public const string EkatteLocationsId = "ekatte-locations";
+    public const string GeoBoundariesAdm0Id = "geoboundaries-adm0";
+    public const string GeoBoundariesAdm1Id = "geoboundaries-adm1";
+    public const string GeoBoundariesAdm2Id = "geoboundaries-adm2";
+
+    private const string GeoBoundariesSnapshot =
+        "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR";
+
+    private const string GeoBoundariesLicense =
+        "gbOpen — CC BY 4.0 / ODbL; attribution: geoBoundaries, https://www.geoboundaries.org/ — see docs/SOURCES.md";
 
     private readonly Dictionary<string, SourceEntry> _sources;
 
@@ -43,5 +54,40 @@ public sealed class SourceRegistry
             License: "NSI Licence v2.0 (attribution) — see docs/SOURCES.md",
             Notes: "Join spine for every dataset: ЕКАТТЕ codes.",
             FileName: "Ekatte.zip"),
+        new SourceEntry(
+            EkatteSpineId,
+            "ЕКАТТЕ classifier — full territorial-units JSON export (NSI, nrnm.nsi.bg)",
+            "https://nrnm.nsi.bg/ekatte/territorial-units/json",
+            License: "NSI Licence v2.0 (attribution) — see docs/SOURCES.md",
+            Notes: "All settlements keyed by ЕКАТТЕ with oblast/obshtina parent keys — the spine table for issue #2.",
+            FileName: "ekatte-territorial-units.json"),
+        new SourceEntry(
+            EkatteLocationsId,
+            "Settlement coordinates CSV extract (yurukov/Bulgaria-geocoding, settlements_loc.csv)",
+            "https://raw.githubusercontent.com/yurukov/Bulgaria-geocoding/master/settlements_loc.csv",
+            License: "Open reference tables (yurukov/Bulgaria-geocoding); underlying ЕКАТТЕ data under NSI Licence v2.0 — see docs/SOURCES.md",
+            Notes: "lon/lat per ЕКАТТЕ code; joined onto the spine, never substituted.",
+            FileName: "settlements_loc.csv"),
+        new SourceEntry(
+            GeoBoundariesAdm0Id,
+            "geoBoundaries BGR ADM0 GeoJSON (country boundary)",
+            $"{GeoBoundariesSnapshot}/ADM0/geoBoundaries-BGR-ADM0.geojson",
+            License: GeoBoundariesLicense,
+            Notes: "Administrative geometry for issue #2.",
+            FileName: "geoBoundaries-BGR-ADM0.geojson"),
+        new SourceEntry(
+            GeoBoundariesAdm1Id,
+            "geoBoundaries BGR ADM1 GeoJSON (28 districts / oblasti)",
+            $"{GeoBoundariesSnapshot}/ADM1/geoBoundaries-BGR-ADM1.geojson",
+            License: GeoBoundariesLicense,
+            Notes: "Administrative geometry for issue #2.",
+            FileName: "geoBoundaries-BGR-ADM1.geojson"),
+        new SourceEntry(
+            GeoBoundariesAdm2Id,
+            "geoBoundaries BGR ADM2 GeoJSON (265 municipalities / obshtini)",
+            $"{GeoBoundariesSnapshot}/ADM2/geoBoundaries-BGR-ADM2.geojson",
+            License: GeoBoundariesLicense,
+            Notes: "Administrative geometry for issue #2.",
+            FileName: "geoBoundaries-BGR-ADM2.geojson"),
     };
 }

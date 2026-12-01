@@ -1,7 +1,10 @@
+using HexBG.Geo;
+using HexBG.Pipeline;
 using HexBG.Sources;
 
 var cacheDir = OptionValue(args, "--cache") ?? Downloader.DefaultCacheDir;
 var manifestPath = OptionValue(args, "--manifest") ?? FindDefaultManifestPath();
+var outDir = OptionValue(args, "--out") ?? Path.Combine(Path.GetDirectoryName(manifestPath)!, "out");
 var command = args.FirstOrDefault() ?? "help";
 
 try
@@ -26,6 +29,14 @@ try
                 Console.WriteLine($"{Status(result)} {r.Id}: {r.Url} ({r.SizeBytes} bytes, sha256 {r.Sha256[..12]}..., {r.DownloadedAt:u})");
             }
             Console.WriteLine($"manifest: {manifestPath} ({manifest.Sources.Count} source(s))");
+
+            var cachePaths = results.ToDictionary(r => r.Source.Id, r => r.CachePath, StringComparer.OrdinalIgnoreCase);
+            var summary = DerivedBuilder.Build(cachePaths, outDir);
+            Console.WriteLine($"spine: {summary.SettlementsTotal} settlements ({summary.WithCoordinates} with coordinates, {summary.WithoutCoordinates.Count} without: {string.Join(", ", summary.WithoutCoordinates)})");
+            Console.WriteLine($"admin: ADM0={summary.Adm0Features} ADM1={summary.Adm1Features} ADM2={summary.Adm2Features} ({Attribution.GeoBoundaries})");
+            Console.WriteLine($"hexgrid: {summary.LandHexes} land hexes, {HexGrid.CornerToCornerMeters / 1000.0} km corner to corner, {HexGrid.AreaSquareKilometers:F2} km2 each, {BulgariaProjection.ProjectionName} lat_0={BulgariaProjection.LatitudeOfCenter} lon_0={BulgariaProjection.LongitudeOfCenter}");
+            Console.WriteLine($"assignment: {summary.SettlementsAssignedToHex} settlements in exactly one hex, {summary.SettlementsUnassigned} unassigned");
+            Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/)");
             return 0;
         }
         default:

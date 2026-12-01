@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HexBG.Sources\HexBG.Sources.csproj" />
+    <ProjectReference Include="..\HexBG.Geo\HexBG.Geo.csproj" />
   </ItemGroup>
 
 </Project>
