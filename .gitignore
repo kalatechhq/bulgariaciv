@@ -55,3 +55,7 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# HexBG download cache (the cache normally lives outside the repo, e.g. ~/.hexbg/cache; ignore any local one)
+.hexbg-cache/
+*.part
