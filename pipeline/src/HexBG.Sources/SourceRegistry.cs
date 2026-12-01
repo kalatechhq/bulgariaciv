@@ -165,7 +165,6 @@ public sealed class SourceRegistry
             Notes: "Official publication behind https://www.nsi.bg/press-release/naselenie-i-demografski-procesi-2025-godina-okonchatelni-danni-9002 (issue #3). The reconciliation test compares the municipality sum against the published national total 6,423,207.",
             FileName: "naselenie_i_demografski_procesi_2025_final.pdf"),
         new SourceEntry(
-<<<<<<< HEAD
             GraoSettlements20260915Id,
             "ГРАО population register — settlements by oblast, obshtina and settlement (t41nm, snapshot 15.09.2026)",
             "https://www.grao.bg/tna/t41nm-15-09-2026_2.txt",
