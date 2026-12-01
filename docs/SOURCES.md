@@ -1,6 +1,6 @@
 # Data sources, licences and export probe
 
-Verification date: 2026-12-01. This file records the licence and machine-readability probe for every planned v1.0 and v1.1 source. Status: VERIFIED means the licence was read at the source or the portal states the terms explicitly; PARTIAL means the format or endpoint still needs confirmation at build time.
+Verification date: 2026-12-01 (round 1 and round 2). This file records the licence and machine-readability probe for every planned v1.0 and v1.1 source. Status: VERIFIED means the licence was read at the source or the portal states the terms explicitly; PARTIAL means the format or endpoint still needs confirmation at build time.
 
 ## 1. NSI, National Statistical Institute
 
@@ -8,7 +8,9 @@ What: population and demographic processes (final, 31 Dec 2025), GDP at regional
 
 Licence: VERIFIED. NSI Licence v2.0 is an attribution licence: reproduction, distribution and use, including commercial, without third-party consent, provided the source is cited; the original meaning must not be distorted. Excluded from reuse: statistical secret and personal data. Licence text: https://www.nsi.bg/pages/licenz-za-izpolzvaneto-na-statisticheskata-informaciya-proizvejdana-i-razprostranyavana-ot-nacionalniya-statisticheski-institut-485
 
-Exports: INFOSTAT (https://infostat.nsi.bg/infostat) interactive queries, SDMX 2.0 file downloads (GDP regional), Excel and PDF publications. PARTIAL: the exact INFOSTAT export format per table (XLSX, CSV, SDMX) to confirm at build time.
+Exports: INFOSTAT (https://infostat.nsi.bg/infostat) is an interactive query platform (web application) for custom tables; it is fragile to automate. The automation-friendly routes are the direct publication files and the SDMX 2.0 downloads. PARTIAL: the export format per table (XLSX, CSV, SDMX) to confirm at build time; prefer direct file endpoints over scraping INFOSTAT.
+
+GDP vintage: the latest regional GDP release covers 2024, announced at https://www.nsi.bg/announcement/bruten-vatreshen-produkt-bvp-regionalno-nivo-8921 (NUTS2 planning regions reported in the announcement). Confirm the NUTS3 district breakdown inside the SDMX export.
 
 Census 2021: results go through INFOSTAT and theme Excel downloads; per-settlement detail varies by theme; verify per lens in v1.1.
 
@@ -38,7 +40,7 @@ What: 100 m land-cover raster, released Sep 2026.
 
 Licence: VERIFIED. EEA standard re-use policy: unless otherwise indicated, reuse for commercial or non-commercial purposes is permitted free of charge provided the source is acknowledged. Copyright holder: European Commission. Policy: https://www.eea.europa.eu/legal/copyright
 
-Exports: PARTIAL. GeoTIFF through the EEA datahub; the datahub page timed out twice during the probe, so confirm the direct download URL at build time.
+Exports: PARTIAL. The EEA datahub item for the CLC accounting layer (https://www.eea.europa.eu/en/datahub/dataset-redirect/DAT-214-en) lists CORINE Land Cover 2024, raster 100 m, version 21 (Sep 2026), already marked superseded by a newer version. The datahub pages do not respond to automated access (timeouts on repeated attempts), so resolve the direct GeoTIFF URL from a browser at build time, or use the Copernicus Land Monitoring Service distribution.
 
 ## 5. geoBoundaries
 
@@ -62,7 +64,7 @@ What: registered unemployment by municipality, monthly, from the maintained labo
 
 Licence: no explicit open-data statement found; the statistics are public sector information under ЗДОI. Attribute the agency.
 
-Exports: PARTIAL. Statistics are published as HTML pages with tables; the monthly municipality table format (XLS versus HTML) to confirm at build time. Historical bulk data has previously required a ЗДОI request, so do not count on bulk downloads for long series.
+Exports: PARTIAL. Labour-market reviews and bulletins are published as HTML pages with municipality-level unemployment (example: https://www.az.government.bg/bg/stats/view/4/438/); no bulk download or machine-readable format found; scraping required. Historical bulk data has previously required a ЗДОI request, so do not count on bulk downloads for long series.
 
 ## Attribution block, draft for the About page
 
@@ -70,9 +72,9 @@ Exports: PARTIAL. Statistics are published as HTML pages with tables; the monthl
 
 ## Open items after this probe
 
-- [ ] Confirm the CORINE 2024 direct download URL (datahub page timed out)
-- [ ] Confirm the Employment Agency monthly municipality table format
-- [ ] Confirm the INFOSTAT export format per table
+- [x] GDP regional vintage: 2024 confirmed (NSI announcement, 8921)
+- [ ] Confirm the CORINE 2024 direct download URL (datahub not machine-accessible; resolve in a browser or use Copernicus Land)
+- [ ] Employment Agency: HTML confirmed, scraper needed, no bulk format
+- [ ] Confirm the INFOSTAT export format per table; prefer SDMX and direct publication files
 - [ ] GRAO scraper spike: HTML structure per oblast page
 - [ ] Census 2021 per-settlement availability per lens theme (v1.1)
-- [ ] Confirm the latest GDP vintage inside the SDMX export
