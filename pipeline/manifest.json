@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T16:07:15.1421874+00:00",
+  "generatedAt": "2026-12-01T16:20:17.8959648+00:00",
   "sources": [
     {
       "id": "ekatte",
@@ -21,9 +21,9 @@
       "id": "ekatte-spine",
       "name": "ЕКАТТЕ classifier — full territorial-units JSON export (NSI, nrnm.nsi.bg)",
       "url": "https://nrnm.nsi.bg/ekatte/territorial-units/json",
-      "downloadedAt": "2026-12-01T16:07:13.8924708+00:00",
+      "downloadedAt": "2026-12-01T16:20:16.36627+00:00",
       "sizeBytes": 2449274,
-      "sha256": "5f368dc1da05a66bbeac11016f974d2b84719db3ed5b41fbfde068bd2f8edd52"
+      "sha256": "d86f78d0ea1df0780b2f50c555ada5fe34e7dd78637fbba578366f6d65fb47b2"
     },
     {
       "id": "geoboundaries-adm0",

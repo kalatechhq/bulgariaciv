@@ -15,6 +15,7 @@ public sealed record BuildSummary(
     int Adm0Features,
     int Adm1Features,
     int Adm2Features,
+    int GridHexes,
     int LandHexes,
     int SettlementsAssignedToHex,
     int SettlementsUnassigned,
@@ -79,7 +80,7 @@ public static class DerivedBuilder
         }
 
         WriteSpine(Path.Combine(outDir, "spine.json"), settlements);
-        WriteHexGrid(Path.Combine(outDir, "hexgrid.geojson"), landHexes);
+        WriteHexGrid(Path.Combine(outDir, "hexgrid.geojson"), allHexes, landHexes);
         var summary = new BuildSummary(
             SettlementsTotal: settlements.Count,
             WithCoordinates: settlements.Count - spine.WithoutCoordinates.Count,
@@ -87,6 +88,7 @@ public static class DerivedBuilder
             Adm0Features: adm0.Features.Count,
             Adm1Features: adm1.Features.Count,
             Adm2Features: adm2.Features.Count,
+            GridHexes: allHexes.Count,
             LandHexes: landHexes.Count,
             SettlementsAssignedToHex: assigned,
             SettlementsUnassigned: unassigned,
@@ -107,12 +109,15 @@ public static class DerivedBuilder
         File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions) + Environment.NewLine);
     }
 
-    private static void WriteHexGrid(string path, IReadOnlyList<HexCell> hexes)
+    private static void WriteHexGrid(string path, IReadOnlyList<HexCell> allHexes, IReadOnlyList<HexCell> landHexes)
     {
+        var landIds = new HashSet<string>(landHexes.Select(h => h.Id), StringComparer.Ordinal);
         var features = new JsonArray();
-        foreach (var hex in hexes)
+        foreach (var hex in allHexes)
         {
             var unprojected = (Polygon)BulgariaProjection.Unproject(hex.Polygon);
+            var ring = new JsonArray(unprojected.Shell.Coordinates
+                .Select(c => (JsonNode)new JsonArray(c.X, c.Y)).ToArray());
             features.Add(new JsonObject
             {
                 ["type"] = "Feature",
@@ -120,12 +125,12 @@ public static class DerivedBuilder
                 {
                     ["id"] = hex.Id,
                     ["areaKm2"] = Math.Round(HexGrid.AreaSquareKilometers, 3),
+                    ["land"] = landIds.Contains(hex.Id),
                 },
                 ["geometry"] = new JsonObject
                 {
                     ["type"] = "Polygon",
-                    ["coordinates"] = new JsonArray(unprojected.Shell.Coordinates
-                        .Select(c => (JsonNode)new JsonArray(c.X, c.Y)).ToArray()),
+                    ["coordinates"] = new JsonArray(ring), // Polygon = array of rings
                 },
             });
         }
@@ -137,6 +142,8 @@ public static class DerivedBuilder
                 ["projection"] = $"{BulgariaProjection.ProjectionName} lat_0={BulgariaProjection.LatitudeOfCenter} lon_0={BulgariaProjection.LongitudeOfCenter}",
                 ["hexCornerToCornerM"] = HexGrid.CornerToCornerMeters,
                 ["hexAreaKm2"] = Math.Round(HexGrid.AreaSquareKilometers, 3),
+                ["gridHexes"] = allHexes.Count,
+                ["landHexes"] = landHexes.Count,
                 ["attribution"] = Attribution.GeoBoundaries,
             },
             ["features"] = features,
@@ -159,6 +166,7 @@ public static class DerivedBuilder
                 projection = $"{BulgariaProjection.ProjectionName} lat_0={BulgariaProjection.LatitudeOfCenter} lon_0={BulgariaProjection.LongitudeOfCenter}",
                 hexCornerToCornerM = HexGrid.CornerToCornerMeters,
                 hexAreaKm2 = Math.Round(HexGrid.AreaSquareKilometers, 3),
+                gridHexes = s.GridHexes,
                 landHexes = s.LandHexes,
             },
             assignment = new

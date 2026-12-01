@@ -42,7 +42,7 @@ try
         default:
             Console.WriteLine("usage:");
             Console.WriteLine("  hexbg-pipeline fetch <sourceId> [--cache <dir>] [--manifest <path>]");
-            Console.WriteLine("  hexbg-pipeline run [--cache <dir>] [--manifest <path>]");
+            Console.WriteLine("  hexbg-pipeline run [--cache <dir>] [--manifest <path>] [--out <dir>]");
             return command == "help" ? 0 : 1;
     }
 }

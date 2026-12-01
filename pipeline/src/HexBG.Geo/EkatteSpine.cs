@@ -3,17 +3,18 @@ using System.Text.Json;
 
 namespace HexBG.Geo;
 
-/// <summary>One spine row: a settlement keyed by its ЕКАТТЕ code, with parent keys and coordinates.</summary>
+/// <summary>One spine row: a settlement keyed by its ЕКАТТЕ code, with parent keys and coordinates.
+/// Missing values are null, never zero or empty-string stand-ins (docs/METHOD.md).</summary>
 public sealed record Settlement(
     string Ekatte,
-    string Name,
+    string? Name,
     string? NameEn,
-    int Kind,
-    int Category,
-    string Oblast,
-    string OblastName,
-    string Obshtina,
-    string ObshtinaName,
+    int? Kind,
+    int? Category,
+    string? Oblast,
+    string? OblastName,
+    string? Obshtina,
+    string? ObshtinaName,
     string? Kmetstvo,
     double? Lon,
     double? Lat,
@@ -42,24 +43,28 @@ public static class EkatteSpine
             throw new InvalidDataException($"Expected a JSON array in {territorialUnitsJsonPath}");
 
         var settlements = new List<Settlement>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var element in doc.RootElement.EnumerateArray())
         {
-            // the export's last row is metadata ("Дата и час на изготвяне на справката"...) — skip rows without an ЕКАТТЕ code
+            // the export's trailing row is metadata ("Дата и час на изготвяне на справката"...) — rows without an ЕКАТТЕ
+            // code are not settlements and are skipped (as of 2026-12-01: 5,257 rows = 5,256 settlements + 1 metadata row)
             if (!element.TryGetProperty("ekatte", out var ekatteEl) || ekatteEl.ValueKind != JsonValueKind.String)
                 continue;
 
             var ekatte = ekatteEl.GetString()!;
+            if (!seen.Add(ekatte))
+                throw new InvalidDataException($"Duplicate ЕКАТТЕ code '{ekatte}' in {territorialUnitsJsonPath}");
             locations.TryGetValue(ekatte, out var loc);
             settlements.Add(new Settlement(
                 Ekatte: ekatte,
-                Name: Str(element, "name"),
+                Name: StrOrNull(element, "name"),
                 NameEn: StrOrNull(element, "name_en"),
-                Kind: Int(element, "kind"),
-                Category: Int(element, "category"),
-                Oblast: Str(element, "oblast"),
-                OblastName: Str(element, "oblast_name"),
-                Obshtina: Str(element, "obshtina"),
-                ObshtinaName: Str(element, "obshtina_name"),
+                Kind: IntOrNull(element, "kind"),
+                Category: IntOrNull(element, "category"),
+                Oblast: StrOrNull(element, "oblast"),
+                OblastName: StrOrNull(element, "oblast_name"),
+                Obshtina: StrOrNull(element, "obshtina"),
+                ObshtinaName: StrOrNull(element, "obshtina_name"),
                 Kmetstvo: StrOrNull(element, "kmetstvo"),
                 Lon: loc?.lon,
                 Lat: loc?.lat));
@@ -140,12 +145,9 @@ public static class EkatteSpine
         return fields.ToArray();
     }
 
-    private static string Str(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-
     private static string? StrOrNull(JsonElement element, string name) =>
         element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-    private static int Int(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : 0;
+    private static int? IntOrNull(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;
 }

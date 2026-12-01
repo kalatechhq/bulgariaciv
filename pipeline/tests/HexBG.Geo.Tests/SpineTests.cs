@@ -66,6 +66,29 @@ public class SpineTests : IDisposable
         Assert.Null(s.Lat);
     }
 
+    [Fact]
+    public void Missing_fields_are_null_never_zero()
+    {
+        var spine = EkatteSpine.Load(TerritorialUnitsFixture, LocationsFixture);
+
+        var third = spine.Settlements.Single(s => s.Ekatte == "33333");
+        Assert.Null(third.NameEn); // absent in the fixture row
+        Assert.Null(third.Kmetstvo);
+    }
+
+    [Fact]
+    public void Duplicate_ekatte_throws_instead_of_silently_overwriting()
+    {
+        var dup = WriteFixture("dup.json", """
+            [
+              {"ekatte":"11111","name":"А","oblast":"BLG","obshtina":"BLG52"},
+              {"ekatte":"11111","name":"Б","oblast":"BLG","obshtina":"BLG52"}
+            ]
+            """);
+
+        Assert.Throws<InvalidDataException>(() => EkatteSpine.Load(dup, LocationsFixture));
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
