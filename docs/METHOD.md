@@ -15,7 +15,7 @@ This page is the binding methodology for every issue in this repo. Read `docs/SO
 
 ## Stack
 
-- Pipeline: C# on .NET 10 (`pipeline/`). Geometry: NetTopologySuite. Projections: ProjNet (Lambert azimuthal equal-area, EPSG:3035). Raster (#7): MaxRev Gdal (GDAL .NET bindings).
+- Pipeline: C# on .NET 10 (`pipeline/`). Geometry: NetTopologySuite. Projections: ProjNet (Lambert azimuthal equal-area centred on Bulgaria, lat_0=42.7 lon_0=25.5, as specified in issue #2 — equal-area like EPSG:3035). Raster (#7): MaxRev Gdal (GDAL .NET bindings).
 - Web app (#8): TypeScript with MapLibre GL JS, served as static files from Codeberg Pages. Blazor WebAssembly was considered and rejected: Codeberg Pages serves static files only, the trimmed WebAssembly runtime payload (2–8 MB) works against mobile LinkedIn traffic, and the map layer needs JavaScript interop regardless.
 
 ## Pipeline commands
