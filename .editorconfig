@@ -1,0 +1,32 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+# StyleCop.Analyzers and the recommended .NET analyzers run with their defaults, warnings as errors,
+# except for the rules turned off below. On underscores: SA1309/SA1310 reject them in field names,
+# SA1312/SA1313 a leading one in a local or parameter, and CA1707 them in public names. The repo rule
+# is stricter than the analyzers: no underscores in field, local or parameter names at all; test
+# names (Method_Scenario_ExpectedBehavior) are the only identifiers allowed them.
+# SA1600-SA1602: docs are written where they add something; docs/METHOD.md documents the design.
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1601.severity = none
+dotnet_diagnostic.SA1602.severity = none
+# SA1633: the repo has no file headers.
+dotnet_diagnostic.SA1633.severity = none
+# CS1591: StyleCop decides which elements need docs (see SA1600-SA1602), so the compiler's own
+# missing-comment warning is off. Docs are still generated, because StyleCop checks them only then.
+dotnet_diagnostic.CS1591.severity = none
+
+[pipeline/tests/**.cs]
+# Test names are Method_Scenario_ExpectedBehavior, so they carry underscores by design.
+dotnet_diagnostic.CA1707.severity = none
