@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 
-import { extremes, formatNumber, histogram, median, numericValues } from '../src/stats';
+import { extremes, formatLensValue, formatNumber, histogram, median, numericValues } from '../src/stats';
 
 
 describe('numericValues', () => {
@@ -67,5 +67,19 @@ describe('formatNumber', () => {
         expect(formatNumber('bg', 6423207)).toBe(new Intl.NumberFormat('bg-BG').format(6423207));
         expect(formatNumber('bg', 6423207)).toContain('423');
         expect(formatNumber('en', 57.92, 1)).toBe('57.9');
+    });
+});
+
+describe('formatLensValue', () => {
+    it('formats percent lenses as locale percentages', () => {
+        expect(formatLensValue('en', 0.712, 'percent')).toBe('71.2%');
+        expect(formatLensValue('bg', 0.71, 'percent')).toBe('71 %');
+        expect(formatLensValue('en', 1, 'percent')).toBe('100%');
+    });
+
+    it('formats plain numbers with magnitude-based digits', () => {
+        expect(formatLensValue('en', 0.712, 'number')).toBe('0.71');
+        expect(formatLensValue('en', 57.92, 'number')).toBe('57.9');
+        expect(formatLensValue('en', 6423207, 'number')).toBe('6,423,207');
     });
 });

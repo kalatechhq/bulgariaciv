@@ -32,7 +32,7 @@ import { renderSidebar, type SidebarHeadline } from './sidebar';
 
 import { buildSearchIndex, type SearchEntry } from './search';
 
-import { extremes, formatNumber, median, numericValues } from './stats';
+import { extremes, formatLensValue, median, numericValues } from './stats';
 
 import { loadSummary, type Summary } from './summary';
 
@@ -115,14 +115,6 @@ function nameOf(level: Level, key: string): string {
     return typeof name === 'string' && name !== '' ? name : key;
 }
 
-function fractionDigitsFor(value: number): number {
-    const magnitude = Math.abs(value);
-    if (magnitude !== 0 && magnitude < 1) {
-        return 2;
-    }
-    return magnitude < 100 ? 1 : 0;
-}
-
 // Headline stat of the sidebar: the median of the active lens's values at its
 // level (labelled as a median, not as a national figure), or — with no lens —
 // the national population density from the summary's reconciliation totals.
@@ -137,7 +129,7 @@ function headlineModel(): SidebarHeadline | null {
         const domain = values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 1];
         return {
             value: med,
-            fractionDigits: fractionDigitsFor(med),
+            format: lens.format ?? 'number',
             color: String(buildScale(lens.palette, domain as [number, number])(med)),
             unit: lens.unit[state.lang],
             label: `${levelName(state.lang, lens.level)} · ${t(state.lang, 'medianLabel')}`
@@ -148,7 +140,7 @@ function headlineModel(): SidebarHeadline | null {
         const density = (summary.nationalPopulation as number) / summary.countryAreaKm2;
         return {
             value: density,
-            fractionDigits: 1,
+            format: 'number',
             color: '#1d2733',
             unit: `${t(state.lang, 'peopleUnit')}/${t(state.lang, 'km2Unit')}`,
             label: t(state.lang, 'densityLabel')
@@ -174,11 +166,12 @@ function legendModel(): LegendModel | null {
         paletteName: lens.palette,
         domain,
         unit: lens.unit[state.lang],
+        format: lens.format ?? 'number',
         values,
         marker: headline
             ? {
                   value: headline.value,
-                  label: `${t(state.lang, 'medianLabel')} ${formatNumber(state.lang, headline.value, headline.fractionDigits)} ${headline.unit}`
+                  label: `${t(state.lang, 'medianLabel')} ${formatLensValue(state.lang, headline.value, headline.format)}${headline.format === 'percent' ? '' : ` ${headline.unit}`}`
               }
             : null,
         noDataLabel: t(state.lang, 'legendNoData')
@@ -199,6 +192,7 @@ function sidebarModel() {
         lang: state.lang,
         provenanceOpen: state.provenanceOpen,
         summary: state.summary,
+        format: lens?.format ?? 'number',
         headline,
         ...extremesModel,
         searchIndex: state.searchIndex

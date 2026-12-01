@@ -76,3 +76,23 @@ export function histogram(values: number[], binCount: number): HistogramBin[] {
 export function formatNumber(lang: string, value: number, maximumFractionDigits = 0): string {
     return new Intl.NumberFormat(lang === 'bg' ? 'bg-BG' : 'en-GB', { maximumFractionDigits }).format(value);
 }
+
+export type ValueFormat = 'number' | 'percent';
+
+function fractionDigitsFor(value: number): number {
+    const magnitude = Math.abs(value);
+    if (magnitude !== 0 && magnitude < 1) {
+        return 2;
+    }
+    return magnitude < 100 ? 1 : 0;
+}
+
+// Human display of a lens value: shares (0..1) become percentages
+// ("71,2 %" in bg, "71.2%" in en), plain numbers stay grouped numbers.
+export function formatLensValue(lang: string, value: number, format: ValueFormat = 'number'): string {
+    if (format === 'percent') {
+        const percent = value * 100;
+        return `${formatNumber(lang, percent, fractionDigitsFor(percent))}${lang === 'bg' ? ' %' : '%'}`;
+    }
+    return formatNumber(lang, value, fractionDigitsFor(value));
+}

@@ -14,6 +14,7 @@ function model(overrides: Partial<LegendModel> = {}): LegendModel {
         paletteName: 'plasma',
         domain: [3, 900],
         unit: 'people/km²',
+        format: 'number',
         values: [3, 5, 5, 8, 12, 30, 60, 120, 400, 900],
         marker: { value: 58, label: 'Bulgaria 58 people/km²' },
         noDataLabel: 'No data',
@@ -56,6 +57,14 @@ describe('renderLegend', () => {
         const legend = document.createElement('div');
         renderLegend(legend, model({ marker: null }));
         expect(legend.querySelectorAll('svg > line')).toHaveLength(0);
+    });
+
+    it('formats percent lenses as percentages in the min/max labels', () => {
+        const legend = document.createElement('div');
+        renderLegend(legend, model({ domain: [0, 1], format: 'percent', values: [0, 0.5, 1], marker: { value: 0.71, label: 'median 71%' } }));
+        const texts = [...legend.querySelectorAll('svg > text')].map((el) => el.textContent);
+        expect(texts).toContain('≤ 0%');
+        expect(texts).toContain('≥ 100%');
     });
 
     it('clamps the marker so a long Bulgarian label stays inside the chart', () => {

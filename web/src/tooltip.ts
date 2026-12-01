@@ -8,7 +8,7 @@ import type { Level } from './levels';
 
 import type { LensDefinition } from './lenses';
 
-import { formatNumber } from './stats';
+import { formatLensValue } from './stats';
 
 export function tooltipLines(
     lang: Lang,
@@ -33,10 +33,10 @@ export function tooltipLines(
     // not leak into the tooltip).
     const activeLens = lens && lens.level === level ? lens : null;
     if (activeLens) {
+        const format = activeLens.format ?? 'number';
         if (properties.hasValue === true && typeof properties.value === 'number') {
-            const value = properties.value;
-            const digits = value !== 0 && Math.abs(value) < 1 ? 2 : Math.abs(value) < 100 ? 1 : 0;
-            lines.push(`${formatNumber(lang, value, digits)} ${activeLens.unit[lang]}`);
+            const formatted = formatLensValue(lang, properties.value, format);
+            lines.push(format === 'percent' ? formatted : `${formatted} ${activeLens.unit[lang]}`);
         } else if (name) {
             lines.push(t(lang, 'legendNoData'));
         }

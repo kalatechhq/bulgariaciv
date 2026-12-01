@@ -7,7 +7,7 @@ import { LANGS, t, type Lang } from './i18n';
 
 import type { Level } from './levels';
 
-import { formatNumber, type Extremes } from './stats';
+import { formatLensValue, formatNumber, type Extremes, type ValueFormat } from './stats';
 
 import { searchEntries, type SearchEntry } from './search';
 
@@ -15,7 +15,7 @@ import type { Summary } from './summary';
 
 export interface SidebarHeadline {
     value: number;
-    fractionDigits: number;
+    format: ValueFormat;
     color: string;
     unit: string;
     label: string;
@@ -25,6 +25,7 @@ export interface SidebarModel {
     lang: Lang;
     provenanceOpen: boolean;
     summary: Summary | null;
+    format: ValueFormat;
     headline: SidebarHeadline | null;
     extremes: Extremes | null;
     extremesAmong: string | null;
@@ -219,7 +220,7 @@ export function renderSidebar(container: HTMLElement, model: SidebarModel, callb
         swatch.style.backgroundColor = model.headline.color;
         const value = document.createElement('span');
         value.className = 'headline-value';
-        value.textContent = formatNumber(lang, model.headline.value, model.headline.fractionDigits);
+        value.textContent = formatLensValue(lang, model.headline.value, model.headline.format);
         const label = document.createElement('div');
         label.className = 'headline-label';
         label.textContent = `${model.headline.unit} · ${model.headline.label}`;
@@ -258,7 +259,7 @@ export function renderSidebar(container: HTMLElement, model: SidebarModel, callb
                 itemName.textContent = entry.name;
                 const itemValue = document.createElement('span');
                 itemValue.className = 'extreme-value';
-                itemValue.textContent = formatNumber(lang, entry.value, 1);
+                itemValue.textContent = formatLensValue(lang, entry.value, model.format);
                 item.append(itemName, itemValue);
                 list.append(item);
             }

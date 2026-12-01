@@ -6,7 +6,7 @@ import { select } from 'd3';
 
 import { buildScale } from './palettes';
 
-import { formatNumber, histogram } from './stats';
+import { formatLensValue, histogram, type ValueFormat } from './stats';
 
 import type { Lang } from './i18n';
 
@@ -24,6 +24,7 @@ export interface LegendModel {
     paletteName: string;
     domain: [number, number];
     unit: string;
+    format: ValueFormat;
     values: number[];
     marker: LegendMarker | null;
     noDataLabel: string;
@@ -104,13 +105,13 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
         .attr('x', 0)
         .attr('y', barAreaHeight + markerLabelHeight + minMaxHeight - 3)
         .attr('font-size', 10)
-        .text(`≤ ${formatNumber(model.lang, model.domain[0], 1)}`);
+        .text(`≤ ${formatLensValue(model.lang, model.domain[0], model.format)}`);
     svg.append('text')
         .attr('x', width)
         .attr('y', barAreaHeight + markerLabelHeight + minMaxHeight - 3)
         .attr('font-size', 10)
         .attr('text-anchor', 'end')
-        .text(`≥ ${formatNumber(model.lang, model.domain[1], 1)}`);
+        .text(`≥ ${formatLensValue(model.lang, model.domain[1], model.format)}`);
 
     const defs = svg.append('defs');
     const hatch = defs

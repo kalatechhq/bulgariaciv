@@ -34,6 +34,12 @@ describe('tooltipLines', () => {
         expect(lines).toEqual(['0.71 share']);
     });
 
+    it('renders percent lenses as percentages without repeating the unit', () => {
+        const shareLens = { ...lens, level: 'hex' as const, format: 'percent' as const, unit: { bg: 'дял от действителните гласове', en: 'share of valid votes' } };
+        expect(tooltipLines('en', shareLens, 'hex', { hasValue: true, value: 0.712 })).toEqual(['71.2%']);
+        expect(tooltipLines('bg', shareLens, 'hex', { hasValue: true, value: 0.71 })).toEqual(['71 %']);
+    });
+
     it('marks a named feature as no-data when the lens has no value for it', () => {
         expect(tooltipLines('en', lens, 'adm2', { shapeName: 'Velingrad', hasValue: false, value: null })).toEqual([
             'Velingrad',

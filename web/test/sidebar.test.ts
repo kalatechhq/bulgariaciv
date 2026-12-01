@@ -55,7 +55,8 @@ function model(overrides: Partial<SidebarModel> = {}): SidebarModel {
         lang: 'en',
         provenanceOpen: false,
         summary,
-        headline: { value: 57.9, fractionDigits: 1, color: '#123456', unit: 'people/km²', label: 'Population density' },
+        format: 'number',
+        headline: { value: 57.9, format: 'number', color: '#123456', unit: 'people/km²', label: 'Population density' },
         extremes: {
             highest: [{ key: 'm1', name: 'Velingrad', value: 328.9 }],
             lowest: [{ key: 'm2', name: 'Rudozem', value: 11.2 }]
@@ -93,7 +94,7 @@ describe('renderSidebar', () => {
         const names = [...sidebar.querySelectorAll('.extreme-name')].map((el) => el.textContent);
         expect(names).toEqual(['Velingrad', 'Rudozem']);
         const values = [...sidebar.querySelectorAll('.extreme-value')].map((el) => el.textContent);
-        expect(values[0]).toContain('328.9');
+        expect(values[0]).toContain('329');
         expect(values[1]).toContain('11.2');
     });
 
@@ -128,6 +129,26 @@ describe('renderSidebar', () => {
         (results[0] as HTMLButtonElement).click();
         expect(picked).toHaveLength(1);
         expect(picked[0].key).toBe('68134');
+    });
+
+    it('formats share lenses as percentages in headline and extremes', () => {
+        const sidebar = document.createElement('aside');
+        renderSidebar(
+            sidebar,
+            model({
+                format: 'percent',
+                headline: { value: 0.71, format: 'percent', color: '#cc4778', unit: 'share of valid votes', label: 'Hexagons · median' },
+                extremes: {
+                    highest: [{ key: 'h27-9', name: 'h27-9', value: 1 }],
+                    lowest: [{ key: 'h10-15', name: 'h10-15', value: 0.5 }]
+                },
+                extremesUnit: 'share of valid votes'
+            }),
+            noopCallbacks()
+        );
+        expect(sidebar.querySelector('.headline-value')?.textContent).toBe('71%');
+        const values = [...sidebar.querySelectorAll('.extreme-value')].map((el) => el.textContent);
+        expect(values).toEqual(['100%', '50%']);
     });
 
     it('shows the no-matches note for a query with no hits', () => {

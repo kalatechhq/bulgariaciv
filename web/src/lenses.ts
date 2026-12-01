@@ -8,6 +8,10 @@ import { provenanceForSources, type Manifest } from './manifest';
 
 export type LensLevel = Level;
 
+// How values are displayed: plain numbers, or shares (0..1) shown as
+// percentages. Election turnout/leader lenses carry "percent".
+export type LensFormat = 'number' | 'percent';
+
 export interface BilingualText {
     bg: string;
     en: string;
@@ -20,6 +24,7 @@ export interface LensDefinition {
     palette: string;
     titles: BilingualText;
     unit: BilingualText;
+    format?: LensFormat;
     sourceIds: string[];
     file: string;
     values: Record<string, number | null>;
@@ -54,6 +59,9 @@ function checkMetadata(json: Record<string, unknown>, context: string): void {
     }
     if (!isBilingualText(json.titles) || !isBilingualText(json.unit)) {
         throw new Error(`Invalid lens ${context}: titles and unit must have bg and en`);
+    }
+    if (json.format !== undefined && json.format !== 'number' && json.format !== 'percent') {
+        throw new Error(`Invalid lens ${context}: format must be "number" or "percent"`);
     }
 }
 
