@@ -1,3 +1,5 @@
+using System.Net;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -104,10 +106,11 @@ public sealed class Downloader
         return string.IsNullOrEmpty(ext) ? ".bin" : ext;
     }
 
-    private static bool IsCdnChallenge(HttpResponseMessage response) =>
-        response.StatusCode == System.Net.HttpStatusCode.Forbidden &&
-        response.Headers.TryGetValues("Cf-Mitigated", out var values) &&
-        values.Any(v => v.Contains("challenge", StringComparison.OrdinalIgnoreCase));
+    private static bool IsForbidden(HttpResponseMessage response) =>
+        response.StatusCode == HttpStatusCode.Forbidden;
+
+    private static bool IsTlsRejected(HttpRequestException ex) =>
+        ex.InnerException is AuthenticationException;
 
     private static bool ValidatorsAgree(long? length, DateTimeOffset? lastModified, string? etag, CacheMeta meta)
     {
@@ -151,12 +154,22 @@ public sealed class Downloader
             return (fileSize, fileSha, new DateTimeOffset(File.GetLastWriteTimeUtc(uri.LocalPath)), null);
         }
 
-        using var response = await this.http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (IsCdnChallenge(response))
+        HttpResponseMessage response;
+        try
+        {
+            response = await this.http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        catch (HttpRequestException ex) when (IsTlsRejected(ex))
+        {
+            // the host rejects .NET's TLS fingerprint at handshake time (e.g. Cloudflare from CI runners); curl passes
+            return await Curl.DownloadAsync(url, tmpPath, ct);
+        }
+
+        if (IsForbidden(response))
         {
             response.Dispose();
 
-            // results.cik.bg challenges .NET's TLS fingerprint; curl passes, so download through it
+            // results.cik.bg answers .NET with 403 (with or without a Cf-Mitigated challenge header); curl passes
             return await Curl.DownloadAsync(url, tmpPath, ct);
         }
 
@@ -180,8 +193,18 @@ public sealed class Downloader
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Head, url);
-        using var response = await this.http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (IsCdnChallenge(response))
+        HttpResponseMessage response;
+        try
+        {
+            response = await this.http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        catch (HttpRequestException ex) when (IsTlsRejected(ex))
+        {
+            var tlsHead = await Curl.HeadAsync(url, ct);
+            return tlsHead.Status == 200 && ValidatorsAgree(tlsHead.Length, tlsHead.LastModified, tlsHead.ETag, meta);
+        }
+
+        if (IsForbidden(response))
         {
             response.Dispose();
             var head = await Curl.HeadAsync(url, ct);
