@@ -8,7 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\HexBG.Geo\HexBG.Geo.csproj" />
+    <ProjectReference Include="..\HexBG.Sources\HexBG.Sources.csproj" />
   </ItemGroup>
 
 </Project>
