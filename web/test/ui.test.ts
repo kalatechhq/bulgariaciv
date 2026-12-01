@@ -25,6 +25,24 @@ describe('ensureMapView', () => {
     });
 });
 
+describe('route navigation', () => {
+    it('Navigate_MapAboutMap_KeepsTheSameMapCanvasAttached', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+        const before = ensureMapView(main);
+        renderAbout(main, 'en');
+        const mapView = main.querySelector<HTMLElement>('#map-view');
+        expect(mapView).not.toBeNull();
+        expect(mapView?.hidden).toBe(true);
+        expect(main.querySelector('#about-view')).not.toBeNull();
+        const after = ensureMapView(main);
+        expect(after.canvas).toBe(before.canvas);
+        expect(main.querySelectorAll('#map-canvas')).toHaveLength(1);
+        expect(mapView?.hidden).toBe(false);
+        expect(main.querySelector<HTMLElement>('#about-view')?.hidden).toBe(true);
+    });
+});
+
 describe('renderLensBar', () => {
     const index = parseLensIndex([
         {
