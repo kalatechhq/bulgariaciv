@@ -16,6 +16,8 @@ namespace HexBG.Pipeline;
 /// </summary>
 public static class DerivedBuilder
 {
+    public const string LandCoverLensId = "landcover-2024";
+
     public const string LandCoverLensFileName = "landcover-2024.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -245,7 +247,7 @@ public static class DerivedBuilder
 
         var payload = new JsonObject
         {
-            ["id"] = "landcover-2024",
+            ["id"] = LandCoverLensId,
             ["level"] = "hex",
             ["year"] = 2024,
             ["palette"] = "viridis",
@@ -325,7 +327,7 @@ public static class DerivedBuilder
             },
             landcover = new
             {
-                lens = "landcover-2024",
+                lens = LandCoverLensId,
                 file = LandCoverLensFileName,
                 year = 2024,
                 crs = $"EPSG:{ClcRaster.EpsgCode}",
