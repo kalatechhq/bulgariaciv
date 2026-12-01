@@ -78,7 +78,10 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
             .attr('fill', scale(mid));
     }
     if (model.marker) {
-        const markerX = Math.min(Math.max(xOf(model.marker.value), 40), width - 40);
+        // Keep the whole label inside the svg: clamp the marker x by the
+        // estimated half text width (10px font, ~5.2px per char average).
+        const halfLabel = model.marker.label.length * 2.6;
+        const markerX = Math.min(Math.max(xOf(model.marker.value), halfLabel), width - halfLabel);
         svg.append('line')
             .attr('x1', markerX)
             .attr('x2', markerX)

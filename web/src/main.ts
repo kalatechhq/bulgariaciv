@@ -16,6 +16,12 @@ import { LEVEL_FLY_ZOOM, levelAtZoom, type Level } from './levels';
 
 import { bboxOf, HexMap, loadBaseData, type BaseData } from './map';
 
+import { CityLabels } from './citylabels';
+
+import type { SettlementPoint } from './labels';
+
+import { tooltipLines } from './tooltip';
+
 import { buildScale, FlagGreen } from './palettes';
 
 import { renderLegend, type LegendModel } from './legend';
@@ -54,6 +60,7 @@ interface State {
     activeLevel: LevelChoice;
     marker: maplibregl.Marker | null;
     zoomSuppress: boolean;
+    cityLabels: CityLabels | null;
 }
 
 const state: State = {
@@ -68,7 +75,8 @@ const state: State = {
     searchIndex: [],
     activeLevel: 'auto',
     marker: null,
-    zoomSuppress: false
+    zoomSuppress: false,
+    cityLabels: null
 };
 
 function loadLang(): Lang {
@@ -80,16 +88,13 @@ function setLang(lang: Lang): void {
     state.lang = lang;
     window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     document.documentElement.lang = lang;
+    state.cityLabels?.setLang(lang);
     render();
 }
 
-function tooltipText(level: Level, properties: Record<string, unknown>): string | null {
-    if (level === 'settlement') {
-        const name = state.lang === 'bg' ? properties.name : properties.nameEn;
-        return typeof name === 'string' && name !== '' ? name : null;
-    }
-    const shapeName = properties.shapeName;
-    return typeof shapeName === 'string' && shapeName !== '' ? shapeName : null;
+function tooltipText(level: Level, properties: Record<string, unknown>): string[] | null {
+    const lines = tooltipLines(state.lang, state.activeLens, level, properties);
+    return lines.length > 0 ? lines : null;
 }
 
 // Display name for a lens key at the lens's level: hexes have no name (the id
@@ -345,6 +350,41 @@ function renderMapView(): void {
     }
 }
 
+function settlementsOf(baseData: BaseData): SettlementPoint[] {
+    return baseData.settlements.features.flatMap((f) => {
+        if (f.geometry?.type !== 'Point') {
+            return [];
+        }
+        const [lon, lat] = f.geometry.coordinates;
+        const props = f.properties ?? {};
+        return [{
+            ekatte: String(props.ekatte ?? f.id ?? ''),
+            name: String(props.name ?? ''),
+            nameEn: String(props.nameEn ?? ''),
+            lon,
+            lat,
+            kind: typeof props.kind === 'number' ? props.kind : undefined
+        }];
+    });
+}
+
+// Population per ЕКАТТЕ for ranking the city labels, from the GRAO
+// present-address lens file. If it is absent the labels fall back to the
+// ЕКАТТЕ kind (town/city); a failed fetch is not an error.
+async function populationLookup(fetchFn: typeof fetch = fetch): Promise<(ekatte: string) => number | null> {
+    try {
+        const response = await fetchFn('data/lenses/grao-settlement-present-2026.json');
+        if (!response.ok) {
+            return () => null;
+        }
+        const json = (await response.json()) as { values?: Record<string, unknown> };
+        const values = json.values ?? {};
+        return (ekatte) => (typeof values[ekatte] === 'number' ? (values[ekatte] as number) : null);
+    } catch {
+        return () => null;
+    }
+}
+
 async function initMap(canvas: HTMLElement, tooltip: HTMLElement): Promise<void> {
     try {
         const [manifest, lensIndex, baseData, summary] = await Promise.all([
@@ -359,6 +399,13 @@ async function initMap(canvas: HTMLElement, tooltip: HTMLElement): Promise<void>
         state.summary = summary;
         state.searchIndex = buildSearchIndex(baseData);
         state.hexMap = new HexMap(canvas, tooltip, baseData, tooltipText);
+        state.cityLabels = new CityLabels(
+            document.getElementById('city-labels') as HTMLElement,
+            state.hexMap.map,
+            settlementsOf(baseData),
+            await populationLookup(),
+            state.lang
+        );
         state.hexMap.map.on('zoomend', () => {
             if (state.zoomSuppress) {
                 state.zoomSuppress = false;

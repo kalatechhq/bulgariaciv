@@ -24,6 +24,7 @@ export interface MapViewElements {
     panel: HTMLElement;
     tooltip: HTMLElement;
     attribution: HTMLElement;
+    labels: HTMLElement;
 }
 
 // Builds the map view skeleton once and reuses it on later renders: the
@@ -33,6 +34,11 @@ export interface MapViewElements {
 export function ensureMapView(main: HTMLElement): MapViewElements {
     const existing = main.querySelector<HTMLElement>('#map-view');
     if (existing) {
+        existing.hidden = false;
+        const aboutView = main.querySelector<HTMLElement>('#about-view');
+        if (aboutView) {
+            aboutView.hidden = true;
+        }
         return {
             view: existing,
             canvas: existing.querySelector<HTMLElement>('#map-canvas') as HTMLElement,
@@ -42,7 +48,8 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
             legend: existing.querySelector<HTMLElement>('#legend') as HTMLElement,
             panel: existing.querySelector<HTMLElement>('#provenance-panel') as HTMLElement,
             tooltip: existing.querySelector<HTMLElement>('#map-tooltip') as HTMLElement,
-            attribution: existing.querySelector<HTMLElement>('#attribution-bar') as HTMLElement
+            attribution: existing.querySelector<HTMLElement>('#attribution-bar') as HTMLElement,
+            labels: existing.querySelector<HTMLElement>('#city-labels') as HTMLElement
         };
     }
     main.replaceChildren();
@@ -65,9 +72,11 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     tooltip.id = 'map-tooltip';
     const attribution = document.createElement('div');
     attribution.id = 'attribution-bar';
-    view.append(canvas, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution);
+    const labels = document.createElement('div');
+    labels.id = 'city-labels';
+    view.append(canvas, labels, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution);
     main.append(view);
-    return { view, canvas, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution };
+    return { view, canvas, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution, labels };
 }
 
 export interface HeaderCallbacks {
@@ -185,9 +194,19 @@ const LICENCE_KEYS = [
 ] as const;
 
 export function renderAbout(container: HTMLElement, lang: Lang): void {
-    container.replaceChildren();
-    const view = document.createElement('div');
-    view.id = 'about-view';
+    // Keep #map-view in the DOM (hidden): the MapLibre canvas is bound to it,
+    // and detaching it would leave a blank map when navigating back.
+    const mapView = container.querySelector<HTMLElement>('#map-view');
+    if (mapView) {
+        mapView.hidden = true;
+    }
+    let view = container.querySelector<HTMLElement>('#about-view');
+    if (!view) {
+        view = document.createElement('div');
+        view.id = 'about-view';
+    }
+    view.hidden = false;
+    view.replaceChildren();
     const h1 = document.createElement('h1');
     h1.textContent = t(lang, 'aboutHeading');
     view.append(h1);

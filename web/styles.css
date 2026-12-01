@@ -89,6 +89,28 @@ body {
     inset: 0;
 }
 
+#city-labels {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#city-labels .city-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.78);
+    border-radius: 4px;
+    padding: 0 0.3rem;
+    white-space: nowrap;
+}
+
 /* ---- left sidebar card ---- */
 
 #sidebar {
@@ -581,6 +603,16 @@ body {
     padding: 0.25rem 0.55rem;
     font-size: 0.9rem;
     display: none;
+}
+
+#map-tooltip div:first-child {
+    font-weight: 600;
+}
+
+#map-tooltip div + div {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
 }
 
 #attribution-bar {

@@ -14,7 +14,7 @@ public static class ElectionsLensFiles
     {
         var turnout = LensJson(
             id: result.RoundId + "-turnout",
-            titleBg: "Явка — " + result.TitleBg,
+            titleBg: "Избирателна активност — " + result.TitleBg,
             titleEn: "Turnout — " + result.TitleEn,
             unitBg: "дял гласували от избирателите",
             unitEn: "voted share of registered voters",

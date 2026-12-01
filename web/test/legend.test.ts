@@ -57,4 +57,14 @@ describe('renderLegend', () => {
         renderLegend(legend, model({ marker: null }));
         expect(legend.querySelectorAll('svg > line')).toHaveLength(0);
     });
+
+    it('clamps the marker so a long Bulgarian label stays inside the chart', () => {
+        const legend = document.createElement('div');
+        const label = '0,26 дял гласували от избирателите';
+        renderLegend(legend, model({ domain: [0, 1], values: [0, 0.26, 0.5, 1], marker: { value: 0.26, label } }));
+        const line = legend.querySelector('svg > line');
+        const x = Number(line?.getAttribute('x1'));
+        expect(x).toBeGreaterThanOrEqual(label.length * 2.6 - 1);
+        expect(x).toBeLessThanOrEqual(260 - label.length * 2.6 + 1);
+    });
 });

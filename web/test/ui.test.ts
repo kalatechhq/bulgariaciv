@@ -22,19 +22,45 @@ describe('ensureMapView', () => {
         document.body.append(main);
 
         const view = ensureMapView(main);
-        for (const id of ['#sidebar', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar']) {
+        for (const id of ['#sidebar', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar', '#city-labels']) {
             expect(main.querySelector(id), id).not.toBeNull();
         }
         expect(view.panel.hidden).toBe(true);
     });
+});
 
-    it('replaces a non-map view (the About page) with a fresh map view', () => {
+describe('route navigation', () => {
+    it('Navigate_MapAboutMap_KeepsTheSameMapCanvasAttached', () => {
         const main = document.createElement('main');
         document.body.append(main);
+        const before = ensureMapView(main);
         renderAbout(main, 'en');
-        const view = ensureMapView(main);
-        expect(main.querySelector('#about-view')).toBeNull();
-        expect(view.canvas.id).toBe('map-canvas');
+        const mapView = main.querySelector<HTMLElement>('#map-view');
+        expect(mapView).not.toBeNull();
+        expect(mapView?.hidden).toBe(true);
+        expect(main.querySelector('#about-view')).not.toBeNull();
+        const after = ensureMapView(main);
+        expect(after.canvas).toBe(before.canvas);
+        expect(main.querySelectorAll('#map-canvas')).toHaveLength(1);
+        expect(mapView?.hidden).toBe(false);
+        expect(main.querySelector<HTMLElement>('#about-view')?.hidden).toBe(true);
+    });
+
+    it('RenderAbout_AgainOnSameContainer_ReusesAboutViewAndKeepsMapViewAttached', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+        const map = ensureMapView(main);
+        renderAbout(main, 'en');
+        const aboutFirst = main.querySelector<HTMLElement>('#about-view');
+        expect(aboutFirst?.textContent).toContain('About HexBG');
+        renderAbout(main, 'bg');
+        const aboutSecond = main.querySelector<HTMLElement>('#about-view');
+        expect(aboutSecond).toBe(aboutFirst);
+        expect(main.querySelectorAll('#about-view')).toHaveLength(1);
+        expect(aboutSecond?.hidden).toBe(false);
+        expect(aboutSecond?.textContent).toContain('Относно HexBG');
+        expect(main.querySelector('#map-view')).toBe(map.view);
+        expect(map.view.hidden).toBe(true);
     });
 });
 

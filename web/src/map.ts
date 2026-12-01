@@ -19,6 +19,7 @@ export interface SpineSettlement {
     nameEn: string;
     lon?: number;
     lat?: number;
+    kind?: number;
 }
 
 export interface BaseData {
@@ -68,7 +69,7 @@ export async function loadBaseData(fetchFn: FetchFn = fetch): Promise<BaseData> 
                 type: 'Feature',
                 id: s.ekatte,
                 geometry,
-                properties: { ekatte: s.ekatte, name: s.name, nameEn: s.nameEn }
+                properties: { ekatte: s.ekatte, name: s.name, nameEn: s.nameEn, kind: s.kind }
             };
         });
     return {
@@ -182,7 +183,7 @@ export function bboxOf(collection: FeatureCollection): [number, number, number, 
     return [minX, minY, maxX, maxY];
 }
 
-export type TooltipText = (level: Level, properties: Record<string, unknown>) => string | null;
+export type TooltipText = (level: Level, properties: Record<string, unknown>) => string[] | null;
 
 export class HexMap {
     readonly map: maplibregl.Map;
@@ -255,35 +256,64 @@ export class HexMap {
             id: 'adm1-fill',
             type: 'fill',
             source: 'adm1',
-            layout: { visibility: 'visible', ...levelZoom('adm1') },
-            paint: { 'fill-color': 'rgba(233, 230, 219, 0.5)' }
+            ...levelZoom('adm1'),
+            layout: { visibility: 'visible' },
+            paint: {
+                'fill-color': 'rgba(233, 230, 219, 0.5)',
+                'fill-outline-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    FlagGreen,
+                    'rgba(120, 114, 100, 0.25)'
+                ] as unknown as string
+            }
         });
         map.addLayer({
             id: 'adm2-fill',
             type: 'fill',
             source: 'adm2',
-            layout: { visibility: 'visible', ...levelZoom('adm2') },
-            paint: { 'fill-color': 'rgba(226, 222, 210, 0.5)' }
+            ...levelZoom('adm2'),
+            layout: { visibility: 'visible' },
+            paint: {
+                'fill-color': 'rgba(226, 222, 210, 0.5)',
+                'fill-outline-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    FlagGreen,
+                    'rgba(120, 114, 100, 0.25)'
+                ] as unknown as string
+            }
         });
         map.addLayer({
             id: 'hex-fill',
             type: 'fill',
             source: 'hex',
-            layout: { visibility: 'visible', ...levelZoom('hex') },
-            paint: { 'fill-color': '#ded9c8', 'fill-outline-color': 'rgba(120, 114, 100, 0.35)' }
+            ...levelZoom('hex'),
+            layout: { visibility: 'visible' },
+            paint: {
+                'fill-color': '#ded9c8',
+                'fill-outline-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    FlagGreen,
+                    'rgba(120, 114, 100, 0.35)'
+                ] as unknown as string
+            }
         });
         map.addLayer({
             id: 'adm2-outline',
             type: 'line',
             source: 'adm2',
-            layout: { visibility: 'visible', ...levelZoom('adm2') },
+            ...levelZoom('adm2'),
+            layout: { visibility: 'visible' },
             paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6 }
         });
         map.addLayer({
             id: 'adm1-outline',
             type: 'line',
             source: 'adm1',
-            layout: { visibility: 'visible', ...levelZoom('adm1') },
+            ...levelZoom('adm1'),
+            layout: { visibility: 'visible' },
             paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1 }
         });
         map.addLayer({
@@ -296,7 +326,8 @@ export class HexMap {
             id: 'settlement-points',
             type: 'circle',
             source: 'settlements',
-            layout: { visibility: 'visible', ...levelZoom('settlement') },
+            ...levelZoom('settlement'),
+            layout: { visibility: 'visible' },
             paint: {
                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 4],
                 'circle-color': '#6b655a',
@@ -366,7 +397,8 @@ export class HexMap {
             const common = {
                 id: fillId,
                 source: sourceId,
-                layout: { visibility: 'visible' as const, ...zoom },
+                ...zoom,
+                layout: { visibility: 'visible' as const },
                 filter: ['boolean', ['get', 'hasValue'], false] as unknown as maplibregl.FilterSpecification
             };
             if (isSettlement) {
@@ -381,7 +413,14 @@ export class HexMap {
                     }
                 });
             } else {
-                map.addLayer({ ...common, type: 'fill', paint: { 'fill-color': colorExpression } });
+                map.addLayer({
+                    ...common,
+                    type: 'fill',
+                    paint: {
+                        'fill-color': colorExpression,
+                        'fill-outline-color': 'rgba(247, 246, 242, 0.5)'
+                    }
+                });
             }
         } else {
             map.setPaintProperty(fillId, isSettlement ? 'circle-color' : 'fill-color', colorExpression);
@@ -392,7 +431,8 @@ export class HexMap {
                 id: hatchId,
                 type: 'fill',
                 source: sourceId,
-                layout: { visibility: 'visible', ...zoom },
+                ...zoom,
+                layout: { visibility: 'visible' },
                 filter: ['!', ['boolean', ['get', 'hasValue'], false]],
                 paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.55 }
             });
@@ -405,7 +445,8 @@ export class HexMap {
                     id: hoverId,
                     type: 'circle',
                     source: sourceId,
-                    layout: { visibility: 'visible', ...zoom },
+                    ...zoom,
+                    layout: { visibility: 'visible' },
                     paint: {
                         'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 5, 14, 8],
                         'circle-color': 'rgba(0,0,0,0)',
@@ -418,7 +459,8 @@ export class HexMap {
                     id: hoverId,
                     type: 'line',
                     source: sourceId,
-                    layout: { visibility: 'visible', ...zoom },
+                    ...zoom,
+                    layout: { visibility: 'visible' },
                     paint: {
                         'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'],
                         'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
@@ -433,18 +475,24 @@ export class HexMap {
     private addHoverHandlers(): void {
         const map = this.map;
         let hovered: { source: string; id: string | number } | null = null;
+        // Click pins the tooltip on the clicked feature until the next click;
+        // hovering elsewhere does not dismiss a pinned tooltip.
+        let pinned: { level: Level; source: string; id: string | number; properties: Record<string, unknown>; x: number; y: number } | null = null;
         const levelLayers: Record<string, Level> = {
             'hex-fill': 'hex',
             'adm1-fill': 'adm1',
             'adm2-fill': 'adm2',
             'settlement-points': 'settlement'
         };
+        const sourceOf = (level: Level): string => (level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level);
         const clearHover = (): void => {
             if (hovered) {
                 map.setFeatureState({ source: hovered.source, id: hovered.id }, { hover: false });
                 hovered = null;
             }
-            this.tooltip.style.display = 'none';
+            if (!pinned) {
+                this.tooltip.style.display = 'none';
+            }
         };
         const showAt = (level: Level, source: string, feature: maplibregl.MapGeoJSONFeature, x: number, y: number): void => {
             const id = feature.id as string | number;
@@ -453,9 +501,13 @@ export class HexMap {
             }
             hovered = { source, id };
             map.setFeatureState({ source, id }, { hover: true });
-            const text = this.tooltipText(level, feature.properties ?? {});
-            if (text) {
-                this.tooltip.textContent = text;
+            const lines = this.tooltipText(level, feature.properties ?? {});
+            if (lines && lines.length > 0) {
+                this.tooltip.replaceChildren(...lines.map((line) => {
+                    const div = document.createElement('div');
+                    div.textContent = line;
+                    return div;
+                }));
                 this.tooltip.style.display = 'block';
                 this.tooltip.style.left = `${x + 12}px`;
                 this.tooltip.style.top = `${y + 12}px`;
@@ -463,34 +515,45 @@ export class HexMap {
                 this.tooltip.style.display = 'none';
             }
         };
-        map.on('mousemove', (event) => {
-            const found = map.queryRenderedFeatures(event.point, {
+        const pickAt = (point: maplibregl.PointLike): { level: Level; source: string; feature: maplibregl.MapGeoJSONFeature } | null => {
+            const found = map.queryRenderedFeatures(point, {
                 layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
             });
             if (found.length === 0) {
+                return null;
+            }
+            const feature = found[0];
+            const level = levelLayers[(feature.layer?.id ?? '') as string];
+            if (!level || feature.id === undefined) {
+                return null;
+            }
+            return { level, source: sourceOf(level), feature };
+        };
+        map.on('mousemove', (event) => {
+            const picked = pickAt(event.point);
+            if (!picked) {
                 clearHover();
                 return;
             }
-            const feature = found[0];
-            const layerId = (feature.layer?.id ?? '') as string;
-            const level = levelLayers[layerId];
-            const source = level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level;
-            if (level && feature.id !== undefined) {
-                showAt(level, source, feature, event.point.x, event.point.y);
-            }
+            showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y);
         });
         map.on('click', (event) => {
-            const found = map.queryRenderedFeatures(event.point, {
-                layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
-            });
-            if (found.length > 0) {
-                const feature = found[0];
-                const level = levelLayers[feature.layer?.id ?? ''];
-                const source = level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level;
-                if (level && feature.id !== undefined) {
-                    showAt(level, source, feature, event.point.x, event.point.y);
-                }
+            const picked = pickAt(event.point);
+            if (!picked) {
+                pinned = null;
+                clearHover();
+                this.tooltip.style.display = 'none';
+                return;
             }
+            pinned = {
+                level: picked.level,
+                source: picked.source,
+                id: picked.feature.id as string | number,
+                properties: picked.feature.properties ?? {},
+                x: event.point.x,
+                y: event.point.y
+            };
+            showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y);
         });
         map.on('mouseleave', clearHover);
         map.on('touchstart', clearHover);
