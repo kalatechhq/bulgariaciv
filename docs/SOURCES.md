@@ -14,7 +14,7 @@ GDP vintage: the latest regional GDP release covers 2024, announced at https://w
 
 Census 2021: results go through INFOSTAT and theme Excel downloads; per-settlement detail varies by theme; verify per lens in v1.1.
 
-ЕКАТTE classifier: official files and structure at https://nrnm.nsi.bg/ekatte/territorial-units and https://www.nsi.bg/nrnm/special/ekatte/nomenclature (EK_* files). The NSI licence applies. The yurukov/Bulgaria-geocoding repository provides convenient CSV extracts with settlement coordinates.
+ЕКАТTE classifier: official files and structure at https://nrnm.nsi.bg/ekatte/territorial-units and https://www.nsi.bg/nrnm/special/ekatte/nomenclature (EK_* files). Direct download registered in the pipeline sources registry: https://www.nsi.bg/nrnm/ekatte/zip/download?files_type=json (Ekatte.zip with EK_* JSON files; byte-stable, Content-Length on HEAD). The NSI licence applies. The yurukov/Bulgaria-geocoding repository provides convenient CSV extracts with settlement coordinates.
 
 ## 2. GRAO, Civil Registration and Administrative Service
 

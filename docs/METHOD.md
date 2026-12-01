@@ -32,7 +32,7 @@ From the repository root:
 
 Any assumption that affects displayed values must be stated here.
 
-- (none yet)
+- Change detection for cached downloads relies on the validators a server returns to a HEAD request (Content-Length, Last-Modified, ETag); all sent validators must agree with the cache. A source that republishes identical-size content without any validators is redownloaded (the safe direction), never silently reused.
 
 ## Credits
 

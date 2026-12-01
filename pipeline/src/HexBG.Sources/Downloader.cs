@@ -139,15 +139,20 @@ public sealed class Downloader
             return false;
 
         var length = response.Content.Headers.ContentLength;
-        if (length is not null)
-            return length == meta.SizeBytes;
-
         var lastModified = response.Content.Headers.LastModified?.ToUniversalTime();
-        if (lastModified is not null)
-            return meta.LastModified == lastModified.Value;
-
         var etag = response.Headers.ETag?.Tag;
-        return etag is not null && meta.ETag == etag;
+
+        // unchanged only when every validator the server sends agrees with the cache;
+        // with no validators at all we cannot prove "unchanged", so redownload (safe direction)
+        if (length is null && lastModified is null && etag is null)
+            return false;
+        if (length is not null && length != meta.SizeBytes)
+            return false;
+        if (lastModified is not null && meta.LastModified != lastModified.Value)
+            return false;
+        if (etag is not null && meta.ETag != etag)
+            return false;
+        return true;
     }
 
     private static string ExtensionOf(string url)

@@ -14,9 +14,12 @@ public sealed class PipelineFixtureTests : IDisposable
 {
     private const string FixtureContent = """[{"ekatte":"00014","name":"Абланица"},{"ekatte":"00021","name":"Аврамово"}]""";
 
+    private static readonly DateTimeOffset LastModifiedV1 = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "hexbg-test-" + Guid.NewGuid().ToString("N"));
     private readonly HttpListener _listener = new();
     private int _gets;
+    private bool _republished;
 
     private string FixtureUrl { get; }
 
@@ -77,6 +80,20 @@ public sealed class PipelineFixtureTests : IDisposable
     }
 
     [Fact]
+    public async Task Same_size_republished_content_is_redownloaded_when_validators_change()
+    {
+        var registry = new SourceRegistry(new[] { new SourceEntry("fixture", "Fixture source", FixtureUrl) }, includeBuiltIn: false);
+        var runner = CreateRunner(registry);
+
+        await runner.RunAsync();
+        _republished = true; // server reports a newer Last-Modified for the same length
+        var second = await runner.RunAsync();
+
+        Assert.False(second.Results[0].FromCache);
+        Assert.Equal(2, _gets);
+    }
+
+    [Fact]
     public async Task File_url_fixture_flows_through_the_same_path()
     {
         var fixtureFile = Path.Combine(_root, "local-fixture.json");
@@ -129,6 +146,7 @@ public sealed class PipelineFixtureTests : IDisposable
             }
             var bytes = Encoding.UTF8.GetBytes(FixtureContent);
             ctx.Response.ContentLength64 = bytes.Length;
+            ctx.Response.AddHeader("Last-Modified", (_republished ? LastModifiedV1.AddDays(1) : LastModifiedV1).ToString("R"));
             if (ctx.Request.HttpMethod == "GET")
             {
                 Interlocked.Increment(ref _gets);
