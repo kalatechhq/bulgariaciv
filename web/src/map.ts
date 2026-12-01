@@ -131,7 +131,7 @@ function makeHatchImage(): { width: number; height: number; data: Uint8ClampedAr
     return { width: size, height: size, data: imageData.data };
 }
 
-function bboxOf(collection: FeatureCollection): [number, number, number, number] {
+export function bboxOfGeometry(geometry: Geometry): [number, number, number, number] {
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -151,18 +151,32 @@ function bboxOf(collection: FeatureCollection): [number, number, number, number]
             }
         }
     };
-    const visitGeometry = (geometry: Geometry): void => {
-        if (geometry.type === 'GeometryCollection') {
-            for (const child of geometry.geometries) {
-                visitGeometry(child);
-            }
-        } else if ('coordinates' in geometry) {
-            visit(geometry.coordinates);
+    if (geometry.type === 'GeometryCollection') {
+        for (const child of geometry.geometries) {
+            const [a, b, c, d] = bboxOfGeometry(child);
+            minX = Math.min(minX, a);
+            minY = Math.min(minY, b);
+            maxX = Math.max(maxX, c);
+            maxY = Math.max(maxY, d);
         }
-    };
+    } else if ('coordinates' in geometry) {
+        visit(geometry.coordinates);
+    }
+    return [minX, minY, maxX, maxY];
+}
+
+export function bboxOf(collection: FeatureCollection): [number, number, number, number] {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
     for (const feature of collection.features) {
         if (feature.geometry) {
-            visitGeometry(feature.geometry);
+            const [a, b, c, d] = bboxOfGeometry(feature.geometry);
+            minX = Math.min(minX, a);
+            minY = Math.min(minY, b);
+            maxX = Math.max(maxX, c);
+            maxY = Math.max(maxY, d);
         }
     }
     return [minX, minY, maxX, maxY];
