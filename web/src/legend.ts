@@ -1,72 +1,111 @@
-// d3-rendered legend: gradient bar for the active lens palette, a hatched
-// swatch for missing data (null is hatched, never coloured), and the lens
-// year label.
-import { format, select } from 'd3';
+// Legend card for the active lens: title with year, the lens's source names,
+// a histogram of the value distribution (d3) with a marker at the headline
+// stat, min/max labels, and a hatched swatch for missing data (null is
+// hatched, never coloured).
+import { select } from 'd3';
+
 import { buildScale } from './palettes';
 
+import { formatNumber, histogram } from './stats';
+
+import type { Lang } from './i18n';
+
+export interface LegendMarker {
+    value: number;
+    label: string;
+}
+
 export interface LegendModel {
+    lang: Lang;
     title: string;
     year: number;
     yearLabel: string;
+    sourcesLine: string;
     paletteName: string;
     domain: [number, number];
     unit: string;
+    values: number[];
+    marker: LegendMarker | null;
     noDataLabel: string;
 }
 
-const numberFormat = format('~s');
+const HISTOGRAM_BINS = 24;
 
 export function renderLegend(container: HTMLElement, model: LegendModel | null): void {
     container.replaceChildren();
     if (!model) {
         return;
     }
+    const header = document.createElement('div');
+    header.className = 'legend-header';
     const title = document.createElement('div');
     title.className = 'legend-title';
     title.textContent = model.title;
     const year = document.createElement('div');
     year.className = 'legend-year';
     year.textContent = `${model.yearLabel} ${model.year}`;
-    container.append(title, year);
+    header.append(title, year);
+    const sources = document.createElement('div');
+    sources.className = 'legend-sources';
+    sources.textContent = model.sourcesLine;
+    container.append(header, sources);
 
-    const width = 180;
-    const height = 12;
+    const width = 260;
+    const barAreaHeight = 56;
+    const labelHeight = 30;
     const svg = select(container)
         .append('svg')
-        .attr('width', width + 40)
-        .attr('height', height + 44)
-        .attr('role', 'img');
-    const defs = svg.append('defs');
-    const gradient = defs.append('linearGradient').attr('id', 'legend-gradient');
-    const scale = buildScale(model.paletteName, model.domain);
-    const steps = 9;
-    for (let i = 0; i < steps; i++) {
-        const v = model.domain[0] + ((model.domain[1] - model.domain[0]) * i) / (steps - 1);
-        gradient
-            .append('stop')
-            .attr('offset', `${(i / (steps - 1)) * 100}%`)
-            .attr('stop-color', scale(v));
-    }
-    svg.append('rect')
-        .attr('x', 20)
-        .attr('y', 0)
         .attr('width', width)
-        .attr('height', height)
-        .attr('fill', 'url(#legend-gradient)')
-        .attr('stroke', '#8a8578')
-        .attr('stroke-width', 0.5);
+        .attr('height', barAreaHeight + labelHeight)
+        .attr('role', 'img');
+    const scale = buildScale(model.paletteName, model.domain);
+    const bins = histogram(model.values, HISTOGRAM_BINS);
+    const maxCount = Math.max(1, ...bins.map((bin) => bin.count));
+    const span = model.domain[1] - model.domain[0] || 1;
+    const xOf = (value: number): number => ((value - model.domain[0]) / span) * width;
+    const barWidth = width / HISTOGRAM_BINS;
+    for (const bin of bins) {
+        if (bin.count === 0) {
+            continue;
+        }
+        const mid = (bin.x0 + bin.x1) / 2;
+        svg.append('rect')
+            .attr('x', xOf(bin.x0) + 0.5)
+            .attr('y', barAreaHeight - (bin.count / maxCount) * barAreaHeight)
+            .attr('width', Math.max(barWidth - 1, 1))
+            .attr('height', (bin.count / maxCount) * barAreaHeight)
+            .attr('fill', scale(mid));
+    }
+    if (model.marker) {
+        const markerX = Math.min(Math.max(xOf(model.marker.value), 34), width - 34);
+        svg.append('line')
+            .attr('x1', markerX)
+            .attr('x2', markerX)
+            .attr('y1', 0)
+            .attr('y2', barAreaHeight)
+            .attr('stroke', '#1d2733')
+            .attr('stroke-width', 1)
+            .attr('stroke-dasharray', '3 2');
+        svg.append('text')
+            .attr('x', markerX)
+            .attr('y', barAreaHeight + 12)
+            .attr('font-size', 10)
+            .attr('text-anchor', 'middle')
+            .text(model.marker.label);
+    }
     svg.append('text')
-        .attr('x', 20)
-        .attr('y', height + 13)
-        .attr('font-size', 11)
-        .text(`${numberFormat(model.domain[0])} ${model.unit}`);
+        .attr('x', 0)
+        .attr('y', barAreaHeight + labelHeight - 4)
+        .attr('font-size', 10)
+        .text(`≤ ${formatNumber(model.lang, model.domain[0], 1)} ${model.unit}`);
     svg.append('text')
-        .attr('x', 20 + width)
-        .attr('y', height + 13)
-        .attr('font-size', 11)
+        .attr('x', width)
+        .attr('y', barAreaHeight + labelHeight - 4)
+        .attr('font-size', 10)
         .attr('text-anchor', 'end')
-        .text(`${numberFormat(model.domain[1])} ${model.unit}`);
+        .text(`≥ ${formatNumber(model.lang, model.domain[1], 1)} ${model.unit}`);
 
+    const defs = svg.append('defs');
     const hatch = defs
         .append('pattern')
         .attr('id', 'legend-hatch')
@@ -76,17 +115,20 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
         .attr('patternTransform', 'rotate(45)');
     hatch.append('rect').attr('width', 8).attr('height', 8).attr('fill', '#f0efe9');
     hatch.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 8).attr('stroke', '#46423a').attr('stroke-width', 2);
-    svg.append('rect')
-        .attr('x', 20)
-        .attr('y', height + 22)
-        .attr('width', 16)
-        .attr('height', 12)
-        .attr('fill', 'url(#legend-hatch)')
-        .attr('stroke', '#8a8578')
-        .attr('stroke-width', 0.5);
-    svg.append('text')
-        .attr('x', 42)
-        .attr('y', height + 32)
-        .attr('font-size', 11)
-        .text(model.noDataLabel);
+    const noDataRow = document.createElement('div');
+    noDataRow.className = 'legend-row';
+    const swatch = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    swatch.setAttribute('width', '16');
+    swatch.setAttribute('height', '12');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('width', '16');
+    rect.setAttribute('height', '12');
+    rect.setAttribute('fill', 'url(#legend-hatch)');
+    rect.setAttribute('stroke', '#8a8578');
+    rect.setAttribute('stroke-width', '0.5');
+    swatch.append(rect);
+    const noDataText = document.createElement('span');
+    noDataText.textContent = model.noDataLabel;
+    noDataRow.append(swatch, noDataText);
+    container.append(noDataRow);
 }

@@ -1,15 +1,45 @@
 // App entry point: hash routing ('#/' map, '#/about'), language state
-// (localStorage + document.documentElement.lang), lens switcher, provenance
-// panel and the MapLibre map.
+// (localStorage + document.documentElement.lang), the lens dropdown, the level
+// pills, the sidebar (search, whole-country profile, extremes), the legend
+// card, the attribution bar, the provenance panel and the MapLibre map.
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+import maplibregl from 'maplibre-gl';
+
 import { DEFAULT_LANG, LANG_STORAGE_KEY, t, type Lang } from './i18n';
-import { loadManifest, type Manifest } from './manifest';
+
+import { loadManifest, provenanceForSources, type Manifest } from './manifest';
+
 import { loadLens, loadLensIndex, type LensDefinition, type LensIndexEntry } from './lenses';
-import type { Level } from './levels';
-import { HexMap, loadBaseData } from './map';
-import { renderLegend } from './legend';
+
+import { LEVEL_FLY_ZOOM, levelAtZoom, type Level } from './levels';
+
+import { bboxOf, HexMap, loadBaseData, type BaseData } from './map';
+
+import { buildScale, FlagGreen } from './palettes';
+
+import { renderLegend, type LegendModel } from './legend';
+
 import { renderProvenance } from './provenance';
-import { currentRoute, ensureMapView, renderAbout, renderHeader, renderLensBar } from './ui';
+
+import { renderSidebar, type SidebarHeadline } from './sidebar';
+
+import { buildSearchIndex, type SearchEntry } from './search';
+
+import { extremes, formatNumber, median, numericValues } from './stats';
+
+import { loadSummary, type Summary } from './summary';
+
+import {
+    currentRoute,
+    ensureMapView,
+    levelName,
+    renderAbout,
+    renderHeader,
+    renderLensSelect,
+    renderLevelPills,
+    type LevelChoice
+} from './ui';
 
 interface State {
     lang: Lang;
@@ -18,6 +48,12 @@ interface State {
     activeLens: LensDefinition | null;
     provenanceOpen: boolean;
     hexMap: HexMap | null;
+    summary: Summary | null;
+    baseData: BaseData | null;
+    searchIndex: SearchEntry[];
+    activeLevel: LevelChoice;
+    marker: maplibregl.Marker | null;
+    zoomSuppress: boolean;
 }
 
 const state: State = {
@@ -26,7 +62,13 @@ const state: State = {
     lensIndex: [],
     activeLens: null,
     provenanceOpen: false,
-    hexMap: null
+    hexMap: null,
+    summary: null,
+    baseData: null,
+    searchIndex: [],
+    activeLevel: 'auto',
+    marker: null,
+    zoomSuppress: false
 };
 
 function loadLang(): Lang {
@@ -50,21 +92,111 @@ function tooltipText(level: Level, properties: Record<string, unknown>): string 
     return typeof shapeName === 'string' && shapeName !== '' ? shapeName : null;
 }
 
-function legendModel(): import('./legend').LegendModel | null {
+// Display name for a lens key at the lens's level: hexes have no name (the id
+// stands in), admin shapes carry shapeName, settlements the bilingual name.
+function nameOf(level: Level, key: string): string {
+    if (level === 'settlement') {
+        const feature = state.baseData?.settlements.features.find((f) => f.id === key);
+        const props = feature?.properties ?? {};
+        const name = state.lang === 'bg' ? props.name : props.nameEn;
+        return typeof name === 'string' && name !== '' ? name : key;
+    }
+    if (level === 'hex') {
+        return key;
+    }
+    const source = level === 'adm1' ? state.baseData?.adm1 : state.baseData?.adm2;
+    const feature = source?.features.find((f) => f.id === key);
+    const name = feature?.properties?.shapeName;
+    return typeof name === 'string' && name !== '' ? name : key;
+}
+
+function fractionDigitsFor(value: number): number {
+    const magnitude = Math.abs(value);
+    if (magnitude !== 0 && magnitude < 1) {
+        return 2;
+    }
+    return magnitude < 100 ? 1 : 0;
+}
+
+// Headline stat of the sidebar: the median of the active lens's values at its
+// level (labelled as a median, not as a national figure), or — with no lens —
+// the national population density from the summary's reconciliation totals.
+function headlineModel(): SidebarHeadline | null {
     const lens = state.activeLens;
-    if (!lens) {
+    if (lens) {
+        const values = numericValues(lens.values);
+        const med = median(values);
+        if (med === null) {
+            return null;
+        }
+        const domain = values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 1];
+        return {
+            value: med,
+            fractionDigits: fractionDigitsFor(med),
+            color: String(buildScale(lens.palette, domain as [number, number])(med)),
+            unit: lens.unit[state.lang],
+            label: `${levelName(state.lang, lens.level)} · ${t(state.lang, 'medianLabel')}`
+        };
+    }
+    const summary = state.summary;
+    if (summary?.nationalPopulation !== null && summary?.countryAreaKm2) {
+        const density = (summary.nationalPopulation as number) / summary.countryAreaKm2;
+        return {
+            value: density,
+            fractionDigits: 1,
+            color: '#1d2733',
+            unit: `${t(state.lang, 'peopleUnit')}/${t(state.lang, 'km2Unit')}`,
+            label: t(state.lang, 'densityLabel')
+        };
+    }
+    return null;
+}
+
+function legendModel(): LegendModel | null {
+    const lens = state.activeLens;
+    if (!lens || !state.manifest) {
         return null;
     }
-    const values = Object.values(lens.values).filter((v): v is number => typeof v === 'number');
+    const values = numericValues(lens.values);
     const domain: [number, number] = values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 1];
+    const headline = headlineModel();
     return {
+        lang: state.lang,
         title: lens.titles[state.lang],
         year: lens.year,
         yearLabel: t(state.lang, 'yearLabel'),
+        sourcesLine: provenanceForSources(state.manifest, lens.sourceIds).map((source) => source.name).join(' · '),
         paletteName: lens.palette,
         domain,
         unit: lens.unit[state.lang],
+        values,
+        marker: headline
+            ? {
+                  value: headline.value,
+                  label: `${t(state.lang, 'medianLabel')} ${formatNumber(state.lang, headline.value, headline.fractionDigits)} ${headline.unit}`
+              }
+            : null,
         noDataLabel: t(state.lang, 'legendNoData')
+    };
+}
+
+function sidebarModel() {
+    const lens = state.activeLens;
+    const headline = headlineModel();
+    const extremesModel = lens
+        ? {
+              extremes: extremes(lens.values, (key) => nameOf(lens.level, key), 5),
+              extremesAmong: t(state.lang, 'extremesAmong').replace('{0}', levelName(state.lang, lens.level)),
+              extremesUnit: lens.unit[state.lang]
+          }
+        : { extremes: null, extremesAmong: null, extremesUnit: null };
+    return {
+        lang: state.lang,
+        provenanceOpen: state.provenanceOpen,
+        summary: state.summary,
+        headline,
+        ...extremesModel,
+        searchIndex: state.searchIndex
     };
 }
 
@@ -82,8 +214,10 @@ async function selectLens(entry: LensIndexEntry | null): Promise<void> {
             return;
         }
     }
-    renderLensBarView();
+    renderSidebarView();
+    renderLensSelectView();
     renderLegendView();
+    renderAttributionView();
     renderProvenanceView();
 }
 
@@ -97,12 +231,33 @@ function showError(error: unknown): void {
     }
 }
 
-function renderLensBarView(): void {
+function renderSidebarView(): void {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) {
+        renderSidebar(sidebar, sidebarModel(), {
+            onLangChange: setLang,
+            onProvenanceToggle: () => {
+                state.provenanceOpen = !state.provenanceOpen;
+                render();
+            },
+            onPick: (entry) => void pickSearchEntry(entry)
+        });
+    }
+}
+
+function renderLensSelectView(): void {
     const bar = document.getElementById('lens-bar');
     if (bar) {
-        renderLensBar(bar, state.lang, state.lensIndex, state.activeLens?.id ?? null, {
+        renderLensSelect(bar, state.lang, state.lensIndex, state.activeLens?.id ?? null, {
             onLensSelect: (entry) => void selectLens(entry)
         });
+    }
+}
+
+function renderLevelPillsView(): void {
+    const pills = document.getElementById('level-pills');
+    if (pills) {
+        renderLevelPills(pills, state.lang, state.activeLevel, { onLevel: (level) => void chooseLevel(level) });
     }
 }
 
@@ -111,6 +266,18 @@ function renderLegendView(): void {
     if (legend) {
         renderLegend(legend, legendModel());
     }
+}
+
+function renderAttributionView(): void {
+    const bar = document.getElementById('attribution-bar');
+    if (!bar) {
+        return;
+    }
+    const data = state.activeLens && state.manifest
+        ? provenanceForSources(state.manifest, state.activeLens.sourceIds).map((source) => source.name).join(' · ')
+        : t(state.lang, 'allSourcesHeading');
+    const geometry = state.summary?.attributionGeometry ?? 'geoBoundaries (CC BY 4.0)';
+    bar.textContent = `${t(state.lang, 'dataAttribution')}: ${data} | ${t(state.lang, 'geometryAttribution')}: ${geometry} | © OpenStreetMap contributors`;
 }
 
 function renderProvenanceView(): void {
@@ -123,18 +290,55 @@ function renderProvenanceView(): void {
     }
 }
 
+function setActiveLevel(level: LevelChoice): void {
+    state.activeLevel = level;
+    renderLevelPillsView();
+}
+
+async function chooseLevel(level: LevelChoice): Promise<void> {
+    const map = state.hexMap?.map;
+    if (!map || !state.baseData) {
+        setActiveLevel(level);
+        return;
+    }
+    state.zoomSuppress = true;
+    if (level === 'auto') {
+        const [minX, minY, maxX, maxY] = bboxOf(state.baseData.adm0);
+        map.fitBounds([minX, minY, maxX, maxY], { padding: 20, animate: true });
+    } else {
+        map.flyTo({ center: [25.5, 42.7], zoom: LEVEL_FLY_ZOOM[level], animate: true });
+    }
+    setActiveLevel(level);
+}
+
+function pickSearchEntry(entry: SearchEntry): void {
+    const map = state.hexMap?.map;
+    if (!map) {
+        return;
+    }
+    state.marker?.remove();
+    state.marker = new maplibregl.Marker({ color: FlagGreen }).setLngLat([entry.lon, entry.lat]).addTo(map);
+    const zoom =
+        entry.level === 'settlement' ? 12 : entry.level === 'adm2' ? LEVEL_FLY_ZOOM.adm2 : entry.level === 'adm1' ? LEVEL_FLY_ZOOM.adm1 : LEVEL_FLY_ZOOM.hex;
+    state.zoomSuppress = true;
+    map.flyTo({ center: [entry.lon, entry.lat], zoom, animate: true });
+    setActiveLevel(entry.level);
+}
+
 function renderMapView(): void {
     const main = document.getElementById('app-main');
     if (!main) {
         return;
     }
     const elements = ensureMapView(main);
-    renderLensBarView();
+    renderSidebarView();
+    renderLensSelectView();
+    renderLevelPillsView();
     renderLegendView();
+    renderAttributionView();
     renderProvenanceView();
     if (!state.hexMap) {
         void initMap(elements.canvas, elements.tooltip);
-
     } else {
         state.hexMap.map.resize();
         state.hexMap.setTooltipText(tooltipText);
@@ -143,15 +347,28 @@ function renderMapView(): void {
 
 async function initMap(canvas: HTMLElement, tooltip: HTMLElement): Promise<void> {
     try {
-        const [manifest, lensIndex, baseData] = await Promise.all([
+        const [manifest, lensIndex, baseData, summary] = await Promise.all([
             loadManifest(),
             loadLensIndex(),
-            loadBaseData()
+            loadBaseData(),
+            loadSummary()
         ]);
         state.manifest = manifest;
         state.lensIndex = lensIndex;
+        state.baseData = baseData;
+        state.summary = summary;
+        state.searchIndex = buildSearchIndex(baseData);
         state.hexMap = new HexMap(canvas, tooltip, baseData, tooltipText);
-        renderLensBarView();
+        state.hexMap.map.on('zoomend', () => {
+            if (state.zoomSuppress) {
+                state.zoomSuppress = false;
+                return;
+            }
+            setActiveLevel(levelAtZoom(state.hexMap?.map.getZoom() ?? 6));
+        });
+        renderSidebarView();
+        renderLensSelectView();
+        renderAttributionView();
         renderProvenanceView();
     } catch (error) {
         showError(error);
@@ -163,14 +380,11 @@ function render(): void {
     const header = document.getElementById('app-header');
     const route = currentRoute();
     if (header) {
-        renderHeader(header, state.lang, route, {
-            onLangChange: setLang,
-            onProvenanceToggle: () => {
-                state.provenanceOpen = !state.provenanceOpen;
-                render();
-            },
-            provenanceOpen: state.provenanceOpen
-        });
+        if (route === 'about') {
+            renderHeader(header, state.lang, route, { onLangChange: setLang });
+        } else {
+            header.replaceChildren();
+        }
     }
     const main = document.getElementById('app-main');
     if (!main) {

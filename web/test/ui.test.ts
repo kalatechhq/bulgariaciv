@@ -3,16 +3,29 @@ import { describe, expect, it } from 'vitest';
 
 import { parseLensIndex } from '../src/lenses';
 
-import { ensureMapView, renderAbout, renderHeader, renderLensBar } from '../src/ui';
+import { ensureMapView, renderAbout, renderHeader, renderLensSelect, renderLevelPills } from '../src/ui';
+
 
 describe('ensureMapView', () => {
     it('reuses the same map canvas when the view is re-rendered after a route change', () => {
         const main = document.createElement('main');
         document.body.append(main);
+
         const first = ensureMapView(main);
         const second = ensureMapView(main);
         expect(second.canvas).toBe(first.canvas);
         expect(main.querySelectorAll('#map-canvas')).toHaveLength(1);
+    });
+
+    it('builds the shell: sidebar, lens dropdown, level pills, legend, provenance, attribution', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+
+        const view = ensureMapView(main);
+        for (const id of ['#sidebar', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar']) {
+            expect(main.querySelector(id), id).not.toBeNull();
+        }
+        expect(view.panel.hidden).toBe(true);
     });
 
     it('replaces a non-map view (the About page) with a fresh map view', () => {
@@ -25,7 +38,7 @@ describe('ensureMapView', () => {
     });
 });
 
-describe('renderLensBar', () => {
+describe('renderLensSelect', () => {
     const index = parseLensIndex([
         {
             id: 'population-2021',
@@ -39,28 +52,76 @@ describe('renderLensBar', () => {
         }
     ]);
 
-    it('shows the year label on the lens button in both languages', () => {
+    it('lists every lens with its year and marks the active one', () => {
         const bar = document.createElement('div');
-        renderLensBar(bar, 'en', index, null, { onLensSelect: () => undefined });
-        expect(bar.textContent).toContain('Year 2021');
-        renderLensBar(bar, 'bg', index, null, { onLensSelect: () => undefined });
-        expect(bar.textContent).toContain('Година 2021');
+        renderLensSelect(bar, 'en', index, 'population-2021', { onLensSelect: () => undefined });
+        const select = bar.querySelector('select');
+        expect(select).not.toBeNull();
+        const options = [...bar.querySelectorAll('option')];
+        expect(options[0].textContent).toBe('No lens');
+        expect(options[1].textContent).toBe('Population · 2021');
+        expect(select?.value).toBe('population-2021');
     });
 
-    it('shows the empty state when no lens has landed yet', () => {
+    it('labels the options in Bulgarian too', () => {
         const bar = document.createElement('div');
-        renderLensBar(bar, 'en', [], null, { onLensSelect: () => undefined });
-        expect(bar.querySelector('#lens-empty')?.textContent).toBeTruthy();
+        renderLensSelect(bar, 'bg', index, null, { onLensSelect: () => undefined });
+        expect(bar.querySelector('option')?.textContent).toBe('Без слой');
+        expect(bar.querySelectorAll('option')[1].textContent).toBe('Население · 2021');
+    });
+
+    it('reports the picked lens and the no-lens option through the callback', () => {
+        const bar = document.createElement('div');
+        const picked: (string | null)[] = [];
+        renderLensSelect(bar, 'en', index, null, { onLensSelect: (lens) => picked.push(lens?.id ?? null) });
+        const select = bar.querySelector('select') as HTMLSelectElement;
+        select.value = 'population-2021';
+        select.dispatchEvent(new Event('change'));
+        select.value = '';
+        select.dispatchEvent(new Event('change'));
+        expect(picked).toEqual(['population-2021', null]);
+    });
+
+    it('disables the select when no lens has landed yet', () => {
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'en', [], null, { onLensSelect: () => undefined });
+        expect(bar.querySelector('select')?.disabled).toBe(true);
+    });
+});
+
+describe('renderLevelPills', () => {
+    it('renders Auto plus one pill per level and marks the active choice', () => {
+        const bar = document.createElement('div');
+        renderLevelPills(bar, 'en', 'adm2', { onLevel: () => undefined });
+        const pills = [...bar.querySelectorAll('button')];
+        expect(pills.map((pill) => pill.textContent)).toEqual([
+            'Auto',
+            'Hexagons',
+            'Districts',
+            'Municipalities',
+            'Settlements'
+        ]);
+        expect(pills[3].getAttribute('aria-pressed')).toBe('true');
+        expect(pills[0].getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('reports the clicked level in Bulgarian', () => {
+        const bar = document.createElement('div');
+        const picked: string[] = [];
+        renderLevelPills(bar, 'bg', 'auto', { onLevel: (level) => picked.push(level) });
+        const pills = [...bar.querySelectorAll('button')];
+        expect(pills[1].textContent).toBe('Шестоъгълници');
+        pills[1].click();
+        pills[0].click();
+        expect(picked).toEqual(['hex', 'auto']);
     });
 });
 
 describe('renderHeader', () => {
     it('marks the active language with aria-pressed', () => {
         const header = document.createElement('header');
-        renderHeader(header, 'bg', 'map', {
-            onLangChange: () => undefined,
-            onProvenanceToggle: () => undefined,
-            provenanceOpen: false
+        renderHeader(header, 'bg', 'about', {
+            onLangChange: () => undefined
         });
         const buttons = [...header.querySelectorAll('button')];
         const bg = buttons.find((button) => button.textContent === 'BG');
