@@ -25,6 +25,10 @@ public sealed class SourceRegistry
     private const string NsiLicense =
         "NSI Licence v2.0 (attribution) — see docs/SOURCES.md";
 
+    public const string GraoSettlements20260915Id = "grao-settlements-2026-09-15";
+    public const string GraoMunicipalities20261115Id = "grao-municipalities-2026-11-15";
+    public const string GraoMunicipalities20260915Id = "grao-municipalities-2026-09-15";
+
     private const string GeoBoundariesSnapshot =
         "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR";
 
@@ -33,6 +37,11 @@ public sealed class SourceRegistry
 
     private const string CikLicense =
         "Open data under Directive 2019/1024 (transposed in ЗДОИ); updated database accepted by ЦИК decision 416-ПВР/27.10.2026 — see docs/SOURCES.md";
+
+    private const string GraoTablesUrl = "https://www.grao.bg/tables.html";
+
+    private const string GraoLicense =
+        "Public sector information under ЗДОI and EU Directive 2019/1024; attribute ГРАО and МРРБ with the table date — see docs/SOURCES.md";
 
     private readonly Dictionary<string, SourceEntry> sourceMap;
 
@@ -151,5 +160,26 @@ public sealed class SourceRegistry
             License: NsiLicense,
             Notes: "Official publication behind https://www.nsi.bg/press-release/naselenie-i-demografski-procesi-2025-godina-okonchatelni-danni-9002 (issue #3). The reconciliation test compares the municipality sum against the published national total 6,423,207.",
             FileName: "naselenie_i_demografski_procesi_2025_final.pdf"),
+
+            GraoSettlements20260915Id,
+            "ГРАО population register — settlements by oblast, obshtina and settlement (t41nm, snapshot 15.09.2026)",
+            "https://www.grao.bg/tna/t41nm-15-09-2026_2.txt",
+            License: GraoLicense,
+            Notes: $"Plain-text windows-1251 pipe-delimited table from {GraoTablesUrl}; quarterly settlement lens source for issue #4.",
+            FileName: "grao-t41nm-15-09-2026_2.txt"),
+        new SourceEntry(
+            GraoMunicipalities20261115Id,
+            "ГРАО population register — obshtini by oblast (t41ob, current 15.11.2026)",
+            "https://www.grao.bg/tna/t41ob-15-11-2026_1.txt",
+            License: GraoLicense,
+            Notes: $"Plain-text windows-1251 pipe-delimited table from {GraoTablesUrl}; monthly municipality table.",
+            FileName: "grao-t41ob-15-11-2026_1.txt"),
+        new SourceEntry(
+            GraoMunicipalities20260915Id,
+            "ГРАО population register — obshtini by oblast (t41ob, snapshot 15.09.2026)",
+            "https://www.grao.bg/tna/t41ob-15-09-2026_1.txt",
+            License: GraoLicense,
+            Notes: $"Same vintage as the settlement table; used only for the cross-file reconciliation in issue #4, from {GraoTablesUrl}.",
+            FileName: "grao-t41ob-15-09-2026_1.txt"),
     };
 }
