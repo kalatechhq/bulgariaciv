@@ -15,6 +15,15 @@ public sealed class SourceRegistry
     public const string CikPvr2026Tur1Id = "cik-pvr202610-tur1";
     public const string CikPvr2026Tur2Id = "cik-pvr202610-tur2";
     public const string CikParliament2026Id = "cik-pe202604";
+    public const string NsiPopulationByMunicipalityId = "nsi-population-by-municipality";
+    public const string NsiPopulationWorkingAgeId = "nsi-population-working-age";
+    public const string NsiPopulation2025FinalId = "nsi-population-2025-final-press-release";
+
+    private const string NsiTimeSeries =
+        "https://www.nsi.bg/sites/default/files/files/data/timeseries";
+
+    private const string NsiLicense =
+        "NSI Licence v2.0 (attribution) — see docs/SOURCES.md";
 
     private const string GeoBoundariesSnapshot =
         "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR";
@@ -121,5 +130,26 @@ public sealed class SourceRegistry
             License: CikLicense,
             Notes: "Elections lens (issue #6): sections keyed to ЕКАТТЕ with coordinates.",
             FileName: "cik-pe202604-export.zip"),
+        new SourceEntry(
+            NsiPopulationByMunicipalityId,
+            "NSI time series Pop_6.1.1 — population as of 31.12 by oblast, municipality, residence and sex (XLSX, sheets 2010-2025)",
+            $"{NsiTimeSeries}/Pop_6.1.1_Pop_DR.xlsx",
+            License: NsiLicense,
+            Notes: "Direct file endpoint linked from nsi.bg/statistical-data/206/651 (issue #3). 2025 sheet = final data as of 31.12.2025; 2015 sheet feeds the 2015-2025 change. Joined to the ЕКАТТЕ spine by oblast/obshtina names.",
+            FileName: "Pop_6.1.1_Pop_DR.xlsx"),
+        new SourceEntry(
+            NsiPopulationWorkingAgeId,
+            "NSI time series Pop_6.1.10 — population under, at and over working age as of 31.12 by oblast, municipality and residence (XLSX, sheets 2010-2025)",
+            $"{NsiTimeSeries}/Pop_6.1.10_Pop_DR.xlsx",
+            License: NsiLicense,
+            Notes: "Direct file endpoint linked from nsi.bg/statistical-data/206/642 (issue #3). 2025 sheet gives 65+ (над трудоспособна възраст) per municipality.",
+            FileName: "Pop_6.1.10_Pop_DR.xlsx"),
+        new SourceEntry(
+            NsiPopulation2025FinalId,
+            "NSI press release — Population and demographic processes 2025, final data (PDF; official national total 6,423,207 as of 31.12.2025)",
+            "https://www.nsi.bg/file/35318/naselenie_i_demografski_procesi.pdf",
+            License: NsiLicense,
+            Notes: "Official publication behind https://www.nsi.bg/press-release/naselenie-i-demografski-procesi-2025-godina-okonchatelni-danni-9002 (issue #3). The reconciliation test compares the municipality sum against the published national total 6,423,207.",
+            FileName: "naselenie_i_demografski_procesi_2025_final.pdf"),
     };
 }

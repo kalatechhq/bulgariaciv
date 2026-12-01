@@ -35,6 +35,24 @@ public class SourceRegistryTests
     }
 
     [Fact]
+    public void Get_NsiPopulationIds_ReturnEntriesWithDirectFileUrlsAndNsiLicence()
+    {
+        var byMunicipality = SourceRegistry.Default.Get(SourceRegistry.NsiPopulationByMunicipalityId);
+        Assert.Equal("https://www.nsi.bg/sites/default/files/files/data/timeseries/Pop_6.1.1_Pop_DR.xlsx", byMunicipality.Url);
+        Assert.Contains("NSI Licence v2.0", byMunicipality.License);
+        Assert.Equal("Pop_6.1.1_Pop_DR.xlsx", byMunicipality.FileName);
+
+        var workingAge = SourceRegistry.Default.Get(SourceRegistry.NsiPopulationWorkingAgeId);
+        Assert.Equal("https://www.nsi.bg/sites/default/files/files/data/timeseries/Pop_6.1.10_Pop_DR.xlsx", workingAge.Url);
+        Assert.Equal("Pop_6.1.10_Pop_DR.xlsx", workingAge.FileName);
+
+        var pressRelease = SourceRegistry.Default.Get(SourceRegistry.NsiPopulation2025FinalId);
+        Assert.Equal("https://www.nsi.bg/file/35318/naselenie_i_demografski_procesi.pdf", pressRelease.Url);
+        Assert.Contains("NSI Licence v2.0", pressRelease.License);
+        Assert.Contains("6,423,207", pressRelease.Notes);
+    }
+
+    [Fact]
     public void Get_GeoBoundariesIds_ReturnEntriesWithAttributionLicence()
     {
         foreach (var (id, adm) in new[]

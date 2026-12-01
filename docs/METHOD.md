@@ -28,6 +28,10 @@ From the repository root:
 
 `pipeline/manifest.json` is read directly by the web app: every lens shows its source, year and download date from it.
 
+## Lenses
+
+Each lens is one self-describing JSON file in `pipeline/out/lenses/` (schema in `web/src/lenses.ts`): `{ id, level, year, palette, titles, unit, sourceIds, file, values }`, values keyed by join key (hex id / ADM2 shapeID / ЕКАТТЕ) as `number | null`.
+
 ## Elections lens (#6)
 
 Source: the ЦИК open-data `export.zip` of each round (the updated database accepted by ЦИК decision 416-ПВР/27.10.2026), registered per round in the sources registry (`cik-pvr202610-tur1`, `cik-pvr202610-tur2`, `cik-pe202604`). One vintage per round, labelled with its year on the map and on the About page.
@@ -38,6 +42,13 @@ Source: the ЦИК open-data `export.zip` of each round (the updated database ac
 - Sections whose ЕКАТТЕ is not in the spine (e.g. sections abroad, ЕКАТТЕ 100xxx/162xxx) or without usable coordinates are excluded from the hex/city views and counted, exposed in `pipeline/out/elections/<round>.json` and `summary.json` — never silently dropped.
 - Reconciliation: the national totals computed from the export (lists, added, voted, valid votes) must equal the official totals published on the round's results page (`results.cik.bg/<round>/rezultati/`) exactly, or the build fails. The pipeline prints a reconciliation summary per round; the constants live in `HexBG.Lenses.CikRound` with the results-page URL.
 - Output: per-round detail in `pipeline/out/elections/<roundId>.json` (counts, national totals, reconciliation, per-hex/per-obshtina/per-oblast aggregates) and web-app lens files in `pipeline/out/lenses/` (`<roundId>-turnout.json`, `<roundId>-leader.json`, level `hex`, values keyed by hex id).
+### Population lens (issue #3), vintage 2025 (final data as of 31.12.2025, published 29.04.2026)
+
+- Sources (registered, hashed in `pipeline/manifest.json`): NSI time series `Pop_6.1.1_Pop_DR.xlsx` (population by oblast, obshtina, residence, sex; sheets 2010–2025 — 2025 and 2015 are used), `Pop_6.1.10_Pop_DR.xlsx` (under/at/over working age by oblast, obshtina, residence; 2025 used for 65+), and the press-release PDF holding the official national total 6,423,207.
+- The NSI files carry names, not codes, so rows are classified against the ЕКАТТЕ spine hierarchy (oblast row, then its obshtina rows). NSI dash variants ("Добрич - селска" vs the spine's "Добрич-селска") are normalized; a plain name alongside suffixed rows ("X-град"/"X-селска") is disambiguated by the urban/rural columns. Anything unrecognized fails the build.
+- Lenses written: `population-2025`, `population-density-2025`, `population-change-2015-2025`, `population-over65-2025`, all at level `adm2` (keyed by geoBoundaries shapeID) with year label 2025. Density = 2025 population / municipality area from the ADM2 geometry in the equal-area projection.
+- Reconciliation: the sum over the 265 municipalities and the file's own country row must both equal the published official total 6,423,207 exactly, or the build fails. The `run` command prints the reconciliation summary; `summary.json` carries it.
+- Density spot-check: geometry area of the 265 mapped municipalities is 110,877.3 km², so national density is 6,423,207 / 110,877.3 = 57.9/km² — the same 57.9/km² NSI publishes for 31.12.2025 (6,423,207 over the official territory 110,993.6 km²). The geometry area differs from the cadastral area by ~0.1%; municipality densities use the geometry area consistently.
 
 ## Known limitations
 
@@ -45,6 +56,9 @@ Any assumption that affects displayed values must be stated here.
 
 - Change detection for cached downloads relies on the validators a server returns to a HEAD request (Content-Length, Last-Modified, ETag); all sent validators must agree with the cache. A source that republishes identical-size content without any validators is redownloaded (the safe direction), never silently reused.
 - `results.cik.bg` sits behind Cloudflare bot management that answers .NET's TLS fingerprint with a 403 challenge (`Cf-Mitigated: challenge`). Downloads and HEAD validations for such hosts fall back to the system `curl` (`HexBG.Sources.Curl`), which passes the challenge; all other hosts stay on `HttpClient`. If curl is unavailable or fails, the download fails and the pipeline stops and reports — no substitute data.
+- Population lens 2025, settlement level: NSI publishes settlement-level population as of 31.12.2025 only in INFOSTAT (a fragile web app, avoided per docs/SOURCES.md), so there are no settlement point values for this vintage. Hex values are therefore empty (missing is null) — hex aggregation sums point values only and never smears municipality values onto hexes (the aggregation is unit-tested). Settlement-level population comes from the GRAO register (issue #4) and census detail moves to the v1.1 lenses.
+- Population lens 2025, age detail: 65+ is published per municipality (Pop_6.1.10, "над трудоспособна възраст") and ships as `population-over65-2025`. Under-18 and average age are not published for 2025 below national level (the 5-year age bands span 18; no sub-national average-age table), so they move to the v1.1 census lenses, per issue #3's fallback.
+- Two ЕКАТТЕ obshtinas have no polygon in the geoBoundaries ADM2 snapshot used for geometry (PAZ39 Сърница, SFO58 Челопеч); their density is null and they are listed in `summary.json` (`populationLens2025.obshtinasWithoutAdm2`), never estimated.
 
 ## Credits
 
