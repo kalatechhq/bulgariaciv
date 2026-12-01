@@ -11,4 +11,8 @@ C# on .NET 10 in `pipeline/`. From the repository root:
 
 Downloads cache outside the repository (default `~/.hexbg/cache`, override with `HEXBG_CACHE_DIR`); every download is recorded in `pipeline/manifest.json` with URL, date, size and SHA-256. Methodology and project rules: [docs/METHOD.md](docs/METHOD.md). Data sources, licences and vintages: [docs/SOURCES.md](docs/SOURCES.md).
 
+## Web
+
+The bilingual (BG/EN) static web app lives in `web/` (TypeScript + Vite + MapLibre GL JS + d3): the hex map with zoom levels, a lens switcher with year labels, a provenance panel reading `pipeline/manifest.json`, and an About page. It is hosted in the EU by Codeberg Pages. See [web/README.md](web/README.md) for dev setup, tests, build and the exact publish steps.
+
 Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. Licence: MIT.

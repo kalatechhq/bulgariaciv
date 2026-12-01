@@ -16,3 +16,18 @@ jobs:
           dotnet-version: 10.0.x
       - name: Test
         run: dotnet test pipeline/HexBG.sln --configuration Release
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Run pipeline (generates pipeline/out for the web build)
+        run: dotnet run --project pipeline/src/HexBG.Pipeline -- run
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Web test, typecheck and build
+        run: cd web && npm ci && npm test && npm run typecheck && npm run build
