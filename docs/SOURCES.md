@@ -8,7 +8,7 @@ What: population and demographic processes (final, 31 Dec 2025), GDP at regional
 
 Licence: VERIFIED. NSI Licence v2.0 is an attribution licence: reproduction, distribution and use, including commercial, without third-party consent, provided the source is cited; the original meaning must not be distorted. Excluded from reuse: statistical secret and personal data. Licence text: https://www.nsi.bg/pages/licenz-za-izpolzvaneto-na-statisticheskata-informaciya-proizvejdana-i-razprostranyavana-ot-nacionalniya-statisticheski-institut-485
 
-Exports: INFOSTAT (https://infostat.nsi.bg/infostat) is an interactive query platform (web application) for custom tables; it is fragile to automate. The automation-friendly routes are the direct publication files and the SDMX 2.0 downloads. PARTIAL: the export format per table (XLSX, CSV, SDMX) to confirm at build time; prefer direct file endpoints over scraping INFOSTAT.
+Exports: INFOSTAT (https://infostat.nsi.bg/infostat) is an interactive query platform (web application) for custom tables; it is fragile to automate and is NOT automated. VERIFIED at build time (issue #3): the direct time-series XLSX endpoints under `https://www.nsi.bg/sites/default/files/files/data/timeseries/` are the automation-friendly route — e.g. `Pop_6.1.1_Pop_DR.xlsx` (population by oblast/obshtina/residence/sex, linked from /statistical-data/206/651) and `Pop_6.1.10_Pop_DR.xlsx` (under/at/over working age, from /statistical-data/206/642), each with one sheet per year 2010–2025. The final-2025 press release PDF is at https://www.nsi.bg/file/35318/naselenie_i_demografski_procesi.pdf (official national total 6,423,207 as of 31.12.2025). Settlement-level population as of 31.12 is published only inside INFOSTAT (and per-settlement NRNM reports) — no direct file; see docs/METHOD.md for the resulting gap.
 
 GDP vintage: the latest regional GDP release covers 2024, announced at https://www.nsi.bg/announcement/bruten-vatreshen-produkt-bvp-regionalno-nivo-8921 (NUTS2 planning regions reported in the announcement). Confirm the NUTS3 district breakdown inside the SDMX export.
 
@@ -83,6 +83,6 @@ Exports: PARTIAL. Labour-market reviews and bulletins are published as HTML page
 - [x] GDP regional vintage: 2024 confirmed (NSI announcement, 8921)
 - [ ] Confirm the CORINE 2024 direct download URL (datahub not machine-accessible; resolve in a browser or use Copernicus Land)
 - [ ] Employment Agency: HTML confirmed, scraper needed, no bulk format
-- [ ] Confirm the INFOSTAT export format per table; prefer SDMX and direct publication files
+- [x] Confirm the INFOSTAT export format per table; prefer SDMX and direct publication files — confirmed: direct time-series XLSX files are used (issue #3); INFOSTAT stays un-automated
 - [ ] GRAO scraper spike: HTML structure per oblast page
 - [ ] Census 2021 per-settlement availability per lens theme (v1.1)
