@@ -12,12 +12,18 @@ public sealed class SourceRegistry
     public const string GeoBoundariesAdm0Id = "geoboundaries-adm0";
     public const string GeoBoundariesAdm1Id = "geoboundaries-adm1";
     public const string GeoBoundariesAdm2Id = "geoboundaries-adm2";
+    public const string CikPvr2026Tur1Id = "cik-pvr202610-tur1";
+    public const string CikPvr2026Tur2Id = "cik-pvr202610-tur2";
+    public const string CikParliament2026Id = "cik-pe202604";
 
     private const string GeoBoundariesSnapshot =
         "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR";
 
     private const string GeoBoundariesLicense =
         "gbOpen — CC BY 4.0 / ODbL; attribution: geoBoundaries, https://www.geoboundaries.org/ — see docs/SOURCES.md";
+
+    private const string CikLicense =
+        "Open data under Directive 2019/1024 (transposed in ЗДОИ); updated database accepted by ЦИК decision 416-ПВР/27.10.2026 — see docs/SOURCES.md";
 
     private readonly Dictionary<string, SourceEntry> sourceMap;
 
@@ -94,5 +100,26 @@ public sealed class SourceRegistry
             License: GeoBoundariesLicense,
             Notes: "Administrative geometry for issue #2.",
             FileName: "geoBoundaries-BGR-ADM2.geojson"),
+        new SourceEntry(
+            CikPvr2026Tur1Id,
+            "ЦИК open data — presidential election 25.10.2026, first round (export.zip: sections/protocols/votes)",
+            "https://results.cik.bg/pvr202610/tur1/opendata/export.zip",
+            License: CikLicense,
+            Notes: "Elections lens (issue #6): sections keyed to ЕКАТТЕ with coordinates.",
+            FileName: "cik-pvr202610-tur1-export.zip"),
+        new SourceEntry(
+            CikPvr2026Tur2Id,
+            "ЦИК open data — presidential election 01.11.2026, second round (export.zip: sections/protocols/votes)",
+            "https://results.cik.bg/pvr202610/tur2/opendata/export.zip",
+            License: CikLicense,
+            Notes: "Elections lens (issue #6): sections keyed to ЕКАТТЕ with coordinates.",
+            FileName: "cik-pvr202610-tur2-export.zip"),
+        new SourceEntry(
+            CikParliament2026Id,
+            "ЦИК open data — parliamentary election 19.04.2026 (export.zip: sections/protocols/votes)",
+            "https://results.cik.bg/pe202604/opendata/export.zip",
+            License: CikLicense,
+            Notes: "Elections lens (issue #6): sections keyed to ЕКАТТЕ with coordinates.",
+            FileName: "cik-pe202604-export.zip"),
     };
 }

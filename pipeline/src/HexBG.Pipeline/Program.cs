@@ -38,7 +38,13 @@ try
                 Console.WriteLine($"admin: ADM0={summary.Adm0Features} ADM1={summary.Adm1Features} ADM2={summary.Adm2Features} ({Attribution.GeoBoundaries})");
                 Console.WriteLine($"hexgrid: {summary.LandHexes} land hexes, {HexGrid.CornerToCornerMeters / 1000.0} km corner to corner, {HexGrid.AreaSquareKilometers:F2} km2 each, {BulgariaProjection.ProjectionName} lat_0={BulgariaProjection.LatitudeOfCenter} lon_0={BulgariaProjection.LongitudeOfCenter}");
                 Console.WriteLine($"assignment: {summary.SettlementsAssignedToHex} settlements in exactly one hex, {summary.SettlementsUnassigned} unassigned");
-                Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/)");
+                foreach (var election in summary.Elections)
+                {
+                    var r = election.Reconciliation;
+                    Console.WriteLine($"elections {election.RoundId} ({election.Year}): {election.SectionsTotal} sections, {election.MappedToHex} hex-binned, {election.WithoutCoordinates} without coordinates, {election.OutsideGrid} outside the grid, {election.UnjoinedEkatte} ЕКАТТЕ not in spine; reconciled valid votes {r.ComputedValidVotes} == published {r.PublishedValidVotes}");
+                }
+
+                Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/, elections/, lenses/)");
                 return 0;
             }
 
@@ -59,6 +65,12 @@ catch (HttpRequestException ex)
     // never substitute data on a failed download: stop and report (docs/METHOD.md)
     Console.Error.WriteLine($"error: download failed: {ex.Message}");
     return 2;
+}
+catch (InvalidDataException ex)
+{
+    // a failed reconciliation or a malformed export fails the build (docs/METHOD.md)
+    Console.Error.WriteLine($"error: {ex.Message}");
+    return 3;
 }
 
 static string? OptionValue(string[] args, string name)

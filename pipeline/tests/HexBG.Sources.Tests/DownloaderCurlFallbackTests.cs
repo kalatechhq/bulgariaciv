@@ -1,0 +1,137 @@
+using System.Diagnostics;
+
+using System.Net;
+
+using System.Net.Sockets;
+
+using System.Security.Cryptography;
+
+using System.Text;
+
+using Xunit;
+
+namespace HexBG.Sources.Tests;
+
+/// <summary>
+/// The CDN-challenge fallback: a host that answers .NET with 403 + "Cf-Mitigated: challenge"
+/// (like results.cik.bg behind Cloudflare) is downloaded and HEAD-validated through the system
+/// curl, which passes the challenge. The local listener plays both sides: no User-Agent (the
+/// challenged .NET client) gets the challenge, a User-Agent (curl) gets the fixture + validators.
+/// </summary>
+public sealed class DownloaderCurlFallbackTests : IDisposable
+{
+    private const string FixtureContent = """[{"ekatte":"00014","name":"Абланица"}]""";
+
+    private static readonly DateTimeOffset LastModified = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly string root = Path.Combine(Path.GetTempPath(), "hexbg-curl-test-" + Guid.NewGuid().ToString("N"));
+    private readonly HttpListener listener = new();
+
+    public DownloaderCurlFallbackTests()
+    {
+        Directory.CreateDirectory(this.root);
+        var port = FreePort();
+        this.listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        this.listener.Start();
+        this.FixtureUrl = $"http://127.0.0.1:{port}/challenged.json";
+        _ = Task.Run(this.ServeAsync);
+    }
+
+    private string FixtureUrl { get; }
+
+    [Fact]
+    public async Task FetchAsync_CdnChallengedSource_DownloadsViaCurlAndSecondFetchIsServedFromCache()
+    {
+        if (!CurlAvailable())
+        {
+            return; // the fallback transport needs the system curl; CI runners and dev machines have it
+        }
+
+        var http = new HttpClient();
+        var downloader = new Downloader(Path.Combine(this.root, "cache"), http);
+        http.DefaultRequestHeaders.UserAgent.Clear(); // the .NET client the CDN challenges
+        var source = new SourceEntry("challenged", "Challenged fixture source", this.FixtureUrl, FileName: "challenged.json");
+
+        var first = await downloader.FetchAsync(source);
+
+        Assert.False(first.FromCache);
+        Assert.Equal(Encoding.UTF8.GetByteCount(FixtureContent), first.Record.SizeBytes);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(FixtureContent))).ToLowerInvariant(), first.Record.Sha256);
+
+        var second = await downloader.FetchAsync(source);
+
+        Assert.True(second.FromCache); // HEAD via .NET is challenged, curl HEAD returns the validators, cache is reused
+        Assert.Equal(first.Record.Sha256, second.Record.Sha256);
+    }
+
+    public void Dispose()
+    {
+        this.listener.Stop();
+        this.listener.Close();
+        try
+        {
+            Directory.Delete(this.root, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static bool CurlAvailable()
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo("curl", "--version") { RedirectStandardOutput = true, UseShellExecute = false });
+            return process is not null && process.WaitForExit(5000) && process.ExitCode == 0;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static int FreePort()
+    {
+        var l = new TcpListener(IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((IPEndPoint)l.LocalEndpoint).Port;
+        l.Stop();
+        return port;
+    }
+
+    private async Task ServeAsync()
+    {
+        while (this.listener.IsListening)
+        {
+            HttpListenerContext ctx;
+            try
+            {
+                ctx = await this.listener.GetContextAsync();
+            }
+            catch (HttpListenerException)
+            {
+                return;
+            }
+
+            if (string.IsNullOrEmpty(ctx.Request.UserAgent))
+            {
+                ctx.Response.StatusCode = 403;
+                ctx.Response.AddHeader("Cf-Mitigated", "challenge");
+                ctx.Response.ContentLength64 = 0;
+                ctx.Response.Close();
+                continue;
+            }
+
+            var bytes = Encoding.UTF8.GetBytes(FixtureContent);
+            ctx.Response.ContentLength64 = bytes.Length;
+            ctx.Response.AddHeader("Last-Modified", LastModified.ToString("R"));
+            ctx.Response.AddHeader("ETag", "\"fixture-etag\"");
+            if (ctx.Request.HttpMethod == "GET")
+            {
+                await ctx.Response.OutputStream.WriteAsync(bytes);
+            }
+
+            ctx.Response.Close();
+        }
+    }
+}

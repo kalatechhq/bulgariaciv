@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using HexBG.Geo;
+using HexBG.Lenses;
 using HexBG.Sources;
 using NetTopologySuite.Geometries;
 
@@ -68,6 +69,28 @@ public static class DerivedBuilder
 
         WriteSpine(Path.Combine(outDir, "spine.json"), settlements);
         WriteHexGrid(Path.Combine(outDir, "hexgrid.geojson"), allHexes, landHexes);
+
+        var electionsDir = Path.Combine(outDir, "elections");
+        var lensesDir = Path.Combine(outDir, "lenses");
+        Directory.CreateDirectory(electionsDir);
+        Directory.CreateDirectory(lensesDir);
+        var elections = new List<ElectionsDetail>();
+        foreach (var round in CikRound.All)
+        {
+            var electionRound = CikExport.Load(cachePaths[round.SourceId], round);
+
+            // reconciliation against the published official national totals: on mismatch this throws and the build fails
+            var reconciliation = ElectionsReconciliation.Reconcile(electionRound);
+            var lensResult = ElectionsLens.Build(electionRound, spine.Settlements, allHexes);
+            var detail = ElectionsDetail.From(lensResult, reconciliation);
+            elections.Add(detail);
+            File.WriteAllText(Path.Combine(electionsDir, round.Id + ".json"), JsonSerializer.Serialize(detail, JsonOptions) + Environment.NewLine);
+            foreach (var (fileName, json) in ElectionsLensFiles.ForRound(lensResult))
+            {
+                File.WriteAllText(Path.Combine(lensesDir, fileName), json.ToJsonString(JsonOptions) + Environment.NewLine);
+            }
+        }
+
         var summary = new BuildSummary(
             SettlementsTotal: settlements.Count,
             WithCoordinates: settlements.Count - spine.WithoutCoordinates.Count,
@@ -79,6 +102,7 @@ public static class DerivedBuilder
             LandHexes: landHexes.Count,
             SettlementsAssignedToHex: assigned,
             SettlementsUnassigned: unassigned,
+            Elections: elections,
             OutDir: outDir);
         WriteSummary(Path.Combine(outDir, "summary.json"), summary);
         return summary;
@@ -163,6 +187,7 @@ public static class DerivedBuilder
                 settlementsUnassigned = s.SettlementsUnassigned,
                 rule = "every coordinate-bearing settlement in exactly one hex; settlements without usable coordinates are counted and exposed, never dropped",
             },
+            elections = s.Elections,
             attribution = new { geometry = Attribution.GeoBoundaries, credits = Attribution.Credits },
         };
         File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions) + Environment.NewLine);

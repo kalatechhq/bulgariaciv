@@ -1,3 +1,5 @@
+using HexBG.Lenses;
+
 namespace HexBG.Pipeline;
 
 /// <summary>Summary of one end-to-end build, printed by the pipeline and written to summary.json.</summary>
@@ -12,4 +14,5 @@ public sealed record BuildSummary(
     int LandHexes,
     int SettlementsAssignedToHex,
     int SettlementsUnassigned,
+    IReadOnlyList<ElectionsDetail> Elections,
     string OutDir);

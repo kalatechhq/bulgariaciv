@@ -1,6 +1,30 @@
 {
-  "generatedAt": "2026-12-01T16:20:17.8959648+00:00",
+  "generatedAt": "2026-12-01T18:46:29.8164922+00:00",
   "sources": [
+    {
+      "id": "cik-pe202604",
+      "name": "ЦИК open data — parliamentary election 19.04.2026 (export.zip: sections/protocols/votes)",
+      "url": "https://results.cik.bg/pe202604/opendata/export.zip",
+      "downloadedAt": "2026-12-01T18:46:23.5630418+00:00",
+      "sizeBytes": 26762696,
+      "sha256": "40da58a58d220b0080cacc7fe8f391dd1726262630fb807c558b5a8a4b3a7f4a"
+    },
+    {
+      "id": "cik-pvr202610-tur1",
+      "name": "ЦИК open data — presidential election 25.10.2026, first round (export.zip: sections/protocols/votes)",
+      "url": "https://results.cik.bg/pvr202610/tur1/opendata/export.zip",
+      "downloadedAt": "2026-12-01T18:46:25.199105+00:00",
+      "sizeBytes": 18397341,
+      "sha256": "fab23a6837b247f8892c7ee23bbfdb40c9b2b73e5aa4f15cee330e506cc8f314"
+    },
+    {
+      "id": "cik-pvr202610-tur2",
+      "name": "ЦИК open data — presidential election 01.11.2026, second round (export.zip: sections/protocols/votes)",
+      "url": "https://results.cik.bg/pvr202610/tur2/opendata/export.zip",
+      "downloadedAt": "2026-12-01T18:46:26.875554+00:00",
+      "sizeBytes": 17306210,
+      "sha256": "64edd702d8621f30ebaa9b52d22ffd2dd0695b41b11cc6b56f16bec2c35a34c4"
+    },
     {
       "id": "ekatte",
       "name": "ЕКАТТЕ classifier — EK_* files (NSI, Ekatte.zip)",
@@ -21,9 +45,9 @@
       "id": "ekatte-spine",
       "name": "ЕКАТТЕ classifier — full territorial-units JSON export (NSI, nrnm.nsi.bg)",
       "url": "https://nrnm.nsi.bg/ekatte/territorial-units/json",
-      "downloadedAt": "2026-12-01T16:20:16.36627+00:00",
+      "downloadedAt": "2026-12-01T18:46:28.1272893+00:00",
       "sizeBytes": 2449274,
-      "sha256": "d86f78d0ea1df0780b2f50c555ada5fe34e7dd78637fbba578366f6d65fb47b2"
+      "sha256": "25aaac8267a036547301486d0765e85b989b6622c2e7fd2aa7bb216fd79b2fb7"
     },
     {
       "id": "geoboundaries-adm0",
