@@ -28,11 +28,15 @@ export function tooltipLines(
     if (name) {
         lines.push(name);
     }
-    if (lens) {
+    // A lens only colours/labels its own level; on other levels the feature
+    // carries no value for it (stale value props from a previous lens must
+    // not leak into the tooltip).
+    const activeLens = lens && lens.level === level ? lens : null;
+    if (activeLens) {
         if (properties.hasValue === true && typeof properties.value === 'number') {
             const value = properties.value;
             const digits = value !== 0 && Math.abs(value) < 1 ? 2 : Math.abs(value) < 100 ? 1 : 0;
-            lines.push(`${formatNumber(lang, value, digits)} ${lens.unit[lang]}`);
+            lines.push(`${formatNumber(lang, value, digits)} ${activeLens.unit[lang]}`);
         } else if (name) {
             lines.push(t(lang, 'legendNoData'));
         }

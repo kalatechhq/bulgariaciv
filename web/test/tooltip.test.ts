@@ -20,15 +20,16 @@ const lens: LensDefinition = {
 
 describe('tooltipLines', () => {
     it('shows the localized settlement name plus the lens value and unit', () => {
-        const lines = tooltipLines('bg', lens, 'settlement', { name: 'София', nameEn: 'Sofia', hasValue: true, value: 1287117 });
+        const settlementLens = { ...lens, level: 'settlement' as const, unit: { bg: 'души', en: 'people' } };
+        const lines = tooltipLines('bg', settlementLens, 'settlement', { name: 'София', nameEn: 'Sofia', hasValue: true, value: 1287117 });
         expect(lines[0]).toBe('София');
-        expect(lines[1]).toContain('души/км²');
+        expect(lines[1]).toContain('души');
         expect(lines[1]).toContain('287');
         expect(lines).toHaveLength(2);
     });
 
     it('uses the English name and formats small shares with two digits', () => {
-        const shareLens = { ...lens, unit: { bg: 'дял', en: 'share' } };
+        const shareLens = { ...lens, level: 'hex' as const, unit: { bg: 'дял', en: 'share' } };
         const lines = tooltipLines('en', shareLens, 'hex', { hasValue: true, value: 0.712 });
         expect(lines).toEqual(['0.71 share']);
     });
@@ -46,5 +47,14 @@ describe('tooltipLines', () => {
 
     it('returns nothing for a nameless hex without a lens', () => {
         expect(tooltipLines('en', null, 'hex', { id: 'h6-17' })).toEqual([]);
+    });
+
+    it('ignores a lens whose level differs from the hovered feature (no stale values)', () => {
+        // the fixture lens is adm2; a hex carrying stale value props must not show them
+        expect(tooltipLines('en', lens, 'hex', { hasValue: true, value: 42 })).toEqual([]);
+        expect(tooltipLines('en', lens, 'adm2', { shapeName: 'Velingrad', hasValue: true, value: 42 })).toEqual([
+            'Velingrad',
+            expect.stringContaining('people/km²')
+        ]);
     });
 });

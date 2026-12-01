@@ -60,11 +60,14 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
         .attr('height', barAreaHeight + markerLabelHeight + minMaxHeight)
         .attr('role', 'img');
     const scale = buildScale(model.paletteName, model.domain);
-    const bins = histogram(model.values, HISTOGRAM_BINS);
+    // Fewer values (e.g. 28 districts) get fewer, fuller bins instead of a
+    // sparse 24-bin strip.
+    const binCount = Math.max(4, Math.min(HISTOGRAM_BINS, Math.ceil(model.values.length / 2)));
+    const bins = histogram(model.values, binCount);
     const maxCount = Math.max(1, ...bins.map((bin) => bin.count));
     const span = model.domain[1] - model.domain[0] || 1;
     const xOf = (value: number): number => ((value - model.domain[0]) / span) * width;
-    const barWidth = width / HISTOGRAM_BINS;
+    const barWidth = width / binCount;
     for (const bin of bins) {
         if (bin.count === 0) {
             continue;

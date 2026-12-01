@@ -341,6 +341,9 @@ export class HexMap {
     // lens layers for that level: a colour fill where hasValue, hatch where
     // missing, FlagGreen outline on hover/selection.
     applyLens(lens: LensDefinition): void {
+        // Switching lenses (possibly across levels) must hide the previous
+        // lens's layers first, otherwise stale hex fills stay on top.
+        this.clearLens();
         const level = lens.level;
         const sourceId = LEVEL_SOURCE[level];
         const keyProp = LEVEL_KEY_PROP[level];
