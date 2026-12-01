@@ -241,35 +241,40 @@ export class HexMap {
             id: 'adm1-fill',
             type: 'fill',
             source: 'adm1',
-            layout: { visibility: 'visible', ...levelZoom('adm1') },
+            ...levelZoom('adm1'),
+            layout: { visibility: 'visible' },
             paint: { 'fill-color': 'rgba(233, 230, 219, 0.5)' }
         });
         map.addLayer({
             id: 'adm2-fill',
             type: 'fill',
             source: 'adm2',
-            layout: { visibility: 'visible', ...levelZoom('adm2') },
+            ...levelZoom('adm2'),
+            layout: { visibility: 'visible' },
             paint: { 'fill-color': 'rgba(226, 222, 210, 0.5)' }
         });
         map.addLayer({
             id: 'hex-fill',
             type: 'fill',
             source: 'hex',
-            layout: { visibility: 'visible', ...levelZoom('hex') },
+            ...levelZoom('hex'),
+            layout: { visibility: 'visible' },
             paint: { 'fill-color': '#ded9c8', 'fill-outline-color': 'rgba(120, 114, 100, 0.35)' }
         });
         map.addLayer({
             id: 'adm2-outline',
             type: 'line',
             source: 'adm2',
-            layout: { visibility: 'visible', ...levelZoom('adm2') },
+            ...levelZoom('adm2'),
+            layout: { visibility: 'visible' },
             paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6 }
         });
         map.addLayer({
             id: 'adm1-outline',
             type: 'line',
             source: 'adm1',
-            layout: { visibility: 'visible', ...levelZoom('adm1') },
+            ...levelZoom('adm1'),
+            layout: { visibility: 'visible' },
             paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1 }
         });
         map.addLayer({
@@ -282,7 +287,8 @@ export class HexMap {
             id: 'settlement-points',
             type: 'circle',
             source: 'settlements',
-            layout: { visibility: 'visible', ...levelZoom('settlement') },
+            ...levelZoom('settlement'),
+            layout: { visibility: 'visible' },
             paint: {
                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 4],
                 'circle-color': '#6b655a',
@@ -352,7 +358,8 @@ export class HexMap {
             const common = {
                 id: fillId,
                 source: sourceId,
-                layout: { visibility: 'visible' as const, ...zoom },
+                ...zoom,
+                layout: { visibility: 'visible' as const },
                 filter: ['boolean', ['get', 'hasValue'], false] as unknown as maplibregl.FilterSpecification
             };
             if (isSettlement) {
@@ -378,7 +385,8 @@ export class HexMap {
                 id: hatchId,
                 type: 'fill',
                 source: sourceId,
-                layout: { visibility: 'visible', ...zoom },
+                ...zoom,
+                layout: { visibility: 'visible' },
                 filter: ['!', ['boolean', ['get', 'hasValue'], false]],
                 paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.55 }
             });
@@ -391,7 +399,8 @@ export class HexMap {
                     id: hoverId,
                     type: 'circle',
                     source: sourceId,
-                    layout: { visibility: 'visible', ...zoom },
+                    ...zoom,
+                    layout: { visibility: 'visible' },
                     paint: {
                         'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 5, 14, 8],
                         'circle-color': 'rgba(0,0,0,0)',
@@ -404,7 +413,8 @@ export class HexMap {
                     id: hoverId,
                     type: 'line',
                     source: sourceId,
-                    layout: { visibility: 'visible', ...zoom },
+                    ...zoom,
+                    layout: { visibility: 'visible' },
                     paint: {
                         'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'],
                         'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]

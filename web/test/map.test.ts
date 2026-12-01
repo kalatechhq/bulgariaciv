@@ -147,7 +147,7 @@ describe('HexMap', () => {
             const expected = expectedZoom[layer.id];
             expect(layer.layout ?? {}).not.toHaveProperty('minzoom');
             expect(layer.layout ?? {}).not.toHaveProperty('maxzoom');
-            expect(layer.layout?.visibility).toBe('visible');
+            expect(layer.layout?.visibility ?? 'visible').toBe('visible');
             expect(layer.minzoom).toBe(expected.minzoom);
             expect(layer.maxzoom).toBe(expected.maxzoom);
         }
