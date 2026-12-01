@@ -49,7 +49,6 @@ try
                 Console.WriteLine($"lens population-2025: {summary.LensMunicipalities} municipalities; reconciliation: national sum {summary.LensNationalSum} == official {summary.LensOfficialTotal} == file country row {summary.LensFileCountryTotal} — OK");
                 Console.WriteLine($"lens population-2025: density on ADM2 geometry area {summary.LensAreaKm2:F1} km2 (national {summary.LensNationalSum / summary.LensAreaKm2:F1} per km2); hex aggregation: {summary.LensSettlementsWithValue} settlements with point values, {summary.LensSettlementsWithoutValue} without (no areal interpolation); lenses: {string.Join(", ", summary.LensIds)}");
 
-                Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/, elections/, lenses/)");
                 var lensSummary = GraoLensBuilder.Build(cachePaths, outDir);
                 foreach (var lens in lensSummary.Lenses)
                 {
