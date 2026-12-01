@@ -18,16 +18,15 @@ public sealed class SourceRegistry
     public const string NsiPopulationByMunicipalityId = "nsi-population-by-municipality";
     public const string NsiPopulationWorkingAgeId = "nsi-population-working-age";
     public const string NsiPopulation2025FinalId = "nsi-population-2025-final-press-release";
+    public const string GraoSettlements20260915Id = "grao-settlements-2026-09-15";
+    public const string GraoMunicipalities20261115Id = "grao-municipalities-2026-11-15";
+    public const string GraoMunicipalities20260915Id = "grao-municipalities-2026-09-15";
 
     private const string NsiTimeSeries =
         "https://www.nsi.bg/sites/default/files/files/data/timeseries";
 
     private const string NsiLicense =
         "NSI Licence v2.0 (attribution) — see docs/SOURCES.md";
-
-    public const string GraoSettlements20260915Id = "grao-settlements-2026-09-15";
-    public const string GraoMunicipalities20261115Id = "grao-municipalities-2026-11-15";
-    public const string GraoMunicipalities20260915Id = "grao-municipalities-2026-09-15";
 
     private const string GeoBoundariesSnapshot =
         "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR";
