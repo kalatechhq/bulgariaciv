@@ -52,7 +52,6 @@ public class SourceRegistryTests
         Assert.Contains("6,423,207", pressRelease.Notes);
     }
 
-
     [Fact]
     public void Get_GraoIds_ReturnPinnedTableUrlsWithLicenceAndFileName()
     {
@@ -72,6 +71,7 @@ public class SourceRegistryTests
             Assert.Equal(fileName, entry.FileName);
         }
     }
+
     [Fact]
     public void Get_GeoBoundariesIds_ReturnEntriesWithAttributionLicence()
     {
