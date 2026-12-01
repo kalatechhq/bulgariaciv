@@ -2,10 +2,27 @@ using Xunit;
 
 namespace HexBG.Sources.Tests;
 
-public class SpineSourcesRegistryTests
+public class SourceRegistryTests
 {
     [Fact]
-    public void Spine_sources_are_registered_with_url_licence_and_filename()
+    public void Get_EkatteId_ReturnsRegisteredEntryWithUrlLicenceAndFileName()
+    {
+        var entry = SourceRegistry.Default.Get(SourceRegistry.EkatteId);
+
+        Assert.Equal("https://www.nsi.bg/nrnm/ekatte/zip/download?files_type=json", entry.Url);
+        Assert.False(string.IsNullOrWhiteSpace(entry.License));
+        Assert.False(string.IsNullOrWhiteSpace(entry.FileName));
+    }
+
+    [Fact]
+    public void Get_UnknownId_ThrowsKeyNotFoundExceptionListingRegisteredIds()
+    {
+        var ex = Assert.Throws<KeyNotFoundException>(() => SourceRegistry.Default.Get("nope"));
+        Assert.Contains(SourceRegistry.EkatteId, ex.Message);
+    }
+
+    [Fact]
+    public void Get_SpineSourceIds_ReturnEntriesWithUrlLicenceAndFileName()
     {
         var spine = SourceRegistry.Default.Get(SourceRegistry.EkatteSpineId);
         Assert.Equal("https://nrnm.nsi.bg/ekatte/territorial-units/json", spine.Url);
@@ -18,7 +35,7 @@ public class SpineSourcesRegistryTests
     }
 
     [Fact]
-    public void GeoBoundaries_adm0_to_adm2_are_registered_with_attribution_licence()
+    public void Get_GeoBoundariesIds_ReturnEntriesWithAttributionLicence()
     {
         foreach (var (id, adm) in new[]
                  {

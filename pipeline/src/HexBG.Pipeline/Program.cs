@@ -11,34 +11,37 @@ try
 {
     switch (command)
     {
-        case "fetch" when args.Length > 1 && !args[1].StartsWith("--"):
-        {
-            var runner = new PipelineRunner(SourceRegistry.Default, new Downloader(cacheDir), manifestPath);
-            var result = await runner.FetchAsync(args[1]);
-            Console.WriteLine($"{Status(result)} {result.Source.Id} -> {result.CachePath}");
-            Console.WriteLine($"manifest: {manifestPath}");
-            return 0;
-        }
-        case "run":
-        {
-            var runner = new PipelineRunner(SourceRegistry.Default, new Downloader(cacheDir), manifestPath);
-            var (manifest, results) = await runner.RunAsync();
-            foreach (var result in results)
+        case "fetch" when args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal):
             {
-                var r = result.Record;
-                Console.WriteLine($"{Status(result)} {r.Id}: {r.Url} ({r.SizeBytes} bytes, sha256 {r.Sha256[..12]}..., {r.DownloadedAt:u})");
+                var runner = new PipelineRunner(SourceRegistry.Default, new Downloader(cacheDir), manifestPath);
+                var result = await runner.FetchAsync(args[1]);
+                Console.WriteLine($"{Status(result)} {result.Source.Id} -> {result.CachePath}");
+                Console.WriteLine($"manifest: {manifestPath}");
+                return 0;
             }
-            Console.WriteLine($"manifest: {manifestPath} ({manifest.Sources.Count} source(s))");
 
-            var cachePaths = results.ToDictionary(r => r.Source.Id, r => r.CachePath, StringComparer.OrdinalIgnoreCase);
-            var summary = DerivedBuilder.Build(cachePaths, outDir);
-            Console.WriteLine($"spine: {summary.SettlementsTotal} settlements ({summary.WithCoordinates} with coordinates, {summary.WithoutCoordinates.Count} without: {string.Join(", ", summary.WithoutCoordinates)})");
-            Console.WriteLine($"admin: ADM0={summary.Adm0Features} ADM1={summary.Adm1Features} ADM2={summary.Adm2Features} ({Attribution.GeoBoundaries})");
-            Console.WriteLine($"hexgrid: {summary.LandHexes} land hexes, {HexGrid.CornerToCornerMeters / 1000.0} km corner to corner, {HexGrid.AreaSquareKilometers:F2} km2 each, {BulgariaProjection.ProjectionName} lat_0={BulgariaProjection.LatitudeOfCenter} lon_0={BulgariaProjection.LongitudeOfCenter}");
-            Console.WriteLine($"assignment: {summary.SettlementsAssignedToHex} settlements in exactly one hex, {summary.SettlementsUnassigned} unassigned");
-            Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/)");
-            return 0;
-        }
+        case "run":
+            {
+                var runner = new PipelineRunner(SourceRegistry.Default, new Downloader(cacheDir), manifestPath);
+                var (manifest, results) = await runner.RunAsync();
+                foreach (var result in results)
+                {
+                    var r = result.Record;
+                    Console.WriteLine($"{Status(result)} {r.Id}: {r.Url} ({r.SizeBytes} bytes, sha256 {r.Sha256[..12]}..., {r.DownloadedAt:u})");
+                }
+
+                Console.WriteLine($"manifest: {manifestPath} ({manifest.Sources.Count} source(s))");
+
+                var cachePaths = results.ToDictionary(r => r.Source.Id, r => r.CachePath, StringComparer.OrdinalIgnoreCase);
+                var summary = DerivedBuilder.Build(cachePaths, outDir);
+                Console.WriteLine($"spine: {summary.SettlementsTotal} settlements ({summary.WithCoordinates} with coordinates, {summary.WithoutCoordinates.Count} without: {string.Join(", ", summary.WithoutCoordinates)})");
+                Console.WriteLine($"admin: ADM0={summary.Adm0Features} ADM1={summary.Adm1Features} ADM2={summary.Adm2Features} ({Attribution.GeoBoundaries})");
+                Console.WriteLine($"hexgrid: {summary.LandHexes} land hexes, {HexGrid.CornerToCornerMeters / 1000.0} km corner to corner, {HexGrid.AreaSquareKilometers:F2} km2 each, {BulgariaProjection.ProjectionName} lat_0={BulgariaProjection.LatitudeOfCenter} lon_0={BulgariaProjection.LongitudeOfCenter}");
+                Console.WriteLine($"assignment: {summary.SettlementsAssignedToHex} settlements in exactly one hex, {summary.SettlementsUnassigned} unassigned");
+                Console.WriteLine($"out: {summary.OutDir} (spine.json, hexgrid.geojson, summary.json, admin/)");
+                return 0;
+            }
+
         default:
             Console.WriteLine("usage:");
             Console.WriteLine("  hexbg-pipeline fetch <sourceId> [--cache <dir>] [--manifest <path>]");
@@ -72,8 +75,12 @@ static string FindDefaultManifestPath()
     while (dir is not null)
     {
         if (File.Exists(Path.Combine(dir.FullName, "pipeline", "HexBG.sln")))
+        {
             return Path.Combine(dir.FullName, "pipeline", "manifest.json");
+        }
+
         dir = dir.Parent;
     }
+
     return Path.Combine(Directory.GetCurrentDirectory(), "pipeline", "manifest.json");
 }
