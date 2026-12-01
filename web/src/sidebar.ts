@@ -219,10 +219,10 @@ export function renderSidebar(container: HTMLElement, model: SidebarModel, callb
         swatch.style.backgroundColor = model.headline.color;
         const value = document.createElement('span');
         value.className = 'headline-value';
-        value.textContent = `${formatNumber(lang, model.headline.value, model.headline.fractionDigits)} ${model.headline.unit}`;
+        value.textContent = formatNumber(lang, model.headline.value, model.headline.fractionDigits);
         const label = document.createElement('div');
         label.className = 'headline-label';
-        label.textContent = model.headline.label;
+        label.textContent = `${model.headline.unit} · ${model.headline.label}`;
         headline.append(swatch, value, label);
         scope.append(headline);
     }
@@ -233,8 +233,11 @@ export function renderSidebar(container: HTMLElement, model: SidebarModel, callb
         section.className = 'extremes';
         const heading = document.createElement('div');
         heading.className = 'extremes-heading';
-        heading.textContent = `${t(lang, 'extremesHeading')} — ${model.extremesAmong}`;
-        section.append(heading);
+        heading.textContent = t(lang, 'extremesHeading');
+        const sub = document.createElement('div');
+        sub.className = 'extremes-sub';
+        sub.textContent = model.extremesUnit ? `${model.extremesAmong} · ${model.extremesUnit}` : model.extremesAmong;
+        section.append(heading, sub);
         const columns = document.createElement('div');
         columns.className = 'extremes-columns';
         for (const [labelKey, entries] of [
@@ -255,7 +258,7 @@ export function renderSidebar(container: HTMLElement, model: SidebarModel, callb
                 itemName.textContent = entry.name;
                 const itemValue = document.createElement('span');
                 itemValue.className = 'extreme-value';
-                itemValue.textContent = `${formatNumber(lang, entry.value, 1)}${model.extremesUnit ? ` ${model.extremesUnit}` : ''}`;
+                itemValue.textContent = formatNumber(lang, entry.value, 1);
                 item.append(itemName, itemValue);
                 list.append(item);
             }

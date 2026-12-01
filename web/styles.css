@@ -99,6 +99,7 @@ body {
     z-index: 2;
     width: min(21rem, calc(100vw - 1.5rem));
     overflow-y: auto;
+    overflow-x: hidden;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -108,29 +109,32 @@ body {
 
 #sidebar .brand {
     display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
 }
 
 #sidebar .brand-logo {
     flex: none;
-    margin-top: 0.1rem;
+    display: flex;
+    align-items: center;
 }
 
 #sidebar .brand-text {
     display: flex;
     flex-direction: column;
+    flex: 1 1 7rem;
     min-width: 0;
 }
 
 #sidebar .brand-name {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.1;
 }
 
 #sidebar .brand-tagline {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--muted);
     line-height: 1.3;
 }
@@ -274,7 +278,7 @@ body {
 }
 
 #sidebar .country-name {
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     font-weight: 700;
     margin-top: 0.1rem;
 }
@@ -282,6 +286,7 @@ body {
 #sidebar .stat-row {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
     gap: 0.5rem;
     margin-top: 0.25rem;
     font-size: 0.92rem;
@@ -302,27 +307,29 @@ body {
     grid-template-columns: auto 1fr;
     grid-template-rows: auto auto;
     column-gap: 0.55rem;
+    row-gap: 0.05rem;
     align-items: center;
 }
 
 #sidebar .headline-swatch {
     grid-row: 1 / 3;
-    width: 1.15rem;
-    height: 2.6rem;
+    width: 1.05rem;
+    height: 2.3rem;
     border-radius: 5px;
     border: 1px solid rgba(29, 39, 51, 0.25);
 }
 
 #sidebar .headline-value {
-    font-size: 1.7rem;
+    font-size: 1.55rem;
     font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
 }
 
 #sidebar .headline-label {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     color: var(--muted);
+    line-height: 1.3;
 }
 
 #sidebar .extremes {
@@ -338,11 +345,17 @@ body {
     color: var(--muted);
 }
 
+#sidebar .extremes-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.1rem;
+}
+
 #sidebar .extremes-columns {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.8rem;
-    margin-top: 0.4rem;
+    margin-top: 0.5rem;
 }
 
 #sidebar .extreme-column-title {
@@ -358,13 +371,15 @@ body {
 
 #sidebar .extreme-column li {
     display: flex;
-    justify-content: space-between;
-    gap: 0.4rem;
-    padding: 0.12rem 0;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.16rem 0;
     font-size: 0.88rem;
+    min-width: 0;
 }
 
 #sidebar .extreme-name {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -373,7 +388,7 @@ body {
 #sidebar .extreme-value {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
-    flex: none;
+    font-size: 0.78rem;
 }
 
 #sidebar .map-hint {

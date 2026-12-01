@@ -51,12 +51,13 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
     container.append(header, sources);
 
     const width = 260;
-    const barAreaHeight = 56;
-    const labelHeight = 30;
+    const barAreaHeight = 52;
+    const markerLabelHeight = 14;
+    const minMaxHeight = 14;
     const svg = select(container)
         .append('svg')
         .attr('width', width)
-        .attr('height', barAreaHeight + labelHeight)
+        .attr('height', barAreaHeight + markerLabelHeight + minMaxHeight)
         .attr('role', 'img');
     const scale = buildScale(model.paletteName, model.domain);
     const bins = histogram(model.values, HISTOGRAM_BINS);
@@ -77,7 +78,7 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
             .attr('fill', scale(mid));
     }
     if (model.marker) {
-        const markerX = Math.min(Math.max(xOf(model.marker.value), 34), width - 34);
+        const markerX = Math.min(Math.max(xOf(model.marker.value), 40), width - 40);
         svg.append('line')
             .attr('x1', markerX)
             .attr('x2', markerX)
@@ -88,22 +89,22 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
             .attr('stroke-dasharray', '3 2');
         svg.append('text')
             .attr('x', markerX)
-            .attr('y', barAreaHeight + 12)
+            .attr('y', barAreaHeight + markerLabelHeight - 3)
             .attr('font-size', 10)
             .attr('text-anchor', 'middle')
             .text(model.marker.label);
     }
     svg.append('text')
         .attr('x', 0)
-        .attr('y', barAreaHeight + labelHeight - 4)
+        .attr('y', barAreaHeight + markerLabelHeight + minMaxHeight - 3)
         .attr('font-size', 10)
-        .text(`≤ ${formatNumber(model.lang, model.domain[0], 1)} ${model.unit}`);
+        .text(`≤ ${formatNumber(model.lang, model.domain[0], 1)}`);
     svg.append('text')
         .attr('x', width)
-        .attr('y', barAreaHeight + labelHeight - 4)
+        .attr('y', barAreaHeight + markerLabelHeight + minMaxHeight - 3)
         .attr('font-size', 10)
         .attr('text-anchor', 'end')
-        .text(`≥ ${formatNumber(model.lang, model.domain[1], 1)} ${model.unit}`);
+        .text(`≥ ${formatNumber(model.lang, model.domain[1], 1)}`);
 
     const defs = svg.append('defs');
     const hatch = defs

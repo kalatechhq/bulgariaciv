@@ -165,7 +165,7 @@ function legendModel(): LegendModel | null {
         title: lens.titles[state.lang],
         year: lens.year,
         yearLabel: t(state.lang, 'yearLabel'),
-        sourcesLine: provenanceForSources(state.manifest, lens.sourceIds).map((source) => source.name).join(' · '),
+        sourcesLine: `${lens.sourceIds.join(' · ')} · ${lens.unit[state.lang]}`,
         paletteName: lens.palette,
         domain,
         unit: lens.unit[state.lang],

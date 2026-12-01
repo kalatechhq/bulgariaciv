@@ -80,16 +80,16 @@ describe('renderSidebar', () => {
         expect(sidebar.querySelector('.country-name')?.textContent).toBe('Bulgaria');
         expect(sidebar.textContent).toContain('Population (2025)');
         expect(sidebar.textContent).toContain('6,423,207 people');
-        expect(sidebar.querySelector('.headline-value')?.textContent).toContain('57.9 people/km²');
-        expect(sidebar.querySelector('.headline-label')?.textContent).toBe('Population density');
+        expect(sidebar.querySelector('.headline-value')?.textContent).toBe('57.9');
+        expect(sidebar.querySelector('.headline-label')?.textContent).toBe('people/km² · Population density');
         expect(sidebar.querySelector('.map-hint')?.textContent).toContain('Tap a hexagon');
     });
 
     it('renders the extremes in highest and lowest columns', () => {
         const sidebar = document.createElement('aside');
         renderSidebar(sidebar, model(), noopCallbacks());
-        expect(sidebar.querySelector('.extremes-heading')?.textContent).toContain('Extremes');
-        expect(sidebar.querySelector('.extremes-heading')?.textContent).toContain('municipalities with data');
+        expect(sidebar.querySelector('.extremes-heading')?.textContent).toBe('Extremes');
+        expect(sidebar.querySelector('.extremes-sub')?.textContent).toBe('municipalities with data · people/km²');
         const names = [...sidebar.querySelectorAll('.extreme-name')].map((el) => el.textContent);
         expect(names).toEqual(['Velingrad', 'Rudozem']);
         const values = [...sidebar.querySelectorAll('.extreme-value')].map((el) => el.textContent);
