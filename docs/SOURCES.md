@@ -1,0 +1,78 @@
+# Data sources, licences and export probe
+
+Verification date: 2026-12-01. This file records the licence and machine-readability probe for every planned v1.0 and v1.1 source. Status: VERIFIED means the licence was read at the source or the portal states the terms explicitly; PARTIAL means the format or endpoint still needs confirmation at build time.
+
+## 1. NSI, National Statistical Institute
+
+What: population and demographic processes (final, 31 Dec 2025), GDP at regional level, Census 2021, Population Grid 2021, ЕКАТTE classifier.
+
+Licence: VERIFIED. NSI Licence v2.0 is an attribution licence: reproduction, distribution and use, including commercial, without third-party consent, provided the source is cited; the original meaning must not be distorted. Excluded from reuse: statistical secret and personal data. Licence text: https://www.nsi.bg/pages/licenz-za-izpolzvaneto-na-statisticheskata-informaciya-proizvejdana-i-razprostranyavana-ot-nacionalniya-statisticheski-institut-485
+
+Exports: INFOSTAT (https://infostat.nsi.bg/infostat) interactive queries, SDMX 2.0 file downloads (GDP regional), Excel and PDF publications. PARTIAL: the exact INFOSTAT export format per table (XLSX, CSV, SDMX) to confirm at build time.
+
+Census 2021: results go through INFOSTAT and theme Excel downloads; per-settlement detail varies by theme; verify per lens in v1.1.
+
+ЕКАТTE classifier: official files and structure at https://nrnm.nsi.bg/ekatte/territorial-units and https://www.nsi.bg/nrnm/special/ekatte/nomenclature (EK_* files). The NSI licence applies. The yurukov/Bulgaria-geocoding repository provides convenient CSV extracts with settlement coordinates.
+
+## 2. GRAO, Civil Registration and Administrative Service
+
+What: current population by settlement, permanent and present address, from the National Population Register.
+
+Vintages: monthly by oblast and municipality (current: 15.11.2026); quarterly by oblast, municipality and settlement (current: 15.09.2026); annual by settlement (15.12.2025); archive from 1998. Source: https://www.grao.bg/tables.html
+
+Licence: no explicit licence on the tables page. GRAO is an administration of the Ministry of Regional Development, so the tables are public sector information under ЗДОI and EU Directive 2019/1024, which permit reuse. Attribute ГРАО and МРРБ with the table date.
+
+Exports: PARTIAL. HTML pages only, no bulk download; write a scraper, pin a snapshot date, and record it in the manifest.
+
+## 3. ЦИК, Central Election Commission
+
+What: results and turnout per section, ЕКАТТЕ-linked, with section locations.
+
+Rounds: presidential and vice-presidential election of 25 Oct 2026, first and second round; parliamentary election of 19 Apr 2026; earlier rounds on the same portal.
+
+Licence and exports: VERIFIED. Published explicitly as open data under Directive 2019/1024 (transposed in ЗДОI): full data from the updated database accepted by ЦИК decision 416-ПВР/27.10.2026, in machine-readable CSV plus electronic spreadsheets, with metadata and section descriptions keyed to ЕКАТТЕ for joins with other datasets. Entry point: https://results.cik.bg/pvr202610/tur1/opendata/index.html (parallel pages exist per round).
+
+## 4. EEA and Copernicus, CORINE Land Cover 2024
+
+What: 100 m land-cover raster, released Sep 2026.
+
+Licence: VERIFIED. EEA standard re-use policy: unless otherwise indicated, reuse for commercial or non-commercial purposes is permitted free of charge provided the source is acknowledged. Copyright holder: European Commission. Policy: https://www.eea.europa.eu/legal/copyright
+
+Exports: PARTIAL. GeoTIFF through the EEA datahub; the datahub page timed out twice during the probe, so confirm the direct download URL at build time.
+
+## 5. geoBoundaries
+
+What: ADM0 to ADM2 administrative boundaries.
+
+Licence: VERIFIED. gbOpen is available under CC BY 4.0 / ODbL; attribution to geoBoundaries is required, with the name and a link to geoboundaries.org placed prominently where the data is used and included in credits or help menu. Source: https://www.geoboundaries.org/
+
+Exports: VERIFIED. GeoJSON, direct download.
+
+## 6. OpenStreetMap
+
+What: settlement and city geometry, hydrography.
+
+Licence: VERIFIED. ODbL 1.0; attribution "© OpenStreetMap contributors". Policy: https://www.openstreetmap.org/copyright
+
+Exports: VERIFIED. Geofabrik Bulgaria extract.
+
+## 7. Employment Agency
+
+What: registered unemployment by municipality, monthly, from the maintained labour-market database.
+
+Licence: no explicit open-data statement found; the statistics are public sector information under ЗДОI. Attribute the agency.
+
+Exports: PARTIAL. Statistics are published as HTML pages with tables; the monthly municipality table format (XLS versus HTML) to confirm at build time. Historical bulk data has previously required a ЗДОI request, so do not count on bulk downloads for long series.
+
+## Attribution block, draft for the About page
+
+Национален статистически институт (НСИ), ГРАО, ЦИК и Агенция по заетостта, под съответните условия за повторно използване; CORINE Land Cover © European Commission / EEA; геометрии: geoBoundaries (CC BY 4.0) и © OpenStreetMap contributors (ODbL). Every lens shows its source, year and download date from pipeline/manifest.json.
+
+## Open items after this probe
+
+- [ ] Confirm the CORINE 2024 direct download URL (datahub page timed out)
+- [ ] Confirm the Employment Agency monthly municipality table format
+- [ ] Confirm the INFOSTAT export format per table
+- [ ] GRAO scraper spike: HTML structure per oblast page
+- [ ] Census 2021 per-settlement availability per lens theme (v1.1)
+- [ ] Confirm the latest GDP vintage inside the SDMX export
