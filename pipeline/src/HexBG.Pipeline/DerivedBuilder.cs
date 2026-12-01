@@ -7,20 +7,6 @@ using NetTopologySuite.Geometries;
 
 namespace HexBG.Pipeline;
 
-/// <summary>Summary of one end-to-end build, printed by the pipeline and written to summary.json.</summary>
-public sealed record BuildSummary(
-    int SettlementsTotal,
-    int WithCoordinates,
-    IReadOnlyList<string> WithoutCoordinates,
-    int Adm0Features,
-    int Adm1Features,
-    int Adm2Features,
-    int GridHexes,
-    int LandHexes,
-    int SettlementsAssignedToHex,
-    int SettlementsUnassigned,
-    string OutDir);
-
 /// <summary>
 /// Builds the derived artifacts of issue #2 from the downloaded (cached) sources:
 /// the ЕКАТТЕ spine table, the administrative geometry copies, the equal-area hex grid
@@ -66,6 +52,7 @@ public static class DerivedBuilder
                 settlements.Add(s);
                 continue;
             }
+
             var cell = index.Find(BulgariaProjection.Forward(s.Lon.Value, s.Lat.Value));
             if (cell is null)
             {
@@ -134,6 +121,7 @@ public static class DerivedBuilder
                 },
             });
         }
+
         var fc = new JsonObject
         {
             ["type"] = "FeatureCollection",

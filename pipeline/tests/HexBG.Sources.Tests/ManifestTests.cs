@@ -2,10 +2,10 @@ using Xunit;
 
 namespace HexBG.Sources.Tests;
 
-public class ManifestRegistryTests
+public class ManifestTests
 {
     [Fact]
-    public void Every_registered_source_is_recorded_in_the_checked_in_manifest_with_url_size_and_sha256()
+    public void Load_CheckedInManifest_RecordsEveryRegisteredSourceWithUrlSizeAndSha256()
     {
         var manifest = Manifest.Load(Path.Combine(FindRepoRoot(), "pipeline", "manifest.json"));
 
@@ -23,7 +23,10 @@ public class ManifestRegistryTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "pipeline", "HexBG.sln")))
+        {
             dir = dir.Parent;
+        }
+
         Assert.True(dir is not null, "repo root (pipeline/HexBG.sln) not found above the test assembly");
         return dir!.FullName;
     }

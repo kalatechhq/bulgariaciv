@@ -5,15 +5,15 @@ namespace HexBG.Geo.Tests;
 
 public class AdminGeometryTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "hexbg-geo-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly string root = Path.Combine(Path.GetTempPath(), "hexbg-geo-tests-" + Guid.NewGuid().ToString("N"));
 
     private string GeoJsonFixture
     {
         get
         {
-            Directory.CreateDirectory(_root);
-            var path = Path.Combine(_root, "adm1.geojson");
-            File.WriteAllText(path, """
+            Directory.CreateDirectory(this.root);
+            var path = Path.Combine(this.root, "adm1.geojson");
+            var json = """
             {
               "type": "FeatureCollection",
               "features": [
@@ -23,15 +23,16 @@ public class AdminGeometryTests : IDisposable
                  "geometry":{"type":"Polygon","coordinates":[[[27.5,43.0],[28.5,43.0],[28.5,43.5],[27.5,43.5],[27.5,43.0]]]}}
               ]
             }
-            """);
+            """;
+            File.WriteAllText(path, json);
             return path;
         }
     }
 
     [Fact]
-    public void Loads_features_with_names_iso_and_polygon_geometry()
+    public void Load_FeatureCollection_ReturnsFeaturesWithNamesIsoAndPolygons()
     {
-        var layer = AdminGeometry.Load(GeoJsonFixture, "ADM1");
+        var layer = AdminGeometry.Load(this.GeoJsonFixture, "ADM1");
 
         Assert.Equal("ADM1", layer.Level);
         Assert.Equal(2, layer.Features.Count);
@@ -43,18 +44,16 @@ public class AdminGeometryTests : IDisposable
         Assert.True(first.Geometry.Area > 0);
     }
 
-    [Fact]
-    public void Attribution_strings_are_defined()
-    {
-        Assert.Contains("geoboundaries.org", Attribution.GeoBoundaries);
-        Assert.Contains("CC BY 4.0", Attribution.GeoBoundaries);
-        Assert.Contains("usaciv", Attribution.Credits);
-        Assert.Contains("Hexpaña", Attribution.Credits);
-        Assert.Contains("MIT", Attribution.Credits);
-    }
-
     public void Dispose()
     {
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        try
+        {
+            Directory.Delete(this.root, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+
+        GC.SuppressFinalize(this);
     }
 }

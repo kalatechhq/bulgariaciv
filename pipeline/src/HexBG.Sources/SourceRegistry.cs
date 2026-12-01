@@ -19,33 +19,38 @@ public sealed class SourceRegistry
     private const string GeoBoundariesLicense =
         "gbOpen — CC BY 4.0 / ODbL; attribution: geoBoundaries, https://www.geoboundaries.org/ — see docs/SOURCES.md";
 
-    private readonly Dictionary<string, SourceEntry> _sources;
+    private readonly Dictionary<string, SourceEntry> sourceMap;
 
     public SourceRegistry(IEnumerable<SourceEntry>? additional = null, bool includeBuiltIn = true)
     {
-        _sources = new Dictionary<string, SourceEntry>(StringComparer.OrdinalIgnoreCase);
+        this.sourceMap = new Dictionary<string, SourceEntry>(StringComparer.OrdinalIgnoreCase);
         if (includeBuiltIn)
         {
             foreach (var entry in BuiltIn())
-                _sources[entry.Id] = entry;
+            {
+                this.sourceMap[entry.Id] = entry;
+            }
         }
+
         if (additional is not null)
         {
             foreach (var entry in additional)
-                _sources[entry.Id] = entry;
+            {
+                this.sourceMap[entry.Id] = entry;
+            }
         }
     }
 
     public static SourceRegistry Default => new();
 
-    public IReadOnlyCollection<SourceEntry> Sources => _sources.Values.OrderBy(s => s.Id, StringComparer.OrdinalIgnoreCase).ToList();
+    public IReadOnlyCollection<SourceEntry> Sources => this.sourceMap.Values.OrderBy(s => s.Id, StringComparer.OrdinalIgnoreCase).ToList();
 
     public SourceEntry Get(string id) =>
-        _sources.TryGetValue(id, out var entry)
+        this.sourceMap.TryGetValue(id, out var entry)
             ? entry
-            : throw new KeyNotFoundException($"Unknown source '{id}'. Registered: {string.Join(", ", _sources.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))}");
+            : throw new KeyNotFoundException($"Unknown source '{id}'. Registered: {string.Join(", ", this.sourceMap.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))}");
 
-    private static IEnumerable<SourceEntry> BuiltIn() => new[]
+    private static SourceEntry[] BuiltIn() => new[]
     {
         new SourceEntry(
             EkatteId,
