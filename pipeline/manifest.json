@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-01T15:23:02.7773244+00:00",
+  "sources": [
+    {
+      "id": "ekatte",
+      "name": "ЕКАТТЕ classifier — EK_* files (NSI, Ekatte.zip)",
+      "url": "https://www.nsi.bg/nrnm/ekatte/zip/download?files_type=json",
+      "downloadedAt": "2026-12-01T15:22:59.2001283+00:00",
+      "sizeBytes": 225232,
+      "sha256": "42b647c7fdddf78095619234b97cf7136306b4f3d7fdc19a1e1f20fa9e5d9b8c"
+    }
+  ]
+}
