@@ -15,4 +15,5 @@ public sealed record Settlement(
     string? Kmetstvo,
     double? Lon,
     double? Lat,
-    string? HexId = null);
+    string? HexId = null,
+    string? Nuts3 = null);

@@ -12,13 +12,27 @@ namespace HexBG.Sources;
 /// CI runners). curl passes, so downloads and HEAD validations for such hosts go through the
 /// system curl. Everything else stays on HttpClient. A missing curl or a curl failure surfaces as HttpRequestException: the pipeline
 /// stops and reports, never substitutes data (docs/METHOD.md).
+/// Some government hosts (e.g. az.government.bg) additionally offer only DHE cipher suites with
+/// a small DH key, which OpenSSL 3 rejects at the default security level ("dh key too small",
+/// curl exit 35); any TLS-level curl failure is retried once at SECLEVEL=1 — the downloaded bytes
+/// are still verified against the manifest SHA-256.
 /// </summary>
 internal static class Curl
 {
+    private const string LegacyTlsCipher = "DEFAULT@SECLEVEL=1";
+
     public static async Task<(long Size, string Sha256, DateTimeOffset? LastModified, string? ETag)> DownloadAsync(
         string url, string tmpPath, CancellationToken ct)
     {
-        var (exit, _, stderr) = await RunAsync(new[] { "-sSfL", "-A", Downloader.BrowserUserAgent, "-o", tmpPath, url }, ct);
+        var args = new List<string> { "-sSfL", "-A", Downloader.BrowserUserAgent, "-o", tmpPath, url };
+        var (exit, _, stderr) = await RunAsync(args, ct);
+        if (IsLegacyTlsFailure(exit, stderr))
+        {
+            args.Add("--ciphers");
+            args.Add(LegacyTlsCipher);
+            (exit, _, stderr) = await RunAsync(args, ct);
+        }
+
         if (exit != 0)
         {
             throw new HttpRequestException($"curl download failed for {url}: {stderr.Trim()}");
@@ -34,7 +48,15 @@ internal static class Curl
 
     public static async Task<(int Status, long? Length, DateTimeOffset? LastModified, string? ETag)> HeadAsync(string url, CancellationToken ct)
     {
-        var (exit, stdout, stderr) = await RunAsync(new[] { "-sS", "-I", "-L", "-A", Downloader.BrowserUserAgent, "-w", "\n%{http_code}", url }, ct);
+        var args = new List<string> { "-sS", "-I", "-L", "-A", Downloader.BrowserUserAgent, "-w", "\n%{http_code}", url };
+        var (exit, stdout, stderr) = await RunAsync(args, ct);
+        if (IsLegacyTlsFailure(exit, stderr))
+        {
+            args.Add("--ciphers");
+            args.Add(LegacyTlsCipher);
+            (exit, stdout, stderr) = await RunAsync(args, ct);
+        }
+
         if (exit != 0)
         {
             throw new HttpRequestException($"curl HEAD failed for {url}: {stderr.Trim()}");
@@ -92,7 +114,10 @@ internal static class Curl
         return (status, length, lastModified, etag);
     }
 
-    private static async Task<(int Exit, string Stdout, string Stderr)> RunAsync(string[] args, CancellationToken ct)
+    private static bool IsLegacyTlsFailure(int exit, string stderr) =>
+        exit != 0 && (stderr.Contains("SSL", StringComparison.OrdinalIgnoreCase) || stderr.Contains("TLS", StringComparison.OrdinalIgnoreCase));
+
+    private static async Task<(int Exit, string Stdout, string Stderr)> RunAsync(IReadOnlyList<string> args, CancellationToken ct)
     {
         Process process;
         try

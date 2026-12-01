@@ -89,4 +89,18 @@ public class SourceRegistryTests
             Assert.Equal($"geoBoundaries-BGR-{adm}.geojson", entry.FileName);
         }
     }
+
+    [Fact]
+    public void Get_EconomyLensIds_ReturnEntriesWithUrlLicenceAndFileName()
+    {
+        var az = SourceRegistry.Default.Get(SourceRegistry.AzUnemployment2025Id);
+        Assert.Equal("https://www.az.government.bg/web/files/StatsFile/478/2308/godishni-danni-za-rbl-2025-g.xlsx", az.Url);
+        Assert.Contains("ЗДОI", az.License);
+        Assert.Equal("az-godishni-danni-rbl-2025.xlsx", az.FileName);
+
+        var gdp = SourceRegistry.Default.Get(SourceRegistry.NsiGdpRegional2024Id);
+        Assert.Equal("https://www.nsi.bg/sites/default/files/files/data/timeseries/GDP_1.1.4_EUR.xlsx", gdp.Url);
+        Assert.Contains("NSI Licence v2.0", gdp.License);
+        Assert.Equal("GDP_1.1.4_EUR.xlsx", gdp.FileName);
+    }
 }

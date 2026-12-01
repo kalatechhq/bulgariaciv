@@ -2,6 +2,14 @@
   "generatedAt": "2026-12-01T20:07:21.5873277+00:00",
   "sources": [
     {
+      "id": "az-unemployment-2025",
+      "name": "Employment Agency — 2025 annual labour-market review, godishni-danni-za-rbl-2025-g.xlsx (registered unemployment)",
+      "url": "https://www.az.government.bg/web/files/StatsFile/478/2308/godishni-danni-za-rbl-2025-g.xlsx",
+      "downloadedAt": "2026-12-01T20:24:13.2734507+00:00",
+      "sizeBytes": 91740,
+      "sha256": "faee5883f07a44ab0c86280e01abef329204f9689508bc7acc44bf71f14d8a3e"
+    },
+    {
       "id": "cik-pe202604",
       "name": "ЦИК open data — parliamentary election 19.04.2026 (export.zip: sections/protocols/votes)",
       "url": "https://results.cik.bg/pe202604/opendata/export.zip",
@@ -96,6 +104,14 @@
       "downloadedAt": "2026-12-01T18:04:58.3598659+00:00",
       "sizeBytes": 505573,
       "sha256": "a87c2d2c3bf9046e548aac952a0e2c90c7d464f71ec24d43514c4092094ac6c7"
+    },
+    {
+      "id": "nsi-gdp-regional-2024",
+      "name": "NSI time series GDP_1.1.4 — GDP by economic sector and region (EUR), sheet 2024 (NUTS3 oblasts)",
+      "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/GDP_1.1.4_EUR.xlsx",
+      "downloadedAt": "2026-12-01T20:21:08.9173436+00:00",
+      "sizeBytes": 176038,
+      "sha256": "a015b6c4206ce5040e4c6893d13cc0e6850d7e75211a8809add96e9c246255c3"
     },
     {
       "id": "nsi-population-2025-final-press-release",

@@ -19,7 +19,10 @@ namespace HexBG.Sources.Tests;
 /// (like results.cik.bg behind Cloudflare) is downloaded and HEAD-validated through the system
 /// curl, which passes the challenge. The local listener plays both sides: no User-Agent (the
 /// challenged .NET client) gets the challenge, a User-Agent (curl) gets the fixture + validators.
+/// Shares the "Curl transport" collection with LegacyTlsCurlRetryTests, which shadows curl on PATH
+/// and must not race these tests.
 /// </summary>
+[Collection("Curl transport")]
 public sealed class DownloaderCurlFallbackTests : IDisposable
 {
     private const string FixtureContent = """[{"ekatte":"00014","name":"Абланица"}]""";

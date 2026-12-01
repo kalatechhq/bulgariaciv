@@ -118,6 +118,18 @@ public static class DerivedBuilder
             LensWriter.Write(lensesDir, lens);
         }
 
+        // the economy lenses (issue #5): unemployment by municipality (AZ 2025) and GDP per
+        // capita by region (NSI 2024); Build throws when a reconciliation against the published
+        // national total fails, so the build fails
+        var economy = EconomyLensBuilder.Build(cachePaths, spine, adm1, adm2);
+        LensWriter.Write(lensesDir, economy.Unemployment);
+        LensWriter.Write(lensesDir, economy.Gdp);
+        var economyLensLines = new List<string>
+        {
+            $"lens {economy.Unemployment.Id} ({economy.Unemployment.Level}, {economy.Unemployment.Year}): reconciliation {economy.UnemploymentReconciliation.Describe()}; unmatched names {economy.UnmatchedAzNames.Count}, ambiguous obshtina {economy.AmbiguousAzObshtina.Count}, obshtinas without ADM2 {economy.ObshtinasWithoutAdm2.Count}, null values {economy.Unemployment.Values.Values.Count(v => v is null)} of {economy.Unemployment.Values.Count}",
+            $"lens {economy.Gdp.Id} ({economy.Gdp.Level}, {economy.Gdp.Year}): reconciliation {economy.GdpReconciliation.Describe()}; oblasts without ADM1 {economy.OblastsWithoutAdm1.Count}, null values {economy.Gdp.Values.Values.Count(v => v is null)} of {economy.Gdp.Values.Count}",
+        };
+
         var summary = new BuildSummary(
             SettlementsTotal: settlements.Count,
             WithCoordinates: settlements.Count - spine.WithoutCoordinates.Count,
@@ -140,6 +152,7 @@ public static class DerivedBuilder
             LensObshtinasWithoutAdm2: populationLens.ObshtinasWithoutAdm2,
             LensObshtinasWithoutPopulation: populationLens.ObshtinasWithoutPopulation,
             LensIds: PopulationLenses.Create(populationLens).Select(l => l.Id).ToList(),
+            EconomyLensLines: economyLensLines,
             OutDir: outDir);
         WriteSummary(Path.Combine(outDir, "summary.json"), summary);
         return summary;
@@ -246,6 +259,7 @@ public static class DerivedBuilder
                 },
                 lenses = s.LensIds,
             },
+            economyLenses = s.EconomyLensLines,
             attribution = new { geometry = Attribution.GeoBoundaries, credits = Attribution.Credits },
         };
         File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions) + Environment.NewLine);

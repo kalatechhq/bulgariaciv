@@ -10,7 +10,7 @@ Licence: VERIFIED. NSI Licence v2.0 is an attribution licence: reproduction, dis
 
 Exports: INFOSTAT (https://infostat.nsi.bg/infostat) is an interactive query platform (web application) for custom tables; it is fragile to automate and is NOT automated. VERIFIED at build time (issue #3): the direct time-series XLSX endpoints under `https://www.nsi.bg/sites/default/files/files/data/timeseries/` are the automation-friendly route — e.g. `Pop_6.1.1_Pop_DR.xlsx` (population by oblast/obshtina/residence/sex, linked from /statistical-data/206/651) and `Pop_6.1.10_Pop_DR.xlsx` (under/at/over working age, from /statistical-data/206/642), each with one sheet per year 2010–2025. The final-2025 press release PDF is at https://www.nsi.bg/file/35318/naselenie_i_demografski_procesi.pdf (official national total 6,423,207 as of 31.12.2025). Settlement-level population as of 31.12 is published only inside INFOSTAT (and per-settlement NRNM reports) — no direct file; see docs/METHOD.md for the resulting gap.
 
-GDP vintage: the latest regional GDP release covers 2024, announced at https://www.nsi.bg/announcement/bruten-vatreshen-produkt-bvp-regionalno-nivo-8921 (NUTS2 planning regions reported in the announcement). Confirm the NUTS3 district breakdown inside the SDMX export.
+GDP vintage: the latest regional GDP release covers 2024, announced at https://www.nsi.bg/announcement/bruten-vatreshen-produkt-bvp-regionalno-nivo-8921 (NUTS2 planning regions reported in the announcement). VERIFIED at build time (issue #5): the direct time-series file `GDP_1.1.4_EUR.xlsx` under the timeseries endpoint (linked from https://www.nsi.bg/bg/node/2215, БВП - регионално ниво) carries a NUTS3 district breakdown — the 28 oblasts — in its per-year sheets, with columns I (GDP, million EUR) and J (GDP per capita, EUR); its national row matches the announcement (104.767 billion EUR; 16 264.61 EUR per capita). Registered as `nsi-gdp-regional-2024`. The SDMX 2.1 reference DB (https://www.nsi.bg/ddb2.1/) does not carry the regional GDP dataflow, so the direct file endpoint is used.
 
 Census 2021: results go through INFOSTAT and theme Excel downloads; per-settlement detail varies by theme; verify per lens in v1.1.
 
@@ -78,7 +78,7 @@ What: registered unemployment by municipality, monthly, from the maintained labo
 
 Licence: no explicit open-data statement found; the statistics are public sector information under ЗДОI. Attribute the agency.
 
-Exports: PARTIAL. Labour-market reviews and bulletins are published as HTML pages with municipality-level unemployment (example: https://www.az.government.bg/bg/stats/view/4/438/); no bulk download or machine-readable format found; scraping required. Historical bulk data has previously required a ЗДОI request, so do not count on bulk downloads for long series.
+Exports: PARTIAL at probe time; VERIFIED at build time (issue #5). The review pages (e.g. https://www.az.government.bg/bg/stats/view/4/478/) link XLSX attachments under `/web/files/StatsFile/`. Monthly bulletins (2026) are oblast-level PDFs only — not machine-readable — so municipality-level unemployment is published only in the annual review: `godishni-danni-za-rbl-2025-g.xlsx` (2025 annual review) with sheet "Регистрирани безработни лица" (registered unemployed counts by oblast, with the national total) and sheet "Равнище на безработ. в страната" (unemployment rate by municipality, 2025 annual average, keyed by name). Registered as `az-unemployment-2025`. Note: the host offers only DHE cipher suites with a small DH key, which OpenSSL 3 on CI runners rejects ("dh key too small"); the curl fallback retries such TLS failures once at SECLEVEL=1 (content still verified by the manifest SHA-256). Historical bulk data has previously required a ЗДОI request, so do not count on bulk downloads for long series.
 
 ## Attribution block, draft for the About page
 
@@ -86,9 +86,9 @@ Exports: PARTIAL. Labour-market reviews and bulletins are published as HTML page
 
 ## Open items after this probe
 
-- [x] GDP regional vintage: 2024 confirmed (NSI announcement, 8921)
+- [x] GDP regional vintage: 2024 confirmed (NSI announcement, 8921); NUTS3 breakdown confirmed in the direct XLSX export GDP_1.1.4_EUR.xlsx (issue #5, source nsi-gdp-regional-2024)
+- [x] Employment Agency: review pages link XLSX attachments; municipality-level unemployment only in the annual review (az-unemployment-2025); monthly bulletins are oblast-level PDFs (issue #5)
 - [ ] Confirm the CORINE 2024 direct download URL (datahub not machine-accessible; resolve in a browser or use Copernicus Land)
-- [ ] Employment Agency: HTML confirmed, scraper needed, no bulk format
 - [x] Confirm the INFOSTAT export format per table; prefer SDMX and direct publication files — confirmed: direct time-series XLSX files are used (issue #3); INFOSTAT stays un-automated
 - [x] GRAO scraper spike: the tables are direct plain-text .txt downloads (windows-1251, pipe-delimited), not HTML pages; three pinned endpoints registered (issue #4)
 - [ ] Census 2021 per-settlement availability per lens theme (v1.1)

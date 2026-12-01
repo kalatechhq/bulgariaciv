@@ -51,6 +51,7 @@ public static class EkatteSpine
                 Obshtina: StrOrNull(element, "obshtina"),
                 ObshtinaName: StrOrNull(element, "obshtina_name"),
                 Kmetstvo: StrOrNull(element, "kmetstvo"),
+                Nuts3: StrOrNull(element, "nuts3"),
                 Lon: loc?.Lon,
                 Lat: loc?.Lat));
         }

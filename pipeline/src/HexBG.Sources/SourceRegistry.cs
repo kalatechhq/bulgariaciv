@@ -21,6 +21,11 @@ public sealed class SourceRegistry
     public const string GraoSettlements20260915Id = "grao-settlements-2026-09-15";
     public const string GraoMunicipalities20261115Id = "grao-municipalities-2026-11-15";
     public const string GraoMunicipalities20260915Id = "grao-municipalities-2026-09-15";
+    public const string AzUnemployment2025Id = "az-unemployment-2025";
+    public const string NsiGdpRegional2024Id = "nsi-gdp-regional-2024";
+
+    private const string AzLicense =
+        "Public sector information under ЗДОI — attribute Агенция по заетостта (see docs/SOURCES.md)";
 
     private const string NsiTimeSeries =
         "https://www.nsi.bg/sites/default/files/files/data/timeseries";
@@ -180,5 +185,19 @@ public sealed class SourceRegistry
             License: GraoLicense,
             Notes: $"Same vintage as the settlement table; used only for the cross-file reconciliation in issue #4, from {GraoTablesUrl}.",
             FileName: "grao-t41ob-15-09-2026_1.txt"),
+        new SourceEntry(
+            AzUnemployment2025Id,
+            "Employment Agency — 2025 annual labour-market review, godishni-danni-za-rbl-2025-g.xlsx (registered unemployment)",
+            "https://www.az.government.bg/web/files/StatsFile/478/2308/godishni-danni-za-rbl-2025-g.xlsx",
+            License: AzLicense,
+            Notes: "XLSX published on the review page https://www.az.government.bg/bg/stats/view/4/478/ (issue #5). Sheets: registered unemployed by oblast (counts, with the national total) and unemployment rate by municipality (2025 annual average). Municipality-level unemployment is published only in the annual review; monthly bulletins are oblast-level PDFs.",
+            FileName: "az-godishni-danni-rbl-2025.xlsx"),
+        new SourceEntry(
+            NsiGdpRegional2024Id,
+            "NSI time series GDP_1.1.4 — GDP by economic sector and region (EUR), sheet 2024 (NUTS3 oblasts)",
+            $"{NsiTimeSeries}/GDP_1.1.4_EUR.xlsx",
+            License: NsiLicense,
+            Notes: "Direct file endpoint of https://www.nsi.bg/bg/node/2215 (БВП - регионално ниво); announcement https://www.nsi.bg/announcement/bruten-vatreshen-produkt-bvp-regionalno-nivo-8921 (issue #5). NUTS3 breakdown confirmed in the export; columns I (GDP, million EUR) and J (GDP per capita, EUR).",
+            FileName: "GDP_1.1.4_EUR.xlsx"),
     };
 }

@@ -50,6 +50,14 @@ Source: the ЦИК open-data `export.zip` of each round (the updated database ac
 - Reconciliation: the sum over the 265 municipalities and the file's own country row must both equal the published official total 6,423,207 exactly, or the build fails. The `run` command prints the reconciliation summary; `summary.json` carries it.
 - Density spot-check: geometry area of the 265 mapped municipalities is 110,877.3 km², so national density is 6,423,207 / 110,877.3 = 57.9/km² — the same 57.9/km² NSI publishes for 31.12.2025 (6,423,207 over the official territory 110,993.6 km²). The geometry area differs from the cadastral area by ~0.1%; municipality densities use the geometry area consistently.
 
+### Economy lenses (issue #5): unemployment and regional GDP
+
+Both economy lenses are administrative statistics displayed at their own level only — never smeared onto hexes. Values are keyed by geoBoundaries shapeID, resolved through the ЕКАТТЕ spine (settlement point-in-polygon, majority vote; ADM2 via `PopulationLensBuilder.MapObshtinasToAdm2`).
+
+- `unemployment-rate` (level `adm2`, year 2025): Employment Agency 2025 annual labour-market review (`az-unemployment-2025`, XLSX published on the review page https://www.az.government.bg/bg/stats/view/4/478/). The agency publishes municipality-level unemployment only in the annual review, as annual-average rates keyed by municipality name; names are joined to the ЕКАТТЕ spine by (oblast code, normalized name, with suffix aliases and single-obshtina oblasts). Rows that cannot be joined are counted and exposed; the town/villages split of one municipality (Добрич) is ambiguous and stays null — never merged. Reconciliation: the 28 oblast counts of the review's counts sheet must sum to the published national total, or the build fails.
+- `gdp-per-capita` (level `adm1`, year 2024): NSI time series `GDP_1.1.4_EUR.xlsx`, sheet 2024 (`nsi-gdp-regional-2024`, direct file of https://www.nsi.bg/bg/node/2215). The export's finest level is NUTS3 (the 28 oblasts), so the lens ships NUTS3 labelled 2024, per capita in EUR (columns I/J). Reconciliation: the 28 NUTS3 GDP components must sum to the national (BG) row, compared at the file's published precision (0.01 million EUR — the stored doubles carry serialization noise below that rounding), or the build fails.
+- The `run` command prints a reconciliation summary line per economy lens; `summary.json` carries them under `economyLenses`.
+
 ## Known limitations
 
 Any assumption that affects displayed values must be stated here.
@@ -61,6 +69,7 @@ Any assumption that affects displayed values must be stated here.
 - Population lens 2025, settlement level: NSI publishes settlement-level population as of 31.12.2025 only in INFOSTAT (a fragile web app, avoided per docs/SOURCES.md), so there are no settlement point values for this vintage. Hex values are therefore empty (missing is null) — hex aggregation sums point values only and never smears municipality values onto hexes (the aggregation is unit-tested). Settlement-level population comes from the GRAO register (issue #4) and census detail moves to the v1.1 lenses.
 - Population lens 2025, age detail: 65+ is published per municipality (Pop_6.1.10, "над трудоспособна възраст") and ships as `population-over65-2025`. Under-18 and average age are not published for 2025 below national level (the 5-year age bands span 18; no sub-national average-age table), so they move to the v1.1 census lenses, per issue #3's fallback.
 - Two ЕКАТТЕ obshtinas have no polygon in the geoBoundaries ADM2 snapshot used for geometry (PAZ39 Сърница, SFO58 Челопеч); their density is null and they are listed in `summary.json` (`populationLens2025.obshtinasWithoutAdm2`), never estimated.
+- The Employment Agency publishes municipality-level unemployment only as annual-average rates in the annual review; the monthly bulletins are oblast-level PDFs (not machine-readable). The `unemployment-rate` lens is therefore the 2025 annual average, labelled 2025 — the latest published municipality-level vintage.
 
 ## Credits
 
