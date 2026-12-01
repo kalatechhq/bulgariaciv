@@ -1,0 +1,484 @@
+// MapLibre GL map of Bulgaria. Base layers: optional OSM raster basemap,
+// admin fills/outlines (adm0 strongest), land hexes, settlement points.
+// Visibility per zoom matches levels.ts. No symbol/text layers (no external
+// glyph server): names appear in a hover/click tooltip instead. When a lens
+// is active, its values are joined onto the level layer's features by key
+// (hex id / shapeID / ekatte) as value + hasValue, coloured with the lens
+// palette, missing (null) shown with a runtime-generated hatch pattern.
+// Hover/selection accents use FlagGreen only.
+import maplibregl from 'maplibre-gl';
+import type { ExpressionSpecification } from 'maplibre-gl';
+import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
+import type { Level } from './levels';
+import { buildScale, FlagGreen } from './palettes';
+import { lensValue, type LensDefinition } from './lenses';
+
+export interface SpineSettlement {
+    ekatte: string;
+    name: string;
+    nameEn: string;
+    lon?: number;
+    lat?: number;
+}
+
+export interface BaseData {
+    hex: FeatureCollection;
+    adm0: FeatureCollection;
+    adm1: FeatureCollection;
+    adm2: FeatureCollection;
+    settlements: FeatureCollection;
+}
+
+type FetchFn = typeof fetch;
+
+async function fetchJson(url: string, fetchFn: FetchFn): Promise<unknown> {
+    const response = await fetchFn(url);
+    if (!response.ok) {
+        throw new Error(`Failed to load ${url} (HTTP ${response.status})`);
+    }
+    return response.json();
+}
+
+export async function loadBaseData(fetchFn: FetchFn = fetch): Promise<BaseData> {
+    const [hex, adm0, adm1, adm2, spine] = await Promise.all([
+        fetchJson('data/hexgrid.geojson', fetchFn),
+        fetchJson('data/admin/adm0.geojson', fetchFn),
+        fetchJson('data/admin/adm1.geojson', fetchFn),
+        fetchJson('data/admin/adm2.geojson', fetchFn),
+        fetchJson('data/spine.json', fetchFn)
+    ]);
+    const hexCollection = hex as FeatureCollection;
+    const landHexes: Feature[] = hexCollection.features
+        .filter((feature) => feature.properties?.land === true)
+        .map((feature) => ({ ...feature, id: String(feature.properties?.id ?? '') }));
+    const withIds = (collection: FeatureCollection, key: string): FeatureCollection => ({
+        ...collection,
+        features: collection.features.map((feature) => ({
+            ...feature,
+            id: String(feature.properties?.[key] ?? '')
+        }))
+    });
+    const settlementsSpine = (spine as { settlements?: SpineSettlement[] }).settlements ?? [];
+    const settlementFeatures: Feature[] = settlementsSpine
+        .filter((s) => typeof s.lon === 'number' && typeof s.lat === 'number')
+        .map((s) => {
+            const coordinates: Position = [s.lon as number, s.lat as number];
+            const geometry: Geometry = { type: 'Point', coordinates };
+            return {
+                type: 'Feature',
+                id: s.ekatte,
+                geometry,
+                properties: { ekatte: s.ekatte, name: s.name, nameEn: s.nameEn }
+            };
+        });
+    return {
+        hex: { ...hexCollection, features: landHexes },
+        adm0: withIds(adm0 as FeatureCollection, 'shapeID'),
+        adm1: withIds(adm1 as FeatureCollection, 'shapeID'),
+        adm2: withIds(adm2 as FeatureCollection, 'shapeID'),
+        settlements: { type: 'FeatureCollection', features: settlementFeatures }
+    };
+}
+
+const LEVEL_SOURCE: Record<Level, keyof BaseData> = {
+    hex: 'hex',
+    adm1: 'adm1',
+    adm2: 'adm2',
+    settlement: 'settlements'
+};
+
+const LEVEL_KEY_PROP: Record<Level, string> = {
+    hex: 'id',
+    adm1: 'shapeID',
+    adm2: 'shapeID',
+    settlement: 'ekatte'
+};
+
+function levelZoom(level: Level): { minzoom?: number; maxzoom?: number } {
+    switch (level) {
+        case 'hex':
+            return { maxzoom: 7.5 };
+        case 'adm1':
+            return { minzoom: 7.5, maxzoom: 9 };
+        case 'adm2':
+            return { minzoom: 9, maxzoom: 10.5 };
+        case 'settlement':
+            return { minzoom: 10.5 };
+    }
+}
+
+function makeHatchImage(): { width: number; height: number; data: Uint8ClampedArray } {
+    const size = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        throw new Error('Canvas 2D context unavailable');
+    }
+    ctx.clearRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(70, 66, 56, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-2, size + 2);
+    ctx.lineTo(size + 2, -2);
+    ctx.moveTo(-2, 2);
+    ctx.lineTo(2, -2);
+    ctx.moveTo(size - 2, size + 2);
+    ctx.lineTo(size + 2, size - 2);
+    ctx.stroke();
+    const imageData = ctx.getImageData(0, 0, size, size);
+    return { width: size, height: size, data: imageData.data };
+}
+
+function bboxOf(collection: FeatureCollection): [number, number, number, number] {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const visit = (coordinates: unknown): void => {
+        if (Array.isArray(coordinates)) {
+            if (typeof coordinates[0] === 'number' && typeof coordinates[1] === 'number') {
+                const [x, y] = coordinates as [number, number];
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+            } else {
+                for (const child of coordinates) {
+                    visit(child);
+                }
+            }
+        }
+    };
+    const visitGeometry = (geometry: Geometry): void => {
+        if (geometry.type === 'GeometryCollection') {
+            for (const child of geometry.geometries) {
+                visitGeometry(child);
+            }
+        } else if ('coordinates' in geometry) {
+            visit(geometry.coordinates);
+        }
+    };
+    for (const feature of collection.features) {
+        if (feature.geometry) {
+            visitGeometry(feature.geometry);
+        }
+    }
+    return [minX, minY, maxX, maxY];
+}
+
+export type TooltipText = (level: Level, properties: Record<string, unknown>) => string | null;
+
+export class HexMap {
+    readonly map: maplibregl.Map;
+    private readonly data: BaseData;
+    private readonly tooltip: HTMLElement;
+    private tooltipText: TooltipText;
+    private readonly lensLayers: string[] = [];
+
+    constructor(container: HTMLElement, tooltip: HTMLElement, data: BaseData, tooltipText: TooltipText) {
+        this.data = data;
+        this.tooltip = tooltip;
+        this.tooltipText = tooltipText;
+        this.map = new maplibregl.Map({
+            container,
+            style: {
+                version: 8,
+                sources: {
+                    osm: {
+                        type: 'raster',
+                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                        tileSize: 256,
+                        attribution: '© OpenStreetMap contributors'
+                    }
+                },
+                layers: [{ id: 'osm', type: 'raster', source: 'osm' }]
+            },
+            center: [25.5, 42.7],
+            zoom: 6,
+            attributionControl: false
+        });
+        this.map.addControl(
+            new maplibregl.AttributionControl({
+                customAttribution: '© OpenStreetMap contributors · geoBoundaries (CC BY 4.0) — geoboundaries.org'
+            })
+        );
+        this.map.addControl(new maplibregl.NavigationControl());
+        this.map.on('load', () => {
+            this.map.addImage('hatch', makeHatchImage());
+            for (const [id, collection] of Object.entries({
+                hex: data.hex,
+                adm0: data.adm0,
+                adm1: data.adm1,
+                adm2: data.adm2,
+                settlements: data.settlements
+            })) {
+                this.map.addSource(id, { type: 'geojson', data: collection });
+            }
+            this.addBaseLayers();
+            const bounds = bboxOf(data.adm0);
+            const sw: [number, number] = [bounds[0], bounds[1]];
+            const ne: [number, number] = [bounds[2], bounds[3]];
+            this.map.fitBounds([sw, ne], { padding: 20, animate: false });
+            this.addHoverHandlers();
+        });
+    }
+
+    setTooltipText(tooltipText: TooltipText): void {
+        this.tooltipText = tooltipText;
+    }
+
+    private addBaseLayers(): void {
+        const map = this.map;
+        map.addLayer({
+            id: 'adm0-fill',
+            type: 'fill',
+            source: 'adm0',
+            paint: { 'fill-color': 'rgba(240, 238, 230, 0.55)' }
+        });
+        map.addLayer({
+            id: 'adm1-fill',
+            type: 'fill',
+            source: 'adm1',
+            layout: { visibility: 'visible', ...levelZoom('adm1') },
+            paint: { 'fill-color': 'rgba(233, 230, 219, 0.5)' }
+        });
+        map.addLayer({
+            id: 'adm2-fill',
+            type: 'fill',
+            source: 'adm2',
+            layout: { visibility: 'visible', ...levelZoom('adm2') },
+            paint: { 'fill-color': 'rgba(226, 222, 210, 0.5)' }
+        });
+        map.addLayer({
+            id: 'hex-fill',
+            type: 'fill',
+            source: 'hex',
+            layout: { visibility: 'visible', ...levelZoom('hex') },
+            paint: { 'fill-color': '#ded9c8', 'fill-outline-color': 'rgba(120, 114, 100, 0.35)' }
+        });
+        map.addLayer({
+            id: 'adm2-outline',
+            type: 'line',
+            source: 'adm2',
+            layout: { visibility: 'visible', ...levelZoom('adm2') },
+            paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6 }
+        });
+        map.addLayer({
+            id: 'adm1-outline',
+            type: 'line',
+            source: 'adm1',
+            layout: { visibility: 'visible', ...levelZoom('adm1') },
+            paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1 }
+        });
+        map.addLayer({
+            id: 'adm0-outline',
+            type: 'line',
+            source: 'adm0',
+            paint: { 'line-color': '#4c463c', 'line-width': 1.8 }
+        });
+        map.addLayer({
+            id: 'settlement-points',
+            type: 'circle',
+            source: 'settlements',
+            layout: { visibility: 'visible', ...levelZoom('settlement') },
+            paint: {
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 4],
+                'circle-color': '#6b655a',
+                'circle-stroke-color': '#f7f6f2',
+                'circle-stroke-width': 0.5
+            }
+        });
+    }
+
+    // Join the lens values onto the level layer's features and (re)paint the
+    // lens layers for that level: a colour fill where hasValue, hatch where
+    // missing, FlagGreen outline on hover/selection.
+    applyLens(lens: LensDefinition): void {
+        const level = lens.level;
+        const sourceId = LEVEL_SOURCE[level];
+        const keyProp = LEVEL_KEY_PROP[level];
+        const collection = { ...this.data[sourceId] };
+        for (const feature of collection.features) {
+            const key = String(feature.properties?.[keyProp] ?? '');
+            const value = lensValue(lens, key);
+            feature.properties = {
+                ...feature.properties,
+                value,
+                hasValue: value !== null
+            };
+        }
+        const source = this.map.getSource(sourceId);
+        if (source && source.type === 'geojson') {
+            (source as maplibregl.GeoJSONSource).setData(collection);
+        }
+        this.ensureLensLayers(level, lens);
+    }
+
+    clearLens(): void {
+        for (const id of this.lensLayers) {
+            if (this.map.getLayer(id)) {
+                this.map.setLayoutProperty(id, 'visibility', 'none');
+            }
+        }
+    }
+
+    private ensureLensLayers(level: Level, lens: LensDefinition): void {
+        const map = this.map;
+        const sourceId = LEVEL_SOURCE[level];
+        const zoom = levelZoom(level);
+        const values = Object.values(lens.values).filter((v): v is number => typeof v === 'number');
+        const domain: [number, number] =
+            values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 1];
+        const scale = buildScale(lens.palette, domain);
+        const stops: unknown[] = ['interpolate', ['linear'], ['get', 'value']];
+        const steps = 9;
+        for (let i = 0; i < steps; i++) {
+            const v = domain[0] + ((domain[1] - domain[0]) * i) / (steps - 1);
+            stops.push(v, scale(v));
+        }
+        const colorExpression = stops as unknown as ExpressionSpecification;
+        const fillId = `${level}-lens-fill`;
+        const hatchId = `${level}-lens-hatch`;
+        const hoverId = `${level}-lens-hover`;
+        for (const id of [fillId, hatchId, hoverId]) {
+            if (!map.getLayer(id)) {
+                this.lensLayers.push(id);
+            }
+        }
+        const isSettlement = level === 'settlement';
+        if (!map.getLayer(fillId)) {
+            const common = {
+                id: fillId,
+                source: sourceId,
+                layout: { visibility: 'visible' as const, ...zoom },
+                filter: ['boolean', ['get', 'hasValue'], false] as unknown as maplibregl.FilterSpecification
+            };
+            if (isSettlement) {
+                map.addLayer({
+                    ...common,
+                    type: 'circle',
+                    paint: {
+                        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 6],
+                        'circle-color': colorExpression,
+                        'circle-stroke-color': '#f7f6f2',
+                        'circle-stroke-width': 0.5
+                    }
+                });
+            } else {
+                map.addLayer({ ...common, type: 'fill', paint: { 'fill-color': colorExpression } });
+            }
+        } else {
+            map.setPaintProperty(fillId, isSettlement ? 'circle-color' : 'fill-color', colorExpression);
+            map.setLayoutProperty(fillId, 'visibility', 'visible');
+        }
+        if (!map.getLayer(hatchId)) {
+            map.addLayer({
+                id: hatchId,
+                type: 'fill',
+                source: sourceId,
+                layout: { visibility: 'visible', ...zoom },
+                filter: ['!', ['boolean', ['get', 'hasValue'], false]],
+                paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.55 }
+            });
+        } else {
+            map.setLayoutProperty(hatchId, 'visibility', 'visible');
+        }
+        if (!map.getLayer(hoverId)) {
+            if (isSettlement) {
+                map.addLayer({
+                    id: hoverId,
+                    type: 'circle',
+                    source: sourceId,
+                    layout: { visibility: 'visible', ...zoom },
+                    paint: {
+                        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 5, 14, 8],
+                        'circle-color': 'rgba(0,0,0,0)',
+                        'circle-stroke-color': ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'],
+                        'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
+                    }
+                });
+            } else {
+                map.addLayer({
+                    id: hoverId,
+                    type: 'line',
+                    source: sourceId,
+                    layout: { visibility: 'visible', ...zoom },
+                    paint: {
+                        'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'],
+                        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
+                    }
+                });
+            }
+        } else {
+            map.setLayoutProperty(hoverId, 'visibility', 'visible');
+        }
+    }
+
+    private addHoverHandlers(): void {
+        const map = this.map;
+        let hovered: { source: string; id: string | number } | null = null;
+        const levelLayers: Record<string, Level> = {
+            'hex-fill': 'hex',
+            'adm1-fill': 'adm1',
+            'adm2-fill': 'adm2',
+            'settlement-points': 'settlement'
+        };
+        const clearHover = (): void => {
+            if (hovered) {
+                map.setFeatureState({ source: hovered.source, id: hovered.id }, { hover: false });
+                hovered = null;
+            }
+            this.tooltip.style.display = 'none';
+        };
+        const showAt = (level: Level, source: string, feature: maplibregl.MapGeoJSONFeature, x: number, y: number): void => {
+            const id = feature.id as string | number;
+            if (hovered && (hovered.source !== source || hovered.id !== id)) {
+                map.setFeatureState({ source: hovered.source, id: hovered.id }, { hover: false });
+            }
+            hovered = { source, id };
+            map.setFeatureState({ source, id }, { hover: true });
+            const text = this.tooltipText(level, feature.properties ?? {});
+            if (text) {
+                this.tooltip.textContent = text;
+                this.tooltip.style.display = 'block';
+                this.tooltip.style.left = `${x + 12}px`;
+                this.tooltip.style.top = `${y + 12}px`;
+            } else {
+                this.tooltip.style.display = 'none';
+            }
+        };
+        map.on('mousemove', (event) => {
+            const found = map.queryRenderedFeatures(event.point, {
+                layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
+            });
+            if (found.length === 0) {
+                clearHover();
+                return;
+            }
+            const feature = found[0];
+            const layerId = (feature.layer?.id ?? '') as string;
+            const level = levelLayers[layerId];
+            const source = level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level;
+            if (level && feature.id !== undefined) {
+                showAt(level, source, feature, event.point.x, event.point.y);
+            }
+        });
+        map.on('click', (event) => {
+            const found = map.queryRenderedFeatures(event.point, {
+                layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
+            });
+            if (found.length > 0) {
+                const feature = found[0];
+                const level = levelLayers[feature.layer?.id ?? ''];
+                const source = level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level;
+                if (level && feature.id !== undefined) {
+                    showAt(level, source, feature, event.point.x, event.point.y);
+                }
+            }
+        });
+        map.on('mouseleave', clearHover);
+        map.on('touchstart', clearHover);
+    }
+}
