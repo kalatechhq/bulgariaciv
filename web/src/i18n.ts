@@ -1,0 +1,120 @@
+// Bilingual (BG/EN) UI strings. Both dictionaries must keep identical key
+// sets (enforced by test/i18n.test.ts). Default language is Bulgarian; the
+// toggle persists in localStorage and sets document.documentElement.lang.
+export type Lang = 'bg' | 'en';
+
+export const LANGS: readonly Lang[] = ['bg', 'en'];
+export const DEFAULT_LANG: Lang = 'bg';
+export const LANG_STORAGE_KEY = 'hexbg-lang';
+
+const bg: Record<string, string> = {
+    appTitle: 'HexBG',
+    navMap: 'Карта',
+    navAbout: 'Относно',
+    langToggleLabel: 'Език',
+    lensesHeading: 'Слоеве',
+    noLens: 'Без слой',
+    emptyLenses: 'Все още няма слоеве — появяват се, когато pipeline генерира данните за тях.',
+    provenance: 'Произход',
+    close: 'Затвори',
+    legendNoData: 'Няма данни',
+    yearLabel: 'Година',
+    levelHex: 'Шестоъгълници',
+    levelAdm1: 'Области',
+    levelAdm2: 'Общини',
+    levelSettlement: 'Населени места',
+    allSourcesHeading: 'Всички източници',
+    lensSourcesHeading: 'Източници на слоя',
+    geometryHeading: 'Геометрия и ЕКАТТЕ гръбнак',
+    sourceLabel: 'Източник',
+    urlLabel: 'URL',
+    downloadedLabel: 'Изтеглен на',
+    sizeLabel: 'Размер',
+    shaLabel: 'SHA-256',
+    aboutHeading: 'Относно HexBG',
+    aboutSourcesLicences: 'Източници и лицензи',
+    aboutMethodology: 'Методология',
+    aboutKnownLimitations: 'Известни ограничения',
+    licenceNsi: 'НСИ — NSI Licence v2.0',
+    licenceGrao: 'ГРАО — информация на публичния сектор под ЗДОИ',
+    licenceCik: 'ЦИК — отворени данни под Директива 2019/1024',
+    licenceAz: 'Агенция по заетостта — информация на публичния сектор под ЗДОИ',
+    licenceCorine: 'CORINE Land Cover 2024 (c) Европейска комисия / ЕЕА',
+    licenceGb: 'geoBoundaries — CC BY 4.0',
+    licenceOsm: 'OpenStreetMap — ODbL',
+    limitationCache:
+        'Откриването на промени в кешираните изтегляния разчита на валидаторите, които сървърът връща на HEAD заявка (Content-Length, Last-Modified, ETag); всички изпратени валидатори трябва да съвпадат с кеша. Източник, който публикува отново съдържание с идентичен размер без никакви валидатори, се изтегля повторно (безопасната посока), никога не се преизползва тихомълком.',
+    credits:
+        'Идеята за шестоъгълната мозайка идва от usaciv на Andrej Karpathy; дизайнът на статистическите слоеве следва Hexpaña на Jose Fresco Benaim; HexBG е независима имплементация за България, разработена с Mistral Large 4. Лиценз: MIT.',
+    errorLoadData: 'Неуспешно зареждане на данните.',
+    mapLoading: 'Зареждане на картата…'
+};
+
+const en: Record<string, string> = {
+    appTitle: 'HexBG',
+    navMap: 'Map',
+    navAbout: 'About',
+    langToggleLabel: 'Language',
+    lensesHeading: 'Lenses',
+    noLens: 'No lens',
+    emptyLenses: 'No lenses yet — they appear once the pipeline generates their data.',
+    provenance: 'Provenance',
+    close: 'Close',
+    legendNoData: 'No data',
+    yearLabel: 'Year',
+    levelHex: 'Hexagons',
+    levelAdm1: 'Districts',
+    levelAdm2: 'Municipalities',
+    levelSettlement: 'Settlements',
+    allSourcesHeading: 'All sources',
+    lensSourcesHeading: 'Lens sources',
+    geometryHeading: 'Geometry and the ЕКАТТЕ spine',
+    sourceLabel: 'Source',
+    urlLabel: 'URL',
+    downloadedLabel: 'Downloaded',
+    sizeLabel: 'Size',
+    shaLabel: 'SHA-256',
+    aboutHeading: 'About HexBG',
+    aboutSourcesLicences: 'Sources and licences',
+    aboutMethodology: 'Methodology',
+    aboutKnownLimitations: 'Known limitations',
+    licenceNsi: 'NSI — NSI Licence v2.0',
+    licenceGrao: 'GRAO — public sector information under ЗДОИ',
+    licenceCik: 'CEC — open data under Directive 2019/1024',
+    licenceAz: 'Employment Agency — public sector information under ЗДОИ',
+    licenceCorine: 'CORINE Land Cover 2024 (c) European Commission / EEA',
+    licenceGb: 'geoBoundaries — CC BY 4.0',
+    licenceOsm: 'OpenStreetMap — ODbL',
+    limitationCache:
+        'Change detection for cached downloads relies on the validators a server returns to a HEAD request (Content-Length, Last-Modified, ETag); all sent validators must agree with the cache. A source that republishes identical-size content without any validators is redownloaded (the safe direction), never silently reused.',
+    credits:
+        "the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. Licence: MIT.",
+    errorLoadData: 'Failed to load data.',
+    mapLoading: 'Loading map…'
+};
+
+export const dictionaries: Record<Lang, Record<string, string>> = { bg, en };
+
+export function t(lang: Lang, key: string): string {
+    return dictionaries[lang][key] ?? key;
+}
+
+// About page paragraphs. The EN text is verbatim from issue #8 (split into
+// paragraphs only at section boundaries); the BG text is a faithful mirror
+// translation preserving the credit sentence and the EU-hosting phrase.
+export const about: Record<Lang, string[]> = {
+    en: [
+        'HexBG is an interactive, bilingual (Bulgarian/English) map for exploring Bulgaria from public data: who lives where and at what density, how the population has changed, where registered unemployment sits, how the country voted, and what the land is covered by. Four levels, reached by zooming: about 1,100 equal-area hexagons 12.5 km across; 28 districts; 265 municipalities; 5,257 settlements; and election sections inside cities. Every number is computed by a reproducible pipeline. Every download is recorded with its URL, date and SHA-256. Every lens shows its source, its year and its download date.',
+        'Sources and licences: НСИ under NSI Licence v2.0; ГРАО as public sector information under ЗДОИ; ЦИК as open data under Directive 2019/1024; Employment Agency as public sector information; CORINE Land Cover 2024 (c) European Commission / EEA; geoBoundaries under CC BY 4.0; OpenStreetMap under ODbL.',
+        'Methodology: ЕКАТТЕ is the join spine across all sources. One vintage per lens, labelled. Missing data is null, never zero. Hex values are sums of point-referenced statistics and raster cells, not areal estimates; administrative statistics are shown at their own level. Each lens has a reconciliation test: national totals must match the official figures exactly or the build fails.',
+        "Credits: the idea of drawing a country as a hex mosaic from public data comes from Andrej Karpathy's usaciv. The statistical-lens design follows Jose Fresco Benaim's Hexpaña. HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4 and hosted in the EU by Codeberg. MIT licence. DOI: [placeholder].",
+        'Known limitations: hex values aggregate point statistics and raster cells; a settlement with approximate coordinates lands in the nearest matching hex. Years differ per lens and are labelled on each lens; census-derived detail lenses (v1.1) are 2021. Unemployment is published by municipality and GDP by region; those lenses do not pretend to be finer. Election sections without usable coordinates are excluded from city views and counted. CORINE 2024 classes carry the accuracy of the Copernicus programme.'
+    ],
+    bg: [
+        'HexBG е интерактивна двуезична (български/английски) карта за изследване на България от публични данни: кой живее къде и с каква гъстота, как се е променило населението, къде е регистрираната безработица, как е гласувала страната и с какво е покрита земята. Четири нива, до които се достига чрез мащабиране: около 1 100 равновелики шестоъгълника с размер 12,5 км; 28 области; 265 общини; 5 257 населени места; и секции за гласуване в градовете. Всеки брой се изчислява от възпроизводим pipeline. Всяко изтегляне се записва с URL адрес, дата и SHA-256. Всеки слой показва своя източник, своята година и датата си на изтегляне.',
+        'Източници и лицензи: НСИ под NSI Licence v2.0; ГРАО като информация на публичния сектор под ЗДОИ; ЦИК като отворени данни под Директива 2019/1024; Агенция по заетостта като информация на публичния сектор; CORINE Land Cover 2024 (c) Европейска комисия / ЕЕА; geoBoundaries под CC BY 4.0; OpenStreetMap под ODbL.',
+        'Методология: ЕКАТТЕ е гръбнакът за свързване на всички източници. Един vintage на слой, обозначен с годината си. Липсващите данни са null, никога нула. Стойностите на шестоъгълниците са суми от точково отнесени статистики и растерни клетки, а не площни оценки; административната статистика се показва на собственото си ниво. Всеки слой има тест за сверяване: националните общи стойности трябва да съвпадат точно с официалните данни, иначе изграждането се проваля.',
+        'Заслуги: идеята да се рисува страна като мозайка от шестоъгълници от публични данни идва от usaciv на Andrej Karpathy. Дизайнът на статистическите слоеве следва Hexpaña на Jose Fresco Benaim. HexBG е независима имплементация за България, разработена с Mistral Large 4 и хостната в ЕС от Codeberg. Лиценз MIT. DOI: [placeholder].',
+        'Известни ограничения: стойностите на шестоъгълниците агрегират точкови статистики и растерни клетки; населено място с приблизителни координати попада в най-близкия съвпадащ шестоъгълник. Годините са различни за отделните слоеве и са обозначени на всеки слой; слоевете от данни от преброяването (v1.1) са за 2021 г. Безработицата се публикува по общини, а БВП — по региони; тези слоеве не претендират да са по-фини. Секциите за гласуване без използваеми координати са изключени от градските изгледи и са преброени. Класовете на CORINE 2024 носят точността на програмата Copernicus.'
+    ]
+};
