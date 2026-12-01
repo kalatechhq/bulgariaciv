@@ -11,10 +11,6 @@ public class ClcRasterTests
     private const double OriginX = 4000000.0;
     private const double OriginY = 3000000.0;
 
-    // class pattern: columns < 20 are class 111, a nodata block sits at rows < 5 and columns >= 30, the rest is 211
-    private static int ValueAt(int col, int row) =>
-        col < 20 ? 111 : row < 5 && col >= 30 ? ClcFixture.NoDataCode : 211;
-
     [Fact]
     public void Open_FixtureGeoTiff_ExposesEpsg3035SquareCellsAndNoData()
     {
@@ -22,7 +18,7 @@ public class ClcRasterTests
         {
             using var raster = ClcRaster.Open(path);
 
-            Assert.Equal(3035, raster.EpsgCode);
+            Assert.Equal(3035, ClcRaster.EpsgCode);
             Assert.Equal(40, raster.RasterXSize);
             Assert.Equal(30, raster.RasterYSize);
             Assert.Equal(100.0, raster.CellWidthMeters);
@@ -86,10 +82,21 @@ public class ClcRasterTests
               DATUM["WGS_1984", SPHEROID["WGS 84", 6378137, 298.257223563]],
               PRIMEM["Greenwich", 0], UNIT["degree", 0.0174532925199433]]
             """;
-        ClcFixture.WithGeoTiff(23.0, 42.0, 10, 10, (_, _) => 111, path =>
-        {
-            Assert.Throws<InvalidDataException>(() => ClcRaster.Open(path));
-            return 0;
-        }, projectionWkt: wgs84);
+        ClcFixture.WithGeoTiff(
+            23.0,
+            42.0,
+            10,
+            10,
+            (_, _) => 111,
+            path =>
+            {
+                Assert.Throws<InvalidDataException>(() => ClcRaster.Open(path));
+                return 0;
+            },
+            projectionWkt: wgs84);
     }
+
+    // class pattern: columns < 20 are class 111, a nodata block sits at rows < 5 and columns >= 30, the rest is 211
+    private static int ValueAt(int col, int row) =>
+        col < 20 ? 111 : row < 5 && col >= 30 ? ClcFixture.NoDataCode : 211;
 }

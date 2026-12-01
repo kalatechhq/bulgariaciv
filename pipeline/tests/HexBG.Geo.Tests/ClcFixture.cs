@@ -9,6 +9,15 @@ internal static class ClcFixture
     public const int NoDataCode = 0;
 
     /// <summary>Writes a UInt16 single-band GeoTIFF and runs <paramref name="body"/> with its path.</summary>
+    /// <param name="originX">The EPSG:3035 easting of the top-left corner.</param>
+    /// <param name="originY">The EPSG:3035 northing of the top-left corner.</param>
+    /// <param name="cols">The raster width in cells.</param>
+    /// <param name="rows">The raster height in cells.</param>
+    /// <param name="valueAt">Class code per (col, row).</param>
+    /// <param name="body">Runs with the fixture path.</param>
+    /// <param name="projectionWkt">Projection WKT override (defaults to EPSG:3035).</param>
+    /// <typeparam name="T">The body result type.</typeparam>
+    /// <returns>The body result.</returns>
     public static T WithGeoTiff<T>(double originX, double originY, int cols, int rows, Func<int, int, int> valueAt, Func<string, T> body, string? projectionWkt = null)
     {
         var dir = Path.Combine(Path.GetTempPath(), "hexbg-clc-" + Guid.NewGuid().ToString("N"));
