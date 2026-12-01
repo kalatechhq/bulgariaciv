@@ -13,6 +13,9 @@ public sealed class Downloader
 {
     public const string CacheDirEnvVar = "HEXBG_CACHE_DIR";
 
+    internal const string BrowserUserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
     private static readonly JsonSerializerOptions MetaOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private readonly string cacheDirPath;
@@ -22,6 +25,9 @@ public sealed class Downloader
     {
         this.cacheDirPath = Path.GetFullPath(cacheDir);
         this.http = http ?? new HttpClient();
+
+        // results.cik.bg sits behind Cloudflare, which rejects requests without a browser User-Agent
+        this.http.DefaultRequestHeaders.UserAgent.ParseAdd(BrowserUserAgent);
     }
 
     public static string DefaultCacheDir =>
@@ -98,52 +104,13 @@ public sealed class Downloader
         return string.IsNullOrEmpty(ext) ? ".bin" : ext;
     }
 
-    private async Task<(long Size, string Sha256, DateTimeOffset? LastModified, string? ETag)> DownloadToAsync(string url, string tmpPath, CancellationToken ct)
+    private static bool IsCdnChallenge(HttpResponseMessage response) =>
+        response.StatusCode == System.Net.HttpStatusCode.Forbidden &&
+        response.Headers.TryGetValues("Cf-Mitigated", out var values) &&
+        values.Any(v => v.Contains("challenge", StringComparison.OrdinalIgnoreCase));
+
+    private static bool ValidatorsAgree(long? length, DateTimeOffset? lastModified, string? etag, CacheMeta meta)
     {
-        var uri = new Uri(url);
-        if (uri.IsFile)
-        {
-            long fileSize;
-            string fileSha;
-            await using (var input = new FileStream(uri.LocalPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
-                (fileSize, fileSha) = await HashAsync(input, tmpPath, ct);
-            }
-
-            return (fileSize, fileSha, new DateTimeOffset(File.GetLastWriteTimeUtc(uri.LocalPath)), null);
-        }
-
-        using var response = await this.http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-        long size;
-        string sha256;
-        await using (var input = await response.Content.ReadAsStreamAsync(ct))
-        {
-            (size, sha256) = await HashAsync(input, tmpPath, ct);
-        }
-
-        return (size, sha256, response.Content.Headers.LastModified?.ToUniversalTime(), response.Headers.ETag?.Tag);
-    }
-
-    private async Task<bool> IsUnchangedAsync(string url, CacheMeta meta, CancellationToken ct)
-    {
-        var uri = new Uri(url);
-        if (uri.IsFile)
-        {
-            return new FileInfo(uri.LocalPath).Length == meta.SizeBytes;
-        }
-
-        using var request = new HttpRequestMessage(HttpMethod.Head, url);
-        using var response = await this.http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (!response.IsSuccessStatusCode)
-        {
-            return false;
-        }
-
-        var length = response.Content.Headers.ContentLength;
-        var lastModified = response.Content.Headers.LastModified?.ToUniversalTime();
-        var etag = response.Headers.ETag?.Tag;
-
         // unchanged only when every validator the server sends agrees with the cache;
         // with no validators at all we cannot prove "unchanged", so redownload (safe direction)
         if (length is null && lastModified is null && etag is null)
@@ -167,5 +134,69 @@ public sealed class Downloader
         }
 
         return true;
+    }
+
+    private async Task<(long Size, string Sha256, DateTimeOffset? LastModified, string? ETag)> DownloadToAsync(string url, string tmpPath, CancellationToken ct)
+    {
+        var uri = new Uri(url);
+        if (uri.IsFile)
+        {
+            long fileSize;
+            string fileSha;
+            await using (var input = new FileStream(uri.LocalPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                (fileSize, fileSha) = await HashAsync(input, tmpPath, ct);
+            }
+
+            return (fileSize, fileSha, new DateTimeOffset(File.GetLastWriteTimeUtc(uri.LocalPath)), null);
+        }
+
+        using var response = await this.http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (IsCdnChallenge(response))
+        {
+            response.Dispose();
+
+            // results.cik.bg challenges .NET's TLS fingerprint; curl passes, so download through it
+            return await Curl.DownloadAsync(url, tmpPath, ct);
+        }
+
+        response.EnsureSuccessStatusCode();
+        long size;
+        string sha256;
+        await using (var input = await response.Content.ReadAsStreamAsync(ct))
+        {
+            (size, sha256) = await HashAsync(input, tmpPath, ct);
+        }
+
+        return (size, sha256, response.Content.Headers.LastModified?.ToUniversalTime(), response.Headers.ETag?.Tag);
+    }
+
+    private async Task<bool> IsUnchangedAsync(string url, CacheMeta meta, CancellationToken ct)
+    {
+        var uri = new Uri(url);
+        if (uri.IsFile)
+        {
+            return new FileInfo(uri.LocalPath).Length == meta.SizeBytes;
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Head, url);
+        using var response = await this.http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (IsCdnChallenge(response))
+        {
+            response.Dispose();
+            var head = await Curl.HeadAsync(url, ct);
+            return head.Status == 200 && ValidatorsAgree(head.Length, head.LastModified, head.ETag, meta);
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return false;
+        }
+
+        return ValidatorsAgree(
+            response.Content.Headers.ContentLength,
+            response.Content.Headers.LastModified?.ToUniversalTime(),
+            response.Headers.ETag?.Tag,
+            meta);
     }
 }
