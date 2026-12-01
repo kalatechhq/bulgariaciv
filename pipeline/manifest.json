@@ -72,6 +72,30 @@
       "downloadedAt": "2026-12-01T16:06:51.5371146+00:00",
       "sizeBytes": 1159003,
       "sha256": "2b7d8eae4b790c0d70bab1ecbcd38cb8496b211f2b5b357155ab327d684feeae"
+    },
+    {
+      "id": "nsi-population-2025-final-press-release",
+      "name": "NSI press release — Population and demographic processes 2025, final data (PDF; official national total 6,423,207 as of 31.12.2025)",
+      "url": "https://www.nsi.bg/file/35318/naselenie_i_demografski_procesi.pdf",
+      "downloadedAt": "2026-12-01T18:30:38.7508676+00:00",
+      "sizeBytes": 767758,
+      "sha256": "ed4c04f0d76ef729acb530f9910949f2eaccfeb6805a17c39d52f8c6596fab80"
+    },
+    {
+      "id": "nsi-population-by-municipality",
+      "name": "NSI time series Pop_6.1.1 — population as of 31.12 by oblast, municipality, residence and sex (XLSX, sheets 2010-2025)",
+      "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Pop_6.1.1_Pop_DR.xlsx",
+      "downloadedAt": "2026-12-01T18:30:39.0912416+00:00",
+      "sizeBytes": 351945,
+      "sha256": "dd5c7058c5bc26897c0d07d6799601dc34941b392879242f7a3f37963a854206"
+    },
+    {
+      "id": "nsi-population-working-age",
+      "name": "NSI time series Pop_6.1.10 — population under, at and over working age as of 31.12 by oblast, municipality and residence (XLSX, sheets 2010-2025)",
+      "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Pop_6.1.10_Pop_DR.xlsx",
+      "downloadedAt": "2026-12-01T18:30:39.6375871+00:00",
+      "sizeBytes": 937646,
+      "sha256": "410125df960e8dcd0aa109ea9cd99327f784a10ec47dc84a32cb4d2bdff37507"
     }
   ]
 }

@@ -1,3 +1,5 @@
+using ClosedXML.Excel;
+
 using HexBG.Geo;
 
 using Xunit;
@@ -21,6 +23,33 @@ public class PopulationLensBuilderTests
     }
 
     [Fact]
+    public void MapObshtinasToAdm2_BoundaryTieBetweenTwoPolygons_DisambiguatesBySettlementLatinName()
+    {
+        // община Сопот in the real data: one settlement point per neighbouring polygon (1-1 tie)
+        var spine = new SpineLoadResult(
+            new List<Settlement>
+            {
+                LensFixtures.S("64700", "Сопот", "PDV", "обл. Пловдив", "PDV43", "Сопот", 24.75, 42.65, null) with { NameEn = "Sopot" },
+                LensFixtures.S("01800", "Анево", "PDV", "обл. Пловдив", "PDV43", "Сопот", 24.65, 42.60, null) with { NameEn = "Anevo" },
+            },
+            new List<string>());
+        var gf = new NetTopologySuite.Geometries.GeometryFactory();
+        var adm2 = new AdminLayer(
+            "ADM2",
+            new List<AdminFeature>
+            {
+                new("F-SOPOT", "Sopot", null, LensFixtures.Square(gf, 24.70, 42.60, 24.85, 42.70)),
+                new("F-OTHER", "Karlovo", null, LensFixtures.Square(gf, 24.55, 42.55, 24.70, 42.70)),
+            });
+
+        var map = PopulationLensBuilder.MapObshtinasToAdm2(spine, adm2);
+
+        var entry = Assert.Single(map);
+        Assert.Equal("PDV43", entry.Key);
+        Assert.Equal("F-SOPOT", entry.Value.ShapeId);
+    }
+
+    [Fact]
     public void AggregateToHexes_PointValues_SumsThemPerHexOnly()
     {
         var hexIds = new Dictionary<string, string>
@@ -33,7 +62,9 @@ public class PopulationLensBuilderTests
 
         var aggregation = PopulationLensBuilder.AggregateToHexes(hexIds, values);
 
-        Assert.Equal(15.0, Assert.Single(aggregation.Values)["h0-0"]);
+        var only = Assert.Single(aggregation.Values);
+        Assert.Equal("h0-0", only.Key);
+        Assert.Equal(15.0, only.Value);
         Assert.False(aggregation.Values.ContainsKey("h1-0"));
         Assert.Equal(2, aggregation.SettlementsWithValue);
         Assert.Equal(1, aggregation.SettlementsWithoutValue);
@@ -126,8 +157,9 @@ public class PopulationLensBuilderTests
         var dir = LensFixtures.TempDir();
         var spine = SpineTerritoryIndex.FromSpine(LensFixtures.Spine());
         var path = LensFixtures.WritePopulationWorkbook(Path.Combine(dir, "pop.xlsx"));
+
         // tamper: country row says 101 while the municipality rows still sum to 100
-        using (var wb = new ClosedXML.Excel.XLWorkbook(path))
+        using (var wb = new XLWorkbook(path))
         {
             wb.Worksheet("2025").Cell(6, 2).Value = 101;
             wb.Save();
@@ -153,12 +185,15 @@ public class PopulationLensBuilderTests
         var dir = LensFixtures.TempDir();
         var spine = SpineTerritoryIndex.FromSpine(LensFixtures.Spine());
         var path = LensFixtures.WritePopulationWorkbook(Path.Combine(dir, "pop.xlsx"));
-        // drop the RUS Бяла row and rebalance the country row to keep the sum reconciling
-        using (var wb = new ClosedXML.Excel.XLWorkbook(path))
+
+        // blank out the RUS Бяла row and rebalance the country row to keep the sum reconciling
+        using (var wb = new XLWorkbook(path))
         {
             var ws = wb.Worksheet("2025");
-            ws.Row(12).Delete(XLShiftDeletedCells.ShiftCellsUp);
-            ws.Row(12).Delete(XLShiftDeletedCells.ShiftCellsUp);
+            ws.Cell(12, 1).Value = string.Empty;
+            ws.Cell(12, 2).Value = string.Empty;
+            ws.Cell(13, 1).Value = string.Empty;
+            ws.Cell(13, 2).Value = string.Empty;
             ws.Cell(6, 2).Value = 90;
             wb.Save();
         }

@@ -1,3 +1,5 @@
+using HexBG.Geo;
+
 using Xunit;
 
 namespace HexBG.Lenses.Tests;
@@ -67,6 +69,40 @@ public class NsiTerritorialTableTests
     }
 
     [Fact]
+    public void Load_SplitMunicipalityComponentRows_AreSummedIntoTheObshtinaTotal()
+    {
+        // the real 2025 sheets split община Добрич into "Добрич - селска" + "Добрич"
+        var spine = new SpineLoadResult(
+            new List<Settlement>
+            {
+                LensFixtures.S("00010", "Добрич", "DOB", "обл. Добрич", "DOB06", "Добрич", 27.83, 43.57, null),
+            },
+            new List<string>());
+        var dir = LensFixtures.TempDir();
+        var path = Path.Combine(dir, "split.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook())
+        {
+            var ws = wb.AddWorksheet("2025");
+            ws.Cell(6, 1).Value = "Общо за страната";
+            ws.Cell(6, 2).Value = 30;
+            ws.Cell(7, 1).Value = "Добрич";
+            ws.Cell(7, 2).Value = 30;
+            ws.Cell(8, 1).Value = "Добрич - селска";
+            ws.Cell(8, 2).Value = 12;
+            ws.Cell(9, 1).Value = "Добрич";
+            ws.Cell(9, 2).Value = 18;
+            wb.SaveAs(path);
+        }
+
+        var table = TerritorialPopulationTable.Load(path, 2025, SpineTerritoryIndex.FromSpine(spine));
+
+        var entry = Assert.Single(table.Municipalities);
+        Assert.Equal("DOB06", entry.Key);
+        Assert.Equal(30, entry.Value.Population);
+        Assert.Equal("Добрич", entry.Value.Name);
+    }
+
+    [Fact]
     public void Load_MunicipalityTotals_KeyedByObshtinaEkatteWithCountryTotal()
     {
         var dir = LensFixtures.TempDir();
@@ -98,6 +134,6 @@ public class NsiTerritorialTableTests
         Assert.Equal(6, table.Municipalities["VAR01"].Over);
         Assert.Equal(2, table.Municipalities["RUS01"].Over);
         Assert.Equal(12, table.Municipalities["BLG03"].Under);
-        Assert.Equal(30, table.Municipalities["BLG03"].At);
+        Assert.Equal(20, table.Municipalities["BLG03"].At);
     }
 }

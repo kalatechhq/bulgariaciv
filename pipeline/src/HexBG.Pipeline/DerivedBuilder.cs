@@ -91,6 +91,33 @@ public static class DerivedBuilder
             }
         }
 
+        // the population lens (issue #3) from the NSI 2025 final data; Build throws when the
+        // reconciliation against the published official national total fails, so the build fails
+        var spineIndex = SpineTerritoryIndex.FromSpine(spine);
+        var population2025 = TerritorialPopulationTable.Load(cachePaths[SourceRegistry.NsiPopulationByMunicipalityId], 2025, spineIndex);
+        var population2015 = TerritorialPopulationTable.Load(cachePaths[SourceRegistry.NsiPopulationByMunicipalityId], 2015, spineIndex);
+        var workingAge2025 = WorkingAgeTable.Load(cachePaths[SourceRegistry.NsiPopulationWorkingAgeId], 2025, spineIndex);
+        var settlementHexIds = settlements
+            .Where(s => s.HexId is not null)
+            .ToDictionary(s => s.Ekatte, s => s.HexId!, StringComparer.Ordinal);
+
+        // settlement-level population as of 31.12.2025 is not published in a machine-readable NSI
+        // source (INFOSTAT only, avoided per docs/SOURCES.md — see docs/METHOD.md), so there are no
+        // settlement point values: hex values stay empty (missing is null), never interpolated
+        var settlementValues = new Dictionary<string, double?>();
+        var populationLens = PopulationLensBuilder.Build(
+            spine,
+            population2025,
+            population2015,
+            workingAge2025,
+            adm2,
+            settlementHexIds,
+            settlementValues);
+        foreach (var lens in PopulationLenses.Create(populationLens))
+        {
+            LensWriter.Write(lensesDir, lens);
+        }
+
         var summary = new BuildSummary(
             SettlementsTotal: settlements.Count,
             WithCoordinates: settlements.Count - spine.WithoutCoordinates.Count,
@@ -103,6 +130,16 @@ public static class DerivedBuilder
             SettlementsAssignedToHex: assigned,
             SettlementsUnassigned: unassigned,
             Elections: elections,
+            LensMunicipalities: populationLens.Municipalities.Count,
+            LensNationalSum: populationLens.NationalSum2025,
+            LensOfficialTotal: populationLens.OfficialNationalTotal2025,
+            LensFileCountryTotal: populationLens.FileCountryTotal2025 ?? double.NaN,
+            LensAreaKm2: populationLens.TotalAreaKm2,
+            LensSettlementsWithValue: populationLens.HexPopulation.SettlementsWithValue,
+            LensSettlementsWithoutValue: populationLens.HexPopulation.SettlementsWithoutValue,
+            LensObshtinasWithoutAdm2: populationLens.ObshtinasWithoutAdm2,
+            LensObshtinasWithoutPopulation: populationLens.ObshtinasWithoutPopulation,
+            LensIds: PopulationLenses.Create(populationLens).Select(l => l.Id).ToList(),
             OutDir: outDir);
         WriteSummary(Path.Combine(outDir, "summary.json"), summary);
         return summary;
@@ -188,6 +225,27 @@ public static class DerivedBuilder
                 rule = "every coordinate-bearing settlement in exactly one hex; settlements without usable coordinates are counted and exposed, never dropped",
             },
             elections = s.Elections,
+            populationLens2025 = new
+            {
+                municipalities = s.LensMunicipalities,
+                reconciliation = new
+                {
+                    nationalSum = s.LensNationalSum,
+                    officialNationalTotal = s.LensOfficialTotal,
+                    fileCountryTotal = s.LensFileCountryTotal,
+                    rule = "the sum over municipalities and the file's country row must equal the published official national total exactly, or the build fails",
+                },
+                adm2AreaKm2 = Math.Round(s.LensAreaKm2, 3),
+                obshtinasWithoutAdm2 = s.LensObshtinasWithoutAdm2,
+                obshtinasWithoutPopulation = s.LensObshtinasWithoutPopulation,
+                hexAggregation = new
+                {
+                    settlementsWithValue = s.LensSettlementsWithValue,
+                    settlementsWithoutValue = s.LensSettlementsWithoutValue,
+                    rule = "hex values are sums of settlement point values only; no areal interpolation of municipality values",
+                },
+                lenses = s.LensIds,
+            },
             attribution = new { geometry = Attribution.GeoBoundaries, credits = Attribution.Credits },
         };
         File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions) + Environment.NewLine);

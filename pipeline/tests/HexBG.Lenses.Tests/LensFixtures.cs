@@ -79,6 +79,8 @@ internal static class LensFixtures
         }));
 
     /// <summary>Population time series (Pop_6.1.1 shape): country 100 in 2025 and 90 in 2015; municipality sum matches.</summary>
+    /// <param name="path">The file to write.</param>
+    /// <returns>The path.</returns>
     public static string WritePopulationWorkbook(string path)
     {
         using var wb = new XLWorkbook();
@@ -107,6 +109,8 @@ internal static class LensFixtures
     }
 
     /// <summary>Working-age time series (Pop_6.1.10 shape): unit rows each followed by the three age-band rows.</summary>
+    /// <param name="path">The file to write.</param>
+    /// <returns>The path.</returns>
     public static string WriteWorkingAgeWorkbook(string path)
     {
         using var wb = new XLWorkbook();
