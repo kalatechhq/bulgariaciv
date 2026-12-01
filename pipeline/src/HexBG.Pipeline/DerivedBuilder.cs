@@ -126,8 +126,8 @@ public static class DerivedBuilder
         LensWriter.Write(lensesDir, economy.Gdp);
         var economyLensLines = new List<string>
         {
-            $"lens {economy.Unemployment.Id} ({economy.Unemployment.Level}, {economy.Unemployment.Year}): reconciliation {economy.UnemploymentReconciliation.Describe()}; unmatched names {economy.UnmatchedAzNames.Count}, ambiguous obshtina {economy.AmbiguousAzObshtina.Count}, obshtinas without ADM2 {economy.ObshtinasWithoutAdm2.Count}",
-            $"lens {economy.Gdp.Id} ({economy.Gdp.Level}, {economy.Gdp.Year}): reconciliation {economy.GdpReconciliation.Describe()}; oblasts without ADM1 {economy.OblastsWithoutAdm1.Count}",
+            $"lens {economy.Unemployment.Id} ({economy.Unemployment.Level}, {economy.Unemployment.Year}): reconciliation {economy.UnemploymentReconciliation.Describe()}; unmatched names {economy.UnmatchedAzNames.Count}, ambiguous obshtina {economy.AmbiguousAzObshtina.Count}, obshtinas without ADM2 {economy.ObshtinasWithoutAdm2.Count}, null values {economy.Unemployment.Values.Values.Count(v => v is null)} of {economy.Unemployment.Values.Count}",
+            $"lens {economy.Gdp.Id} ({economy.Gdp.Level}, {economy.Gdp.Year}): reconciliation {economy.GdpReconciliation.Describe()}; oblasts without ADM1 {economy.OblastsWithoutAdm1.Count}, null values {economy.Gdp.Values.Values.Count(v => v is null)} of {economy.Gdp.Values.Count}",
         };
 
         var summary = new BuildSummary(

@@ -14,8 +14,8 @@ namespace HexBG.Sources;
 /// stops and reports, never substitutes data (docs/METHOD.md).
 /// Some government hosts (e.g. az.government.bg) additionally offer only DHE cipher suites with
 /// a small DH key, which OpenSSL 3 rejects at the default security level ("dh key too small",
-/// curl exit 35); such TLS failures are retried once at SECLEVEL=1 — the downloaded bytes are
-/// still verified against the manifest SHA-256.
+/// curl exit 35); any TLS-level curl failure is retried once at SECLEVEL=1 — the downloaded bytes
+/// are still verified against the manifest SHA-256.
 /// </summary>
 internal static class Curl
 {
