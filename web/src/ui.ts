@@ -25,6 +25,11 @@ export interface MapViewElements {
 export function ensureMapView(main: HTMLElement): MapViewElements {
     const existing = main.querySelector<HTMLElement>('#map-view');
     if (existing) {
+        existing.hidden = false;
+        const aboutView = main.querySelector<HTMLElement>('#about-view');
+        if (aboutView) {
+            aboutView.hidden = true;
+        }
         return {
             view: existing,
             canvas: existing.querySelector<HTMLElement>('#map-canvas') as HTMLElement,
@@ -155,9 +160,19 @@ const LICENCE_KEYS = [
 ] as const;
 
 export function renderAbout(container: HTMLElement, lang: Lang): void {
-    container.replaceChildren();
-    const view = document.createElement('div');
-    view.id = 'about-view';
+    // Keep #map-view in the DOM (hidden): the MapLibre canvas is bound to it,
+    // and detaching it would leave a blank map when navigating back.
+    const mapView = container.querySelector<HTMLElement>('#map-view');
+    if (mapView) {
+        mapView.hidden = true;
+    }
+    let view = container.querySelector<HTMLElement>('#about-view');
+    if (!view) {
+        view = document.createElement('div');
+        view.id = 'about-view';
+    }
+    view.hidden = false;
+    view.replaceChildren();
     const h1 = document.createElement('h1');
     h1.textContent = t(lang, 'aboutHeading');
     view.append(h1);
