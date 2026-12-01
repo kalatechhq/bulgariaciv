@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T19:40:11.3166616+00:00",
+  "generatedAt": "2026-12-01T20:07:21.5873277+00:00",
   "sources": [
     {
       "id": "cik-pe202604",
@@ -45,9 +45,9 @@
       "id": "ekatte-spine",
       "name": "ЕКАТТЕ classifier — full territorial-units JSON export (NSI, nrnm.nsi.bg)",
       "url": "https://nrnm.nsi.bg/ekatte/territorial-units/json",
-      "downloadedAt": "2026-12-01T19:40:09.7732049+00:00",
+      "downloadedAt": "2026-12-01T20:07:19.8142231+00:00",
       "sizeBytes": 2449274,
-      "sha256": "761729e357bc20f2660203671b43ac67966aba60ea47e2f68177c7f5b75c341d"
+      "sha256": "feed46a54389453e324c0be855228a5e29ca09dce0ba7344e188fe19d70ee1b8"
     },
     {
       "id": "geoboundaries-adm0",
@@ -72,6 +72,30 @@
       "downloadedAt": "2026-12-01T16:06:51.5371146+00:00",
       "sizeBytes": 1159003,
       "sha256": "2b7d8eae4b790c0d70bab1ecbcd38cb8496b211f2b5b357155ab327d684feeae"
+    },
+    {
+      "id": "grao-municipalities-2026-09-15",
+      "name": "ГРАО population register — obshtini by oblast (t41ob, snapshot 15.09.2026)",
+      "url": "https://www.grao.bg/tna/t41ob-15-09-2026_1.txt",
+      "downloadedAt": "2026-12-01T18:05:04.2412374+00:00",
+      "sizeBytes": 73060,
+      "sha256": "7f3d0c680076f10262311a501e30524327bbcecc8b30f56456937046b629b006"
+    },
+    {
+      "id": "grao-municipalities-2026-11-15",
+      "name": "ГРАО population register — obshtini by oblast (t41ob, current 15.11.2026)",
+      "url": "https://www.grao.bg/tna/t41ob-15-11-2026_1.txt",
+      "downloadedAt": "2026-12-01T18:05:00.8281042+00:00",
+      "sizeBytes": 73060,
+      "sha256": "6becd0c21925f9e0fd0625e9dff9ea2fb0f16f9520b34b2d05dd49772fb69668"
+    },
+    {
+      "id": "grao-settlements-2026-09-15",
+      "name": "ГРАО population register — settlements by oblast, obshtina and settlement (t41nm, snapshot 15.09.2026)",
+      "url": "https://www.grao.bg/tna/t41nm-15-09-2026_2.txt",
+      "downloadedAt": "2026-12-01T18:04:58.3598659+00:00",
+      "sizeBytes": 505573,
+      "sha256": "a87c2d2c3bf9046e548aac952a0e2c90c7d464f71ec24d43514c4092094ac6c7"
     },
     {
       "id": "nsi-population-2025-final-press-release",

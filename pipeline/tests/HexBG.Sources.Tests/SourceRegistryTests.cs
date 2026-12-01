@@ -53,6 +53,26 @@ public class SourceRegistryTests
     }
 
     [Fact]
+    public void Get_GraoIds_ReturnPinnedTableUrlsWithLicenceAndFileName()
+    {
+        var expected = new[]
+        {
+            (SourceRegistry.GraoSettlements20260915Id, "https://www.grao.bg/tna/t41nm-15-09-2026_2.txt", "grao-t41nm-15-09-2026_2.txt"),
+            (SourceRegistry.GraoMunicipalities20261115Id, "https://www.grao.bg/tna/t41ob-15-11-2026_1.txt", "grao-t41ob-15-11-2026_1.txt"),
+            (SourceRegistry.GraoMunicipalities20260915Id, "https://www.grao.bg/tna/t41ob-15-09-2026_1.txt", "grao-t41ob-15-09-2026_1.txt"),
+        };
+        foreach (var (id, url, fileName) in expected)
+        {
+            var entry = SourceRegistry.Default.Get(id);
+            Assert.Equal(url, entry.Url);
+            Assert.Contains("ЗДОI", entry.License);
+            Assert.Contains("2019/1024", entry.License);
+            Assert.Contains("ГРАО", entry.License);
+            Assert.Equal(fileName, entry.FileName);
+        }
+    }
+
+    [Fact]
     public void Get_GeoBoundariesIds_ReturnEntriesWithAttributionLicence()
     {
         foreach (var (id, adm) in new[]

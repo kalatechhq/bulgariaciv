@@ -20,11 +20,17 @@ Census 2021: results go through INFOSTAT and theme Excel downloads; per-settleme
 
 What: current population by settlement, permanent and present address, from the National Population Register.
 
-Vintages: monthly by oblast and municipality (current: 15.11.2026); quarterly by oblast, municipality and settlement (current: 15.09.2026); annual by settlement (15.12.2025); archive from 1998. Source: https://www.grao.bg/tables.html
+Vintages: monthly by oblast and municipality (current: 15.11.2026); quarterly by oblast, municipality and settlement (current: 15.09.2026); annual by settlement (15.12.2025); archive from 1998. Source page: https://www.grao.bg/tables.html
 
 Licence: no explicit licence on the tables page. GRAO is an administration of the Ministry of Regional Development, so the tables are public sector information under ЗДОI and EU Directive 2019/1024, which permit reuse. Attribute ГРАО and МРРБ with the table date.
 
-Exports: PARTIAL. HTML pages only, no bulk download; write a scraper, pin a snapshot date, and record it in the manifest.
+Exports: VERIFIED (probed 2026-12-01). The tables are plain-text files (Content-Type text/plain, windows-1251, CRLF, pipe-delimited ASCII-art tables), not HTML pages. Three pinned direct endpoints are registered in the pipeline sources registry and recorded in pipeline/manifest.json:
+
+- `grao-settlements-2026-09-15` — https://www.grao.bg/tna/t41nm-15-09-2026_2.txt (quarterly, by oblast + obshtina + settlement, snapshot 15.09.2026, ~505 KB; settlement rows carry a ГР./С./МАН. prefix, plus `в т.ч.р-н …` rayon sub-rows that are not settlements; each obshtina block ends with a printed `Всичко за общината` total). The settlement lens source.
+- `grao-municipalities-2026-11-15` — https://www.grao.bg/tna/t41ob-15-11-2026_1.txt (monthly by oblast + obshtina, current 15.11.2026, ~73 KB).
+- `grao-municipalities-2026-09-15` — https://www.grao.bg/tna/t41ob-15-09-2026_1.txt (same vintage as the settlement table; used only for the cross-file reconciliation).
+
+Each t41ob oblast block ends with a printed `Всичко за областта` total (settlement count, permanent total, present total). Within each file, the rows sum exactly to the printed block totals (verified 2026-12-01: all 265 obshtinas in t41nm, all 28 oblasts in each t41ob). Across the two same-vintage files (t41nm 15.09.2026 vs t41ob 15.09.2026) 26 of 28 oblasts agree exactly; БУРГАС and ТЪРГОВИЩЕ differ by 1–14 persons — GRAO's own two tables disagree slightly, so the cross-file comparison is reported in the reconciliation summary, never smoothed.
 
 ## 3. ЦИК, Central Election Commission
 
@@ -84,5 +90,5 @@ Exports: PARTIAL. Labour-market reviews and bulletins are published as HTML page
 - [ ] Confirm the CORINE 2024 direct download URL (datahub not machine-accessible; resolve in a browser or use Copernicus Land)
 - [ ] Employment Agency: HTML confirmed, scraper needed, no bulk format
 - [x] Confirm the INFOSTAT export format per table; prefer SDMX and direct publication files — confirmed: direct time-series XLSX files are used (issue #3); INFOSTAT stays un-automated
-- [ ] GRAO scraper spike: HTML structure per oblast page
+- [x] GRAO scraper spike: the tables are direct plain-text .txt downloads (windows-1251, pipe-delimited), not HTML pages; three pinned endpoints registered (issue #4)
 - [ ] Census 2021 per-settlement availability per lens theme (v1.1)

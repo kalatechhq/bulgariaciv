@@ -4,6 +4,8 @@ using System.Net;
 
 using System.Net.Sockets;
 
+using System.Security.Authentication;
+
 using System.Security.Cryptography;
 
 using System.Text;
@@ -26,6 +28,7 @@ public sealed class DownloaderCurlFallbackTests : IDisposable
 
     private readonly string root = Path.Combine(Path.GetTempPath(), "hexbg-curl-test-" + Guid.NewGuid().ToString("N"));
     private readonly HttpListener listener = new();
+    private bool plainForbidden;
 
     public DownloaderCurlFallbackTests()
     {
@@ -61,6 +64,54 @@ public sealed class DownloaderCurlFallbackTests : IDisposable
         var second = await downloader.FetchAsync(source);
 
         Assert.True(second.FromCache); // HEAD via .NET is challenged, curl HEAD returns the validators, cache is reused
+        Assert.Equal(first.Record.Sha256, second.Record.Sha256);
+    }
+
+    [Fact]
+    public async Task FetchAsync_PlainForbiddenWithoutChallengeHeader_StillDownloadsViaCurl()
+    {
+        if (!CurlAvailable())
+        {
+            return; // the fallback transport needs the system curl; CI runners and dev machines have it
+        }
+
+        this.plainForbidden = true; // 403 without "Cf-Mitigated: challenge", as Cloudflare also serves to .NET
+        var http = new HttpClient();
+        var downloader = new Downloader(Path.Combine(this.root, "cache-plain403"), http);
+        http.DefaultRequestHeaders.UserAgent.Clear();
+        var source = new SourceEntry("plain403", "Plain-403 fixture source", this.FixtureUrl, FileName: "plain403.json");
+
+        var first = await downloader.FetchAsync(source);
+
+        Assert.False(first.FromCache);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(FixtureContent))).ToLowerInvariant(), first.Record.Sha256);
+
+        var second = await downloader.FetchAsync(source);
+        Assert.True(second.FromCache);
+    }
+
+    [Fact]
+    public async Task FetchAsync_TlsHandshakeRejected_DownloadsViaCurlAndSecondFetchIsServedFromCache()
+    {
+        if (!CurlAvailable())
+        {
+            return; // the fallback transport needs the system curl; CI runners and dev machines have it
+        }
+
+        // .NET's TLS fingerprint is rejected at handshake time (SSL error), before any HTTP response exists
+        var http = new HttpClient(new SslRejectingHandler());
+        var downloader = new Downloader(Path.Combine(this.root, "cache-tls"), http);
+        var source = new SourceEntry("tlsrejected", "TLS-rejected fixture source", this.FixtureUrl, FileName: "tlsrejected.json");
+
+        var first = await downloader.FetchAsync(source);
+
+        Assert.False(first.FromCache);
+        Assert.Equal(Encoding.UTF8.GetByteCount(FixtureContent), first.Record.SizeBytes);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(FixtureContent))).ToLowerInvariant(), first.Record.Sha256);
+
+        var second = await downloader.FetchAsync(source);
+
+        Assert.True(second.FromCache); // HEAD via .NET throws the SSL error, curl HEAD returns the validators
         Assert.Equal(first.Record.Sha256, second.Record.Sha256);
     }
 
@@ -116,7 +167,11 @@ public sealed class DownloaderCurlFallbackTests : IDisposable
             if (string.IsNullOrEmpty(ctx.Request.UserAgent))
             {
                 ctx.Response.StatusCode = 403;
-                ctx.Response.AddHeader("Cf-Mitigated", "challenge");
+                if (!this.plainForbidden)
+                {
+                    ctx.Response.AddHeader("Cf-Mitigated", "challenge");
+                }
+
                 ctx.Response.ContentLength64 = 0;
                 ctx.Response.Close();
                 continue;
@@ -133,5 +188,12 @@ public sealed class DownloaderCurlFallbackTests : IDisposable
 
             ctx.Response.Close();
         }
+    }
+
+    /// <summary>An HttpMessageHandler whose TLS handshake always fails, like a CDN rejecting .NET's TLS fingerprint.</summary>
+    private sealed class SslRejectingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("The SSL connection could not be established", new AuthenticationException("handshake failed"));
     }
 }

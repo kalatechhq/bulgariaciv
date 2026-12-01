@@ -7,10 +7,10 @@ using System.Net;
 namespace HexBG.Sources;
 
 /// <summary>
-/// curl-based fallback transport for hosts behind a CDN bot challenge (results.cik.bg serves
-/// "Cf-Mitigated: challenge" to .NET's TLS fingerprint). curl passes the challenge, so downloads
-/// and HEAD validations for such hosts go through the system curl. Everything else stays on
-/// HttpClient. A missing curl or a curl failure surfaces as HttpRequestException: the pipeline
+/// curl-based fallback transport for hosts that reject .NET's TLS fingerprint (results.cik.bg
+/// behind Cloudflare answers .NET with a plain 403 or fails the SSL handshake outright, e.g. from
+/// CI runners). curl passes, so downloads and HEAD validations for such hosts go through the
+/// system curl. Everything else stays on HttpClient. A missing curl or a curl failure surfaces as HttpRequestException: the pipeline
 /// stops and reports, never substitutes data (docs/METHOD.md).
 /// </summary>
 internal static class Curl
