@@ -166,7 +166,7 @@ public class LandCoverLensTests
         var all = HexGrid.Generate(bounds);
         var countryLaea = Square(-60000, -45000, 60000, 45000);
         var landHexes = HexGrid.Land(all, countryLaea);
-        var countryWgs84 = BulgariaProjection.Unproject(landHexes.Select(h => h.Polygon).Aggregate((a, b) => a.Union(b)));
+        var countryWgs84 = BulgariaProjection.Unproject(landHexes.Select(h => (Geometry)h.Polygon).Aggregate((a, b) => a.Union(b)));
         var env = Epsg3035Projection.Project(countryWgs84).EnvelopeInternal;
         return (countryWgs84, landHexes, env);
     }
