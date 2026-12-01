@@ -6,6 +6,10 @@ namespace HexBG.Lenses.Tests;
 
 public class GraoTableParserTests : IDisposable
 {
+    private static readonly int[] ExpectedBanskoPermanent = { 13766, 10962, 152, 2652 };
+
+    private static readonly int[] ExpectedBanskoPresent = { 12795, 10962, 152, 1681 };
+
     private readonly string root = Path.Combine(Path.GetTempPath(), "hexbg-lenses-tests-" + Guid.NewGuid().ToString("N"));
 
     public GraoTableParserTests()
@@ -109,8 +113,8 @@ public class GraoTableParserTests : IDisposable
         Assert.Equal(8, bansko.SettlementCount);
         Assert.Equal(13766, bansko.PermanentTotal);
         Assert.Equal(12795, bansko.PresentTotal);
-        Assert.Equal(new[] { 13766, 10962, 152, 2652 }, bansko.PermanentColumns.ToArray());
-        Assert.Equal(new[] { 12795, 10962, 152, 1681 }, bansko.PresentColumns.ToArray());
+        Assert.Equal(ExpectedBanskoPermanent, bansko.PermanentColumns.ToArray());
+        Assert.Equal(ExpectedBanskoPresent, bansko.PresentColumns.ToArray());
     }
 
     [Fact]
