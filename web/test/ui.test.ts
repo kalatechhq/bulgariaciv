@@ -41,6 +41,23 @@ describe('route navigation', () => {
         expect(mapView?.hidden).toBe(false);
         expect(main.querySelector<HTMLElement>('#about-view')?.hidden).toBe(true);
     });
+
+    it('RenderAbout_AgainOnSameContainer_ReusesAboutViewAndKeepsMapViewAttached', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+        const map = ensureMapView(main);
+        renderAbout(main, 'en');
+        const aboutFirst = main.querySelector<HTMLElement>('#about-view');
+        expect(aboutFirst?.textContent).toContain('About HexBG');
+        renderAbout(main, 'bg');
+        const aboutSecond = main.querySelector<HTMLElement>('#about-view');
+        expect(aboutSecond).toBe(aboutFirst);
+        expect(main.querySelectorAll('#about-view')).toHaveLength(1);
+        expect(aboutSecond?.hidden).toBe(false);
+        expect(aboutSecond?.textContent).toContain('Относно HexBG');
+        expect(main.querySelector('#map-view')).toBe(map.view);
+        expect(map.view.hidden).toBe(true);
+    });
 });
 
 describe('renderLensBar', () => {
