@@ -1,4 +1,5 @@
-# hexbg
+# HexBG
+
 HexBG is an interactive, bilingual (Bulgarian/English) lens explorer of Bulgaria built only from public data: equal-area hexagons for the whole country, districts, municipalities, settlements, and election sections, where every number comes from a reproducible pipeline that records the exact source, date, and hash behind each figure.
 
 ## Pipeline
@@ -16,3 +17,5 @@ Downloads cache outside the repository (default `~/.hexbg/cache`, override with 
 The bilingual (BG/EN) static web app lives in `web/` (TypeScript + Vite + MapLibre GL JS + d3): the hex map with zoom levels, a lens switcher with year labels, a provenance panel reading `pipeline/manifest.json`, and an About page. It is hosted in the EU by Codeberg Pages. See [web/README.md](web/README.md) for dev setup, tests, build and the exact publish steps.
 
 Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. Licence: MIT.
+
+This repository is named `bulgariaciv`, after the usaciv/Hexpaña lineage it follows; the product itself is called HexBG.
