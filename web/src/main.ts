@@ -208,6 +208,9 @@ async function selectLens(entry: LensIndexEntry | null): Promise<void> {
             const lens = await loadLens(entry.file, state.manifest);
             state.activeLens = lens;
             state.hexMap?.applyLens(lens);
+            // A lens lives on one level: fly the map into that level's zoom
+            // band so the freshly selected data is actually on screen.
+            void chooseLevel(lens.level);
         } catch (error) {
             showError(error);
             return;
