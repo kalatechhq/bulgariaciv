@@ -34,6 +34,14 @@ Rounds: presidential and vice-presidential election of 25 Oct 2026, first and se
 
 Licence and exports: VERIFIED. Published explicitly as open data under Directive 2019/1024 (transposed in ЗДОI): full data from the updated database accepted by ЦИК decision 416-ПВР/27.10.2026, in machine-readable CSV plus electronic spreadsheets, with metadata and section descriptions keyed to ЕКАТТЕ for joins with other datasets. Entry point: https://results.cik.bg/pvr202610/tur1/opendata/index.html (parallel pages exist per round).
 
+Concrete downloads registered in the pipeline (each `opendata/export.zip` holds an `Актуализирана база данни/` folder of semicolon-separated UTF-8 .txt files — `sections`, `protocols`, `votes`, party/candidate nomenclature — plus per-section protocol zips; no header rows; verified 2026-12-01, national totals reconcile exactly with the published results pages):
+
+- Presidential 25.10.2026, first round: https://results.cik.bg/pvr202610/tur1/opendata/export.zip (registry id `cik-pvr202610-tur1`)
+- Presidential 01.11.2026, second round: https://results.cik.bg/pvr202610/tur2/opendata/export.zip (registry id `cik-pvr202610-tur2`)
+- Parliamentary 19.04.2026: https://results.cik.bg/pe202604/opendata/export.zip (registry id `cik-pe202604`)
+
+Probe notes (2026-12-01): `sections.txt` = code; admin unit; name; ЕКАТТЕ; settlement; address; lon; lat; mobile/ship flags; machines (the address may contain `;`, so lon/lat are read from the end of the row). `protocols.txt` is positional per form (see each export's readme); `votes.txt` carries per-candidate (6 fields) or per-party (4 fields, RIK-local numbering resolved via `local_parties`) valid votes. Sections abroad use ЕКАТТЕ 100xxx (presidential) / 162xxx (parliamentary), which are not in the ЕКАТТЕ spine — they are counted as unjoined, not dropped. The host challenges non-browser TLS fingerprints (Cloudflare); the pipeline downloads it through the system curl (see docs/METHOD.md, Known limitations).
+
 ## 4. EEA and Copernicus, CORINE Land Cover 2024
 
 What: 100 m land-cover raster, released Sep 2026.

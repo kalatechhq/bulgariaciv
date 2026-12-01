@@ -28,11 +28,23 @@ From the repository root:
 
 `pipeline/manifest.json` is read directly by the web app: every lens shows its source, year and download date from it.
 
+## Elections lens (#6)
+
+Source: the ЦИК open-data `export.zip` of each round (the updated database accepted by ЦИК decision 416-ПВР/27.10.2026), registered per round in the sources registry (`cik-pvr202610-tur1`, `cik-pvr202610-tur2`, `cik-pe202604`). One vintage per round, labelled with its year on the map and on the About page.
+
+- The loader (`HexBG.Lenses.CikExport`) reads the `Актуализирана база данни` folder of the zip: semicolon-separated `sections`/`protocols`/`votes` plus the party (and candidate) nomenclature, column layouts per each export's readme (presidential forms 24/25/26/28/29/30, parliamentary forms 24/26/28/30).
+- Sections join the ЕКАТТЕ spine by their ЕКАТТЕ key and are hex-binned by their own lon/lat (point-referenced statistics summed into hexes — no areal interpolation).
+- Turnout per section/hex/municipality/district is voted over (voters in the list + added in the supplementary pages). Leading candidate (presidential) or party (parliamentary) per cell is the max of valid votes; shares are of valid votes. Missing denominators are null, never zero.
+- Sections whose ЕКАТТЕ is not in the spine (e.g. sections abroad, ЕКАТТЕ 100xxx/162xxx) or without usable coordinates are excluded from the hex/city views and counted, exposed in `pipeline/out/elections/<round>.json` and `summary.json` — never silently dropped.
+- Reconciliation: the national totals computed from the export (lists, added, voted, valid votes) must equal the official totals published on the round's results page (`results.cik.bg/<round>/rezultati/`) exactly, or the build fails. The pipeline prints a reconciliation summary per round; the constants live in `HexBG.Lenses.CikRound` with the results-page URL.
+- Output: per-round detail in `pipeline/out/elections/<roundId>.json` (counts, national totals, reconciliation, per-hex/per-obshtina/per-oblast aggregates) and web-app lens files in `pipeline/out/lenses/` (`<roundId>-turnout.json`, `<roundId>-leader.json`, level `hex`, values keyed by hex id).
+
 ## Known limitations
 
 Any assumption that affects displayed values must be stated here.
 
 - Change detection for cached downloads relies on the validators a server returns to a HEAD request (Content-Length, Last-Modified, ETag); all sent validators must agree with the cache. A source that republishes identical-size content without any validators is redownloaded (the safe direction), never silently reused.
+- `results.cik.bg` sits behind Cloudflare bot management that answers .NET's TLS fingerprint with a 403 challenge (`Cf-Mitigated: challenge`). Downloads and HEAD validations for such hosts fall back to the system `curl` (`HexBG.Sources.Curl`), which passes the challenge; all other hosts stay on `HttpClient`. If curl is unavailable or fails, the download fails and the pipeline stops and reports — no substitute data.
 
 ## Credits
 
