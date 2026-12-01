@@ -21,6 +21,7 @@ public sealed class SourceRegistry
     public const string GraoSettlements20260915Id = "grao-settlements-2026-09-15";
     public const string GraoMunicipalities20261115Id = "grao-municipalities-2026-11-15";
     public const string GraoMunicipalities20260915Id = "grao-municipalities-2026-09-15";
+    public const string CorineClc2024Id = "corine-clc2024";
 
     private const string NsiTimeSeries =
         "https://www.nsi.bg/sites/default/files/files/data/timeseries";
@@ -41,6 +42,9 @@ public sealed class SourceRegistry
 
     private const string GraoLicense =
         "Public sector information under ЗДОI and EU Directive 2019/1024; attribute ГРАО and МРРБ with the table date — see docs/SOURCES.md";
+
+    private const string CorineLicense =
+        "EEA standard re-use policy — free reuse with the source acknowledged; copyright holder: European Commission — https://www.eea.europa.eu/legal/copyright";
 
     private readonly Dictionary<string, SourceEntry> sourceMap;
 
@@ -180,5 +184,12 @@ public sealed class SourceRegistry
             License: GraoLicense,
             Notes: $"Same vintage as the settlement table; used only for the cross-file reconciliation in issue #4, from {GraoTablesUrl}.",
             FileName: "grao-t41ob-15-09-2026_1.txt"),
+        new SourceEntry(
+            CorineClc2024Id,
+            "CORINE Land Cover 2024 accounting layer — raster 100 m EPSG:3035 v21 (EEA SDI)",
+            "https://sdi.eea.europa.eu/webdav/datastore/public/eea_r_3035_100_m_clc-2024-acc_p_2024_v21_r01",
+            License: CorineLicense,
+            Notes: "Resolution provenance: 100 m cells, EPSG:3035 (LAEA Europe), CLC class codes 111-523; datahub item DAT-214-en, dataset record a65428d3-bd66-4b47-bcf9-6bfd6fa5df0c (DOI 10.2909/a65428d3-bd66-4b47-bcf9-6bfd6fa5df0c) — see docs/SOURCES.md",
+            FileName: "clc2024-acc-100m-v21.tif"),
     };
 }
