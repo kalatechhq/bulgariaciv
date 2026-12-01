@@ -1,5 +1,4 @@
 using System.Net;
-using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -109,9 +108,6 @@ public sealed class Downloader
     private static bool IsForbidden(HttpResponseMessage response) =>
         response.StatusCode == HttpStatusCode.Forbidden;
 
-    private static bool IsTlsRejected(HttpRequestException ex) =>
-        ex.InnerException is AuthenticationException;
-
     private static bool ValidatorsAgree(long? length, DateTimeOffset? lastModified, string? etag, CacheMeta meta)
     {
         // unchanged only when every validator the server sends agrees with the cache;
@@ -159,9 +155,9 @@ public sealed class Downloader
         {
             response = await this.http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
         }
-        catch (HttpRequestException ex) when (IsTlsRejected(ex))
+        catch (HttpRequestException)
         {
-            // the host rejects .NET's TLS fingerprint at handshake time (e.g. Cloudflare from CI runners); curl passes
+            // the host may reject .NET's TLS fingerprint at handshake time (Cloudflare from CI runners does); curl passes
             return await Curl.DownloadAsync(url, tmpPath, ct);
         }
 
@@ -198,7 +194,7 @@ public sealed class Downloader
         {
             response = await this.http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         }
-        catch (HttpRequestException ex) when (IsTlsRejected(ex))
+        catch (HttpRequestException)
         {
             var tlsHead = await Curl.HeadAsync(url, ct);
             return tlsHead.Status == 200 && ValidatorsAgree(tlsHead.Length, tlsHead.LastModified, tlsHead.ETag, meta);
