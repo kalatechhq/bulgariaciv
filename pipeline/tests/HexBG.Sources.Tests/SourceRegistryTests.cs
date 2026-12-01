@@ -73,6 +73,18 @@ public class SourceRegistryTests
     }
 
     [Fact]
+    public void Get_CorineClc2024Id_ReturnsRegisteredEntryWithDirectUrlLicenceAndFileName()
+    {
+        var entry = SourceRegistry.Default.Get(SourceRegistry.CorineClc2024Id);
+
+        Assert.Equal("https://sdi.eea.europa.eu/webdav/datastore/public/eea_r_3035_100_m_clc-2024-acc_p_2024_v21_r01", entry.Url);
+        Assert.Contains("EEA", entry.License);
+        Assert.Contains("eea.europa.eu/legal/copyright", entry.License);
+        Assert.Contains("EPSG:3035", entry.Notes);
+        Assert.Equal("clc2024-acc-100m-v21.tif", entry.FileName);
+    }
+
+    [Fact]
     public void Get_GeoBoundariesIds_ReturnEntriesWithAttributionLicence()
     {
         foreach (var (id, adm) in new[]
