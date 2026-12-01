@@ -9,6 +9,8 @@ namespace HexBG.Lenses.Tests;
 
 public class GraoLensBuilderTests : IDisposable
 {
+    private static readonly string[] ExpectedLensFiles = { "grao-settlement-permanent-2026.json", "grao-settlement-present-2026.json" };
+
     private readonly string root = Path.Combine(Path.GetTempPath(), "hexbg-lens-builder-tests-" + Guid.NewGuid().ToString("N"));
 
     public GraoLensBuilderTests()
@@ -35,12 +37,6 @@ public class GraoLensBuilderTests : IDisposable
         11111,23.5,42.0
         """;
 
-    private static string Header(string oblast, string? obshtina)
-    {
-        var header = $"област {oblast}" + (obshtina is null ? string.Empty : $" община {obshtina}");
-        return $"дата 15.09.2026\nТаблица на адресно регистрираните лица\n{header}\n\n------\n";
-    }
-
     private static string SettlementFixture => Header("БЛАГОЕВГРАД", "БАНСКО")
         + """
         |                         | Постоянен |  Настоящ  |Постоянен и|
@@ -51,84 +47,47 @@ public class GraoLensBuilderTests : IDisposable
         |С.ГОСТУН                 |          0|          0|          0|
         |С.НЕПОКРЪСТЕН            |          5|          4|          3|
         ---------------------------------------------------------------
-        |ВсBulgaria за общината       |        105|         94|         83|
+        |Всичко за общината       |        105|         94|         83|
         """
         + Header("СОФИЯ", "СТОЛИЧНА")
         + """
         ---------------------------------------------------------------
         |ГР.СОФИЯ                 |       1000|        900|        800|
         ---------------------------------------------------------------
-        |ВсBulgaria за общината       |       1000|        900|        800|
+        |Всичко за общината       |       1000|        900|        800|
         """
         + Header("ВЕЛИКО ТЪРНОВО", "ЕЛЕНА")
         + """
         ---------------------------------------------------------------
         |С.ВЪЛЧОВЦИ               |         50|         40|         30|
         ---------------------------------------------------------------
-        |ВсBulgaria за общината       |         50|         40|         30|
+        |Всичко за общината       |         50|         40|         30|
         """
         + Header("ДОБРИЧ", "ДОБРИЧ-ГРАД")
         + """
         ---------------------------------------------------------------
         |С.ДОБРИЧ                 |        200|        180|        170|
         ---------------------------------------------------------------
-        |ВсBulgaria за общината       |        200|        180|        170|
+        |Всичко за общината       |        200|        180|        170|
         """
         + Header("ДОБРИЧ", "ДОБРИЧКА")
         + """
         ---------------------------------------------------------------
         |С.КРУШАРИ                |         60|         55|         50|
         ---------------------------------------------------------------
-        |ВсBulgaria за общината       |         60|         55|         50|
+        |Всичко за общината       |         60|         55|         50|
         """
         + Header("СОФИЙСКА", "СВОГЕ")
         + """
         ---------------------------------------------------------------
         |С.СВОГЕ                  |         70|         65|         60|
         ---------------------------------------------------------------
-        |ВсBulgaria за общината       |         70|         65|         60|
+        |Всичко за общината       |         70|         65|         60|
         """;
 
     private static string Municipality0915Fixture => MunicipalityFixture("15.09.2026", 106, 94);
 
     private static string Municipality1115Fixture => MunicipalityFixture("15.11.2026", 107, 95);
-
-    private static string MunicipalityFixture(string date, int banskoPermanent, int banskoPresent)
-    {
-        string Block(string oblast, (string Obshtina, int Count, int Perm, int Present)[] rows)
-        {
-            var lines = new List<string>
-            {
-                $"дата {date}",
-                "Таблица на адресно регистрираните лица",
-                $"област {oblast}",
-                string.Empty,
-                "------",
-                "|      Община       | Брой |   Общо    |",
-                "------",
-            };
-            var permSum = 0;
-            var presentSum = 0;
-            var countSum = 0;
-            foreach (var (obshtina, count, perm, present) in rows)
-            {
-                countSum += count;
-                permSum += perm;
-                presentSum += present;
-                lines.Add($"|{obshtina,-20}|{count,4} |{perm,10}|{perm - 1,10}|{1,10}|{0,10}|{present,10}|{present - 1,10}|{1,10}|{0,10}|");
-            }
-
-            lines.Add("------|");
-            lines.Add($"|ВсBulgaria за областта |{countSum,4} |{permSum,10}|           |           |           |{presentSum,10}|           |           |           |");
-            return string.Join('\n', lines) + '\n';
-        }
-
-        return Block("БЛАГОЕВГРАД", ("БАНСКО", 2, banskoPermanent, banskoPresent))
-            + Block("СОФИЯ", ("СТОЛИЧНА", 1, 1000, 900))
-            + Block("ВЕЛИКО ТЪРНОВО", ("ЕЛЕНА", 1, 50, 40))
-            + Block("ДОБРИЧ", ("ДОБРИЧ-ГРАД", 1, 200, 180), ("ДОБРИЧКА", 1, 60, 55))
-            + Block("СОФИЙСКА", ("СВОГЕ", 1, 70, 65));
-    }
 
     [Fact]
     public void Build_ExactTotals_ReconcilesAndJoinsEveryRow()
@@ -160,7 +119,7 @@ public class GraoLensBuilderTests : IDisposable
     [Fact]
     public void Build_ObshtinaMismatch_ThrowsInvalidDataException()
     {
-        var bad = SettlementFixture.Replace("|ВсBulgaria за общината       |        105|         94|         83|", "|ВсBulgaria за общината       |        999|         94|         83|", StringComparison.Ordinal);
+        var bad = SettlementFixture.Replace("|Всичко за общината       |        105|         94|         83|", "|Всичко за общината       |        999|         94|         83|", StringComparison.Ordinal);
         var (cachePaths, outDir) = this.WriteEnvironment(bad, Municipality0915Fixture, Municipality1115Fixture);
 
         var ex = Assert.Throws<InvalidDataException>(() => GraoLensBuilder.Build(cachePaths, outDir));
@@ -170,7 +129,7 @@ public class GraoLensBuilderTests : IDisposable
     [Fact]
     public void Build_OblastMismatch_ThrowsInvalidDataException()
     {
-        var bad = Municipality0915Fixture.Replace("|ВсBulgaria за областта |   1 |      1000|", "|ВсBulgaria за областта |   1 |      9999|", StringComparison.Ordinal);
+        var bad = Municipality0915Fixture.Replace("|Всичко за областта |   1 |      1000|", "|Всичко за областта |   1 |      9999|", StringComparison.Ordinal);
         var (cachePaths, outDir) = this.WriteEnvironment(SettlementFixture, bad, Municipality1115Fixture);
 
         var ex = Assert.Throws<InvalidDataException>(() => GraoLensBuilder.Build(cachePaths, outDir));
@@ -184,7 +143,7 @@ public class GraoLensBuilderTests : IDisposable
 
         GraoLensBuilder.Build(cachePaths, outDir);
 
-        var values = this.ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
+        var values = ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
         Assert.Equal(100, values["11111"]);
         Assert.Null(values["22222"]); // register zero -> null, never zero
     }
@@ -196,10 +155,10 @@ public class GraoLensBuilderTests : IDisposable
 
         var summary = GraoLensBuilder.Build(cachePaths, outDir);
 
-        var values = this.ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
+        var values = ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
         Assert.Null(values["44444"]);
         Assert.Null(values["55555"]);
-        var lens = Assert.Single(summary.Lenses);
+        var lens = Assert.Single(summary.Lenses, l => l.Id == "grao-settlement-permanent-2026");
         Assert.Equal(1, lens.Ambiguous);
     }
 
@@ -210,14 +169,14 @@ public class GraoLensBuilderTests : IDisposable
 
         var summary = GraoLensBuilder.Build(cachePaths, outDir);
 
-        var values = this.ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
+        var values = ReadLensValues(outDir, "grao-settlement-present-2026.json");
         Assert.Null(values["88888"]); // spine settlement without a GRAO row
         var lens = Assert.Single(summary.Lenses, l => l.Id == "grao-settlement-present-2026");
         Assert.Equal(1, lens.Unmatched);
-        var doc = this.ReadLens(outDir, "grao-settlement-present-2026.json");
+        using var doc = ReadLens(outDir, "grao-settlement-present-2026.json");
         var unmatched = doc.RootElement.GetProperty("unmatchedRows");
         var row = Assert.Single(unmatched.EnumerateArray());
-        Assert.Equal("НЕПОКРЪСТЕН", row.GetProperty("settlement").GetString());
+        Assert.Equal("С.НЕПОКРЪСТЕН", row.GetProperty("settlement").GetString());
     }
 
     [Fact]
@@ -227,7 +186,7 @@ public class GraoLensBuilderTests : IDisposable
 
         GraoLensBuilder.Build(cachePaths, outDir);
 
-        var values = this.ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
+        var values = ReadLensValues(outDir, "grao-settlement-permanent-2026.json");
         Assert.Equal(1000, values["33333"]); // ГРАО СОФИЯ -> обл. София (столица)
         Assert.Equal(70, values["99999"]); // ГРАО СОФИЙСКА -> обл. София
         Assert.Equal(200, values["66666"]); // ДОБРИЧ-ГРАД -> Добрич
@@ -243,10 +202,10 @@ public class GraoLensBuilderTests : IDisposable
 
         var lensesDir = Path.Combine(outDir, "lenses");
         var files = Directory.GetFiles(lensesDir, "*.json").Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "grao-settlement-permanent-2026.json", "grao-settlement-present-2026.json" }, files);
+        Assert.Equal(ExpectedLensFiles, files);
         Assert.True(File.Exists(Path.Combine(outDir, "reconciliation.json")), "reconciliation.json belongs at the out root, not in lenses/");
 
-        var doc = this.ReadLens(outDir, "grao-settlement-permanent-2026.json");
+        using var doc = ReadLens(outDir, "grao-settlement-permanent-2026.json");
         var root = doc.RootElement;
         Assert.Equal("grao-settlement-permanent-2026", root.GetProperty("id").GetString());
         Assert.Equal("settlement", root.GetProperty("level").GetString());
@@ -285,14 +244,54 @@ public class GraoLensBuilderTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private Dictionary<string, int?> ReadLensValues(string outDir, string file)
+    private static string Header(string oblast, string obshtina) =>
+        $"дата 15.09.2026\nТаблица на адресно регистрираните лица\nобласт {oblast} община {obshtina}\n\n------\n";
+
+    private static string MunicipalityFixture(string date, int banskoPermanent, int banskoPresent)
     {
-        using var doc = this.ReadLens(outDir, file);
+        string Block(string oblast, params (string Obshtina, int Count, int Perm, int Present)[] rows)
+        {
+            var lines = new List<string>
+            {
+                $"дата {date}",
+                "Таблица на адресно регистрираните лица",
+                $"област {oblast}",
+                string.Empty,
+                "------",
+                "|      Община       | Брой |   Общо    |",
+                "------",
+            };
+            var permSum = 0;
+            var presentSum = 0;
+            var countSum = 0;
+            foreach (var (obshtina, count, perm, present) in rows)
+            {
+                countSum += count;
+                permSum += perm;
+                presentSum += present;
+                lines.Add($"|{obshtina,-20}|{count,4} |{perm,10}|{perm - 1,10}|{1,10}|{0,10}|{present,10}|{present - 1,10}|{1,10}|{0,10}|");
+            }
+
+            lines.Add("------|");
+            lines.Add($"|Всичко за областта |{countSum,4} |{permSum,10}|           |           |           |{presentSum,10}|           |           |           |");
+            return string.Join('\n', lines) + '\n';
+        }
+
+        return Block("БЛАГОЕВГРАД", ("БАНСКО", 2, banskoPermanent, banskoPresent))
+            + Block("СОФИЯ", ("СТОЛИЧНА", 1, 1000, 900))
+            + Block("ВЕЛИКО ТЪРНОВО", ("ЕЛЕНА", 1, 50, 40))
+            + Block("ДОБРИЧ", ("ДОБРИЧ-ГРАД", 1, 200, 180), ("ДОБРИЧКА", 1, 60, 55))
+            + Block("СОФИЙСКА", ("СВОГЕ", 1, 70, 65));
+    }
+
+    private static Dictionary<string, int?> ReadLensValues(string outDir, string file)
+    {
+        using var doc = ReadLens(outDir, file);
         return doc.RootElement.GetProperty("values").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.ValueKind == JsonValueKind.Null ? (int?)null : p.Value.GetInt32());
     }
 
-    private JsonDocument ReadLens(string outDir, string file) =>
+    private static JsonDocument ReadLens(string outDir, string file) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(outDir, "lenses", file)));
 
     private (Dictionary<string, string> CachePaths, string OutDir) WriteEnvironment(string nm, string ob0915, string ob1115)

@@ -14,8 +14,8 @@ namespace HexBG.Lenses;
 /// </summary>
 public static class GraoTableParser
 {
-    private const string ObshtinaTotalMarker = "ВсBulgaria за общината";
-    private const string OblastTotalMarker = "ВсBulgaria за областта";
+    private const string ObshtinaTotalMarker = "Всичко за общината";
+    private const string OblastTotalMarker = "Всичко за областта";
     private const string RayonMarker = "в т.ч.";
 
     private static readonly Regex DateLine = new(@"^дата\s+(?<date>\d{2}\.\d{2}\.\d{4})$", RegexOptions.Compiled);
