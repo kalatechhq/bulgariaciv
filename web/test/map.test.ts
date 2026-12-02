@@ -13,17 +13,34 @@ import { HexMap } from '../src/map';
 
 interface RecordedLayer {
     id: string;
+    type?: string;
+    source?: string;
     minzoom?: number;
     maxzoom?: number;
     layout?: Record<string, unknown>;
+    paint?: Record<string, unknown>;
+}
+
+interface RecordedStyle {
+    sources?: Record<string, { type?: string; tiles?: string[]; attribution?: string }>;
+    layers?: RecordedLayer[];
 }
 
 const maplibreMock = vi.hoisted(() => {
     const addedLayers: RecordedLayer[] = [];
     const handlers: Record<string, () => void> = {};
+    const addedControls: { options?: { customAttribution?: string } }[] = [];
+    let removedControls = 0;
+    let lastOptions: { style?: RecordedStyle } | undefined;
     class FakeMap {
-        addControl(): void {
-            // no-op
+        constructor(options?: { style?: RecordedStyle }) {
+            lastOptions = options;
+        }
+        addControl(control: { options?: { customAttribution?: string } }): void {
+            addedControls.push(control);
+        }
+        removeControl(): void {
+            removedControls += 1;
         }
         on(event: string, handler: () => void): void {
             handlers[event] = handler;
@@ -60,13 +77,22 @@ const maplibreMock = vi.hoisted(() => {
         }
     }
     class FakeControl {
-        constructor(_options?: unknown) {
-            // no-op
+        options?: { customAttribution?: string };
+        constructor(options?: { customAttribution?: string }) {
+            this.options = options;
         }
     }
     return {
         addedLayers,
         handlers,
+        addedControls,
+        getRemovedControls: () => removedControls,
+        getLastOptions: () => lastOptions,
+        reset: () => {
+            addedControls.length = 0;
+            removedControls = 0;
+            lastOptions = undefined;
+        },
         default: { Map: FakeMap, AttributionControl: FakeControl, NavigationControl: FakeControl }
     };
 });
@@ -117,7 +143,7 @@ const baseData: BaseData = {
 };
 
 function makeHexMap(): HexMap {
-    const map = new HexMap({} as HTMLElement, {} as HTMLElement, baseData, () => null);
+    const map = new HexMap({} as HTMLElement, {} as HTMLElement, baseData, () => null, 'attribution');
     maplibreMock.handlers['load']();
     return map;
 }
@@ -125,6 +151,7 @@ function makeHexMap(): HexMap {
 describe('HexMap', () => {
     beforeEach(() => {
         maplibreMock.addedLayers.length = 0;
+        maplibreMock.reset();
         for (const key of Object.keys(maplibreMock.handlers)) {
             delete maplibreMock.handlers[key];
         }
@@ -183,5 +210,46 @@ describe('HexMap', () => {
             expect(layer.minzoom).toBeUndefined();
             expect(layer.maxzoom).toBe(8.4);
         }
+    });
+
+    it('Constructor_Style_DeclaresEsriWorldHillshadeRasterSource', () => {
+        makeHexMap();
+        const hillshade = maplibreMock.getLastOptions()?.style?.sources?.hillshade;
+        expect(hillshade?.type).toBe('raster');
+        expect(hillshade?.tiles?.[0]).toContain('server.arcgisonline.com');
+        expect(hillshade?.tiles?.[0]).toContain('World_Hillshade');
+        expect(hillshade?.attribution ?? '').toContain('Esri');
+    });
+
+    it('Constructor_Style_HillshadeLayerIsInsertedBelowHexAndAdminLayers', () => {
+        makeHexMap();
+        const baseIds = (maplibreMock.getLastOptions()?.style?.layers ?? []).map((layer) => layer.id);
+        expect(baseIds).toEqual(['osm', 'hillshade']);
+        const addedIds = maplibreMock.addedLayers.map((layer) => layer.id);
+        expect(addedIds).toContain('hex-fill');
+        const order = [...baseIds, ...addedIds];
+        expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('adm0-fill'));
+        expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('hex-fill'));
+    });
+
+    it('Constructor_Style_HillshadeLayerIsVisibleByDefaultWithLowOpacity', () => {
+        makeHexMap();
+        const hillshade = (maplibreMock.getLastOptions()?.style?.layers ?? []).find((layer) => layer.id === 'hillshade');
+        expect(hillshade?.type).toBe('raster');
+        expect(hillshade?.source).toBe('hillshade');
+        expect(hillshade?.layout?.visibility ?? 'visible').toBe('visible');
+        const opacity = hillshade?.paint?.['raster-opacity'] as number;
+        expect(opacity).toBeGreaterThan(0);
+        expect(opacity).toBeLessThanOrEqual(0.5);
+    });
+
+    it('SetAttribution_ReplacesAttributionControlWithTheNewCredit', () => {
+        const map = makeHexMap();
+        const controlsBefore = maplibreMock.addedControls.length;
+        map.setAttribution('© OpenStreetMap contributors · geoBoundaries (CC BY 4.0) · Esri World Hillshade');
+        expect(maplibreMock.getRemovedControls()).toBe(1);
+        expect(maplibreMock.addedControls.length).toBe(controlsBefore + 1);
+        const last = maplibreMock.addedControls.at(-1);
+        expect(last?.options?.customAttribution).toContain('Esri World Hillshade');
     });
 });
