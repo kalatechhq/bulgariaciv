@@ -12,4 +12,6 @@ public sealed record PopulationLensResult(
     IReadOnlyList<string> ObshtinasWithoutAdm2,
     IReadOnlyDictionary<string, AdminFeature> ObshtinaAdm2,
     HexAggregation HexPopulation,
+    int HexYear,
+    IReadOnlyList<string> HexSourceIds,
     double TotalAreaKm2);

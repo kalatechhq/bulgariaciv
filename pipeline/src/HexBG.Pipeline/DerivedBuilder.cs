@@ -101,10 +101,15 @@ public static class DerivedBuilder
             .Where(s => s.HexId is not null)
             .ToDictionary(s => s.Ekatte, s => s.HexId!, StringComparer.Ordinal);
 
-        // settlement-level population as of 31.12.2025 is not published in a machine-readable NSI
-        // source (INFOSTAT only, avoided per docs/SOURCES.md — see docs/METHOD.md), so there are no
-        // settlement point values: hex values stay empty (missing is null), never interpolated
-        var settlementValues = new Dictionary<string, double?>();
+        // settlement-level population comes from the GRAO register (issue #4): the quarterly settlement
+        // table is the only machine-readable settlement source (NSI's settlement-level 31.12 figures are
+        // INFOSTAT-only, avoided per docs/SOURCES.md — see docs/METHOD.md). Hex values are sums of these
+        // permanent-address point values per hex; register zeros map to null (missing is null, never zero)
+        // and municipality values are never smeared onto hexes
+        var graoSettlements = GraoTableParser.ParseSettlementTable(cachePaths[SourceRegistry.GraoSettlements20260915Id]);
+        var graoMatch = GraoSettlementResolver.Resolve(spine, graoSettlements);
+        var settlementValues = graoMatch.PermanentByEkatte
+            .ToDictionary(kv => kv.Key, kv => (double?)(kv.Value == 0 ? null : kv.Value), StringComparer.Ordinal);
         var populationLens = PopulationLensBuilder.Build(
             spine,
             population2025,
@@ -112,7 +117,9 @@ public static class DerivedBuilder
             workingAge2025,
             adm2,
             settlementHexIds,
-            settlementValues);
+            settlementValues,
+            settlementYear: graoSettlements.SnapshotDate.Year,
+            settlementSourceIds: new[] { SourceRegistry.GraoSettlements20260915Id });
         foreach (var lens in PopulationLenses.Create(populationLens))
         {
             LensWriter.Write(lensesDir, lens);

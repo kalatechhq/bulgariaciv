@@ -64,9 +64,32 @@ public class LensWriterTests
         var lenses = PopulationLenses.Create(result);
 
         var hex = Assert.Single(lenses, l => l.Level == "hex");
-        Assert.Equal("population-2025-hex", hex.Id);
+        Assert.Equal("population-hex-2025", hex.Id);
         Assert.Equal(2025, hex.Year);
+        Assert.Equal("population", hex.Group);
         Assert.Equal(15.0, hex.Values["h0-0"]);
+    }
+
+    [Fact]
+    public void Create_HexValuesWithGraoVintage_EmitsHexLensLabelledWithThatYearAndSource()
+    {
+        var result = BuildSampleResult() with
+        {
+            HexPopulation = new HexAggregation(
+                new Dictionary<string, double> { ["h0-0"] = 15 },
+                SettlementsWithValue: 2,
+                SettlementsWithoutValue: 1),
+            HexYear = 2026,
+            HexSourceIds = new[] { SourceRegistry.GraoSettlements20260915Id },
+        };
+
+        var lenses = PopulationLenses.Create(result);
+
+        var hex = Assert.Single(lenses, l => l.Level == "hex");
+        Assert.Equal("population-hex-2026", hex.Id);
+        Assert.Equal(2026, hex.Year);
+        Assert.Equal("population-hex-2026.json", hex.File);
+        Assert.Contains(SourceRegistry.GraoSettlements20260915Id, hex.SourceIds);
     }
 
     [Fact]

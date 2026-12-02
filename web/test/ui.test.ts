@@ -89,28 +89,31 @@ describe('renderLensSelect', () => {
         const select = bar.querySelector('select');
         expect(select).not.toBeNull();
         const options = [...bar.querySelectorAll('option')];
-        expect(options[0].textContent).toBe('No lens');
-        expect(options[1].textContent).toBe('Population · 2021');
+        expect(options).toHaveLength(1);
+        expect(options[0].textContent).toBe('Population · 2021');
         expect(select?.value).toBe('population-2021');
     });
 
     it('labels the options in Bulgarian too', () => {
         const bar = document.createElement('div');
         renderLensSelect(bar, 'bg', index, null, { onLensSelect: () => undefined });
-        expect(bar.querySelector('option')?.textContent).toBe('Без слой');
-        expect(bar.querySelectorAll('option')[1].textContent).toBe('Население · 2021');
+        expect(bar.querySelector('option')?.textContent).toBe('Население · 2021');
     });
 
-    it('reports the picked lens and the no-lens option through the callback', () => {
+    it('reports the picked lens through the callback', () => {
         const bar = document.createElement('div');
         const picked: (string | null)[] = [];
         renderLensSelect(bar, 'en', index, null, { onLensSelect: (lens) => picked.push(lens?.id ?? null) });
         const select = bar.querySelector('select') as HTMLSelectElement;
         select.value = 'population-2021';
         select.dispatchEvent(new Event('change'));
-        select.value = '';
-        select.dispatchEvent(new Event('change'));
-        expect(picked).toEqual(['population-2021', null]);
+        expect(picked).toEqual(['population-2021']);
+    });
+
+    it('falls back to the first lens when nothing is active', () => {
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'en', index, null, { onLensSelect: () => undefined });
+        expect(bar.querySelector('select')?.value).toBe('population-2021');
     });
 
     it('disables the select when no lens has landed yet', () => {
@@ -131,8 +134,8 @@ describe('renderLensSelect', () => {
         expect(groups).toEqual(['Population', 'Economy', 'Elections']);
         const firstGroupOptions = [...bar.querySelectorAll('optgroup')][0].querySelectorAll('option');
         expect([...firstGroupOptions].map((o) => o.value)).toEqual(['population-2025']);
-        // no-lens option stays first, outside the groups
-        expect(bar.querySelector('select')?.firstElementChild?.textContent).toBe('No lens');
+        // no standalone no-lens option: the select always shows a real lens
+        expect(bar.querySelector('select')?.firstElementChild?.tagName).toBe('OPTGROUP');
     });
 
     it('localizes the group labels in Bulgarian', () => {

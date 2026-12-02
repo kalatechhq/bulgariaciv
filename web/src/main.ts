@@ -10,7 +10,7 @@ import { DEFAULT_LANG, LANG_STORAGE_KEY, t, type Lang } from './i18n';
 
 import { loadManifest, provenanceForSources, type Manifest } from './manifest';
 
-import { loadLens, loadLensIndex, type LensDefinition, type LensIndexEntry } from './lenses';
+import { defaultLens, loadLens, loadLensIndex, type LensDefinition, type LensIndexEntry } from './lenses';
 
 import { LEVEL_FLY_ZOOM, levelAtZoom, type Level } from './levels';
 
@@ -472,6 +472,8 @@ async function initMap(canvas: HTMLElement, tooltip: HTMLElement): Promise<void>
             }
             setActiveLevel(levelAtZoom(state.hexMap?.map.getZoom() ?? 6));
         });
+        // open on the hex-level population lens: the country view is the hexagon mosaic
+        void selectLens(defaultLens(state.lensIndex));
         renderSidebarView();
         renderLensSelectView();
         renderAttributionView();

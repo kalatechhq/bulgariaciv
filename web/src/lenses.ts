@@ -124,3 +124,15 @@ export function lensValue(lens: LensDefinition, key: string): number | null {
     const value = lens.values[key];
     return typeof value === 'number' ? value : null;
 }
+
+// The lens selected on first load: the hex-level population lens when it
+// exists (the country view is the hexagon mosaic), otherwise any hex lens,
+// otherwise the first lens. Null only when the pipeline produced no lenses.
+export function defaultLens(lenses: LensIndexEntry[]): LensIndexEntry | null {
+    return (
+        lenses.find((lens) => lens.level === 'hex' && lens.group === 'population') ??
+        lenses.find((lens) => lens.level === 'hex') ??
+        lenses[0] ??
+        null
+    );
+}

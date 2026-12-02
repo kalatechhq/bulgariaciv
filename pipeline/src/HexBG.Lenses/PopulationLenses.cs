@@ -60,16 +60,17 @@ public static class PopulationLenses
 
         if (result.HexPopulation.Values.Count > 0)
         {
+            var hexYear = result.HexYear;
             lenses.Add(new LensDefinition(
-                Id: "population-2025-hex",
-                Level: "hex",
-                Year: 2025,
-                Palette: "viridis",
-                Titles: new BilingualText("Население по шестоъгълници към 31.12.2025 г.", "Population by hexagon as of 31 Dec 2025"),
-                Unit: new BilingualText("души", "people"),
+                Id: $"population-hex-{hexYear}",
                 Group: "population",
-                SourceIds: populationSources,
-                File: "population-2025-hex.json",
+                Level: "hex",
+                Year: hexYear,
+                Palette: "viridis",
+                Titles: new BilingualText($"Население по шестоъгълници (регистър ГРАО, {hexYear} г.)", $"Population by hexagon (GRAO register, {hexYear})"),
+                Unit: new BilingualText("души", "people"),
+                SourceIds: result.HexSourceIds,
+                File: $"population-hex-{hexYear}.json",
                 Values: result.HexPopulation.Values.ToDictionary(kv => kv.Key, kv => (double?)kv.Value, StringComparer.Ordinal)));
         }
 
