@@ -718,7 +718,7 @@ body {
         position: absolute;
         top: 0.5rem;
         left: 0.5rem;
-        z-index: 6;
+        z-index: 9; /* above the open sidebar sheet, so it can close it */
         width: 2.4rem;
         height: 2.4rem;
         font-size: 1.1rem;

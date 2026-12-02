@@ -145,6 +145,18 @@ describe('renderLensSelect', () => {
         expect([...bar.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Население', 'Избори']);
     });
 
+    it('orders lenses within a group coarsest level first (hex before settlement)', () => {
+        const mixed = parseLensIndex([
+            { id: 'grao-settlement-present-2026', level: 'settlement', year: 2026, palette: 'viridis', titles: { bg: 'Настоящ адрес', en: 'Present address' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['grao'], file: 'grao-settlement-present-2026.json' },
+            { id: 'population-2025-hex', level: 'hex', year: 2025, palette: 'viridis', titles: { bg: 'Шестоъгълници', en: 'Hexagons' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['nsi'], file: 'population-2025-hex.json' },
+            { id: 'population-2025', level: 'adm2', year: 2025, palette: 'viridis', titles: { bg: 'Население', en: 'Population' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['nsi'], file: 'population-2025.json' }
+        ]);
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'en', mixed, null, { onLensSelect: () => undefined });
+        const values = [...bar.querySelectorAll('optgroup option')].map((o) => (o as HTMLOptionElement).value);
+        expect(values).toEqual(['population-2025-hex', 'population-2025', 'grao-settlement-present-2026']);
+    });
+
     it('puts lenses without a group under Other, last', () => {
         const mixed = parseLensIndex([
             { id: 'corine-2024', level: 'hex', year: 2024, palette: 'viridis', titles: { bg: 'Земно покритие', en: 'Land cover' }, unit: { bg: 'клас', en: 'class' }, sourceIds: ['corine'], file: 'corine-2024.json' },

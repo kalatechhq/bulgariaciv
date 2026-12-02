@@ -5,6 +5,8 @@
 import { about, LANGS, t, type Lang } from './i18n';
 
 import { LEVELS, type Level } from './levels';
+// LEVELS is ordered coarsest-first (hex, adm1, adm2, settlement), which is
+// also the within-group display order of the lens dropdown.
 
 import type { LensIndexEntry } from './lenses';
 
@@ -70,6 +72,7 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     sidebarToggle.addEventListener('click', () => {
         const open = sidebar.classList.toggle('open');
         sidebarToggle.setAttribute('aria-expanded', String(open));
+        sidebarToggle.textContent = open ? '✕' : '☰';
     });
     const topBar = document.createElement('div');
     topBar.id = 'top-bar';
@@ -185,7 +188,12 @@ export function renderLensSelect(
     for (const group of orderedGroups(lenses)) {
         const optgroup = document.createElement('optgroup');
         optgroup.label = groupLabel(lang, group);
-        for (const lens of lenses.filter((candidate) => (candidate.group ?? 'other') === group)) {
+        // within a group: the coarsest level first (what the country view
+        // shows), settlements last
+        const inGroup = lenses
+            .filter((candidate) => (candidate.group ?? 'other') === group)
+            .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+        for (const lens of inGroup) {
             const option = document.createElement('option');
             option.value = lens.id;
             option.textContent = `${lens.titles[lang]} · ${lens.year}`;

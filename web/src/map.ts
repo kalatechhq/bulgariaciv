@@ -377,10 +377,10 @@ export class HexMap {
             ...levelZoom('settlement'),
             layout: { visibility: 'visible' },
             paint: {
-                'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 4],
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 5],
                 'circle-color': '#6b655a',
                 'circle-stroke-color': '#f7f6f2',
-                'circle-stroke-width': 0.5,
+                'circle-stroke-width': 0.7,
                 'circle-opacity': fadeOpacity('settlement')
             }
         });
@@ -436,6 +436,14 @@ export class HexMap {
             stops.push(v, scale(v));
         }
         const colorExpression = stops as unknown as ExpressionSpecification;
+        // Settlement lens circles scale with sqrt(value): big cities visibly
+        // larger than villages, without letting Sofia swallow the map.
+        const radiusScale = 5.5 / Math.sqrt(Math.max(domain[1], 1));
+        const settlementRadius = [
+            '+',
+            ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 5],
+            ['*', ['sqrt', ['coalesce', ['get', 'value'], 0]], radiusScale]
+        ] as unknown as ExpressionSpecification;
         const fillId = `${level}-lens-fill`;
         const hatchId = `${level}-lens-hatch`;
         const hoverId = `${level}-lens-hover`;
@@ -458,10 +466,10 @@ export class HexMap {
                     ...common,
                     type: 'circle',
                     paint: {
-                        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 6],
+                        'circle-radius': settlementRadius,
                         'circle-color': colorExpression,
                         'circle-stroke-color': '#f7f6f2',
-                        'circle-stroke-width': 0.5,
+                        'circle-stroke-width': 0.7,
                         'circle-opacity': fadeOpacity(level)
                     }
                 });
@@ -502,7 +510,7 @@ export class HexMap {
                     ...zoom,
                     layout: { visibility: 'visible' },
                     paint: {
-                        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 5, 14, 8],
+                        'circle-radius': ['+', settlementRadius, 2],
                         'circle-color': 'rgba(0,0,0,0)',
                         'circle-stroke-color': hoverLineColorExpression(),
                         'circle-stroke-width': hoverLineWidthExpression(),
