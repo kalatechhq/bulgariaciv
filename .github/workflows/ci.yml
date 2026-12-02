@@ -58,14 +58,13 @@ jobs:
           chmod 600 ~/.ssh/hexbg_pages
           ssh-keyscan codeberg.org >> ~/.ssh/known_hosts
           rm -rf /tmp/hexbg-pages
-          git clone --branch pages git@codeberg.org:kkrastev/hexbg_pages.git /tmp/hexbg-pages 2>/dev/null || {
+          if ! git clone --branch pages git@codeberg.org:kkrastev/hexbg_pages.git /tmp/hexbg-pages 2>/dev/null; then
             git init /tmp/hexbg-pages
-            cd /tmp/hexbg-pages
-            git checkout -b pages
-            git remote add origin git@codeberg.org:kkrastev/hexbg_pages.git
-          }
-          cp -r web/dist/. /tmp/hexbg-pages/
-          cd /tmp/hexbg-pages
-          git add -A
-          git -c user.email=ci@kalatech.net -c user.name=ci commit -m "Publish HexBG [skip ci]" || echo "no changes to publish"
-          git push origin pages
+            git -C /tmp/hexbg-pages checkout -b pages
+            git -C /tmp/hexbg-pages remote add origin git@codeberg.org:kkrastev/hexbg_pages.git
+          fi
+          cp -r "$GITHUB_WORKSPACE/web/dist/." /tmp/hexbg-pages/
+          git -C /tmp/hexbg-pages add -A
+          git -C /tmp/hexbg-pages -c user.email=ci@kalatech.net -c user.name=ci commit -m "Publish HexBG [skip ci]" || echo "no changes to publish"
+          git -C /tmp/hexbg-pages push origin pages
+          exit 0
