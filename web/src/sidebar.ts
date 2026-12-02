@@ -21,12 +21,20 @@ export interface SidebarHeadline {
     label: string;
 }
 
+export interface SelectedFeature {
+    name: string;
+    value: number | null;
+    unit: string | null;
+    format: ValueFormat;
+}
+
 export interface SidebarModel {
     lang: Lang;
     provenanceOpen: boolean;
     summary: Summary | null;
     format: ValueFormat;
     headline: SidebarHeadline | null;
+    selected: SelectedFeature | null;
     extremes: Extremes | null;
     extremesAmong: string | null;
     extremesUnit: string | null;
@@ -228,6 +236,24 @@ export function renderSidebar(container: HTMLElement, model: SidebarModel, callb
         scope.append(headline);
     }
     container.append(scope);
+
+    if (model.selected) {
+        const section = document.createElement('section');
+        section.className = 'selected';
+        const name = document.createElement('div');
+        name.className = 'selected-name';
+        name.textContent = model.selected.name;
+        section.append(name);
+        if (model.selected.value !== null) {
+            const value = document.createElement('div');
+            value.className = 'selected-value';
+            const formatted = formatLensValue(lang, model.selected.value, model.selected.format);
+            value.textContent =
+                model.selected.format === 'percent' || !model.selected.unit ? formatted : `${formatted} ${model.selected.unit}`;
+            section.append(value);
+        }
+        container.append(section);
+    }
 
     if (model.extremes && model.extremesAmong) {
         const section = document.createElement('section');

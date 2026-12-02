@@ -10,7 +10,7 @@ import { DEFAULT_LANG, LANG_STORAGE_KEY, t, type Lang } from './i18n';
 
 import { loadManifest, provenanceForSources, type Manifest } from './manifest';
 
-import { loadLens, loadLensIndex, type LensDefinition, type LensIndexEntry } from './lenses';
+import { lensValue, loadLens, loadLensIndex, type LensDefinition, type LensIndexEntry } from './lenses';
 
 import { LEVEL_FLY_ZOOM, levelAtZoom, type Level } from './levels';
 
@@ -61,6 +61,7 @@ interface State {
     marker: maplibregl.Marker | null;
     zoomSuppress: boolean;
     cityLabels: CityLabels | null;
+    selected: { level: Level; key: string } | null;
 }
 
 const state: State = {
@@ -76,7 +77,8 @@ const state: State = {
     activeLevel: 'auto',
     marker: null,
     zoomSuppress: false,
-    cityLabels: null
+    cityLabels: null,
+    selected: null
 };
 
 function loadLang(): Lang {
@@ -178,6 +180,21 @@ function legendModel(): LegendModel | null {
     };
 }
 
+function selectedModel(): { name: string; value: number | null; unit: string | null; format: 'number' | 'percent' } | null {
+    const selected = state.selected;
+    if (!selected) {
+        return null;
+    }
+    const lens = state.activeLens;
+    const value = lens && lens.level === selected.level ? lensValue(lens, selected.key) : null;
+    return {
+        name: nameOf(selected.level, selected.key),
+        value,
+        unit: lens ? lens.unit[state.lang] : null,
+        format: lens?.format ?? 'number'
+    };
+}
+
 function sidebarModel() {
     const lens = state.activeLens;
     const headline = headlineModel();
@@ -194,6 +211,7 @@ function sidebarModel() {
         summary: state.summary,
         format: lens?.format ?? 'number',
         headline,
+        selected: selectedModel(),
         ...extremesModel,
         searchIndex: state.searchIndex
     };
@@ -396,6 +414,10 @@ async function initMap(canvas: HTMLElement, tooltip: HTMLElement): Promise<void>
         state.summary = summary;
         state.searchIndex = buildSearchIndex(baseData);
         state.hexMap = new HexMap(canvas, tooltip, baseData, tooltipText);
+        state.hexMap.setOnSelect((level, key) => {
+            state.selected = level ? { level, key } : null;
+            renderSidebarView();
+        });
         state.cityLabels = new CityLabels(
             document.getElementById('city-labels') as HTMLElement,
             state.hexMap.map,

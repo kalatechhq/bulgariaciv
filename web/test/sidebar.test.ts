@@ -56,6 +56,7 @@ function model(overrides: Partial<SidebarModel> = {}): SidebarModel {
         provenanceOpen: false,
         summary,
         format: 'number',
+        selected: null,
         headline: { value: 57.9, format: 'number', color: '#123456', unit: 'people/km²', label: 'Population density' },
         extremes: {
             highest: [{ key: 'm1', name: 'Velingrad', value: 328.9 }],
@@ -149,6 +150,20 @@ describe('renderSidebar', () => {
         expect(sidebar.querySelector('.headline-value')?.textContent).toBe('71%');
         const values = [...sidebar.querySelectorAll('.extreme-value')].map((el) => el.textContent);
         expect(values).toEqual(['100%', '50%']);
+    });
+
+    it('renders the clicked feature selection with its percent value', () => {
+        const sidebar = document.createElement('aside');
+        renderSidebar(
+            sidebar,
+            model({
+                format: 'percent',
+                selected: { name: 'h27-9', value: 0.95, unit: 'share of valid votes', format: 'percent' }
+            }),
+            noopCallbacks()
+        );
+        expect(sidebar.querySelector('.selected-name')?.textContent).toBe('h27-9');
+        expect(sidebar.querySelector('.selected-value')?.textContent).toBe('95%');
     });
 
     it('shows the no-matches note for a query with no hits', () => {
