@@ -200,9 +200,8 @@ describe('HexMap interactions', () => {
         state.handlers['click']?.({ point: { x: 10, y: 10 } });
         // dedicated highlight source carries the clicked geometry…
         expect(selectionData().features).toHaveLength(1);
-        // …and the outline/halo fade in via paint properties
+        // …and the outline fades in via paint properties
         expect(state.paintProps['selection-outline']?.['line-opacity']).toBe(1);
-        expect(state.paintProps['selection-halo']?.['line-opacity']).toBe(0.22);
         // pinned card with a close button; hover accent cleared on the feature
         expect(tooltip.classList.contains('pinned')).toBe(true);
         expect(tooltip.querySelector('.tooltip-close')).not.toBeNull();

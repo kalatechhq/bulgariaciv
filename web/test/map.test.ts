@@ -144,9 +144,7 @@ describe('HexMap', () => {
             'hex-fill': { maxzoom: 8.4 },
             'settlement-points': { minzoom: 9.6 },
             // click-selection highlight layers (own source, no zoom limits)
-            'selection-halo': {},
             'selection-outline': {},
-            'selection-halo-point': {},
             'selection-outline-point': {}
         };
         expect(maplibreMock.addedLayers.map((layer) => layer.id).sort()).toEqual(Object.keys(expectedZoom).sort());

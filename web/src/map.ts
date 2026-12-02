@@ -230,13 +230,13 @@ export interface MapLabels {
     closeLabel(): string;
 }
 
-// Dedicated top-most highlight for the clicked feature: a halo + thick
-// FlagGreen outline on the feature's own geometry, faded in/out with paint
-// transitions so the selection appears smoothly. Kept in its own source so
-// it works regardless of lens-layer stacking or feature-id coercion.
+// Dedicated top-most highlight for the clicked feature: a thick FlagGreen
+// outline on the feature's own geometry, faded in/out with paint transitions
+// so the selection appears smoothly. Kept in its own source so it works
+// regardless of lens-layer stacking or feature-id coercion.
 const SELECTION_SOURCE = 'selection-highlight';
 
-const SELECTION_LAYER_IDS = ['selection-halo', 'selection-outline', 'selection-halo-point', 'selection-outline-point'] as const;
+const SELECTION_LAYER_IDS = ['selection-outline', 'selection-outline-point'] as const;
 
 export class HexMap {
     readonly map: maplibregl.Map;
@@ -402,9 +402,7 @@ export class HexMap {
         const pointFilter = ['==', ['geometry-type'], 'Point'] as unknown as maplibregl.FilterSpecification;
         const transition = { duration: 220, delay: 0 };
         const defs: Record<string, unknown>[] = [
-            { id: 'selection-halo', type: 'line', filter: polyFilter, paint: { 'line-color': FlagGreen, 'line-width': 9, 'line-opacity': 0, 'line-opacity-transition': transition } },
             { id: 'selection-outline', type: 'line', filter: polyFilter, paint: { 'line-color': FlagGreen, 'line-width': 3.5, 'line-opacity': 0, 'line-opacity-transition': transition } },
-            { id: 'selection-halo-point', type: 'circle', filter: pointFilter, paint: { 'circle-radius': 12, 'circle-color': FlagGreen, 'circle-opacity': 0, 'circle-opacity-transition': transition } },
             { id: 'selection-outline-point', type: 'circle', filter: pointFilter, paint: { 'circle-radius': 7, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': FlagGreen, 'circle-stroke-width': 3, 'circle-opacity': 0, 'circle-opacity-transition': transition } }
         ];
         for (const def of defs) {
@@ -439,9 +437,7 @@ export class HexMap {
         const on = geometry !== null;
         this.selectionAnchor = on ? anchor : null;
         const map = this.map;
-        map.setPaintProperty('selection-halo', 'line-opacity', on ? 0.22 : 0);
         map.setPaintProperty('selection-outline', 'line-opacity', on ? 1 : 0);
-        map.setPaintProperty('selection-halo-point', 'circle-opacity', on ? 0.25 : 0);
         map.setPaintProperty('selection-outline-point', 'circle-opacity', on ? 1 : 0);
         if (on && anchor) {
             this.repositionPinnedCard();
