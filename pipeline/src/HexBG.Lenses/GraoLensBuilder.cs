@@ -159,6 +159,7 @@ public static class GraoLensBuilder
                 palette = "viridis",
                 titles = new { bg = titleBg, en = titleEn },
                 unit = new { bg = "души", en = "people" },
+                group = "population",
                 sourceIds = new[] { SourceRegistry.GraoSettlements20260915Id },
                 file,
                 values,

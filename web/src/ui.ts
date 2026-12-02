@@ -1,6 +1,13 @@
-// Header, hash routing views and the lens switcher. Routing: '#/' is the
-// map view, '#/about' the About page.
+// Header (About page), hash routing views, the lens dropdown and the level
+// pills. Routing: '#/' is the map view, '#/about' the About page. On the map
+// view the header stays empty (CSS hides it) and the sidebar carries the
+// brand, language, provenance and search controls.
 import { about, LANGS, t, type Lang } from './i18n';
+
+import { LEVELS, type Level } from './levels';
+// LEVELS is ordered coarsest-first (hex, adm1, adm2, settlement), which is
+// also the within-group display order of the lens dropdown.
+
 import type { LensIndexEntry } from './lenses';
 
 export type Route = 'map' | 'about';
@@ -12,10 +19,15 @@ export function currentRoute(): Route {
 export interface MapViewElements {
     view: HTMLElement;
     canvas: HTMLElement;
+    sidebar: HTMLElement;
+    sidebarToggle: HTMLButtonElement;
     lensBar: HTMLElement;
+    levelPills: HTMLElement;
     legend: HTMLElement;
     panel: HTMLElement;
     tooltip: HTMLElement;
+    attribution: HTMLElement;
+    labels: HTMLElement;
 }
 
 // Builds the map view skeleton once and reuses it on later renders: the
@@ -33,10 +45,15 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
         return {
             view: existing,
             canvas: existing.querySelector<HTMLElement>('#map-canvas') as HTMLElement,
+            sidebar: existing.querySelector<HTMLElement>('#sidebar') as HTMLElement,
+            sidebarToggle: existing.querySelector<HTMLButtonElement>('#sidebar-toggle') as HTMLButtonElement,
             lensBar: existing.querySelector<HTMLElement>('#lens-bar') as HTMLElement,
+            levelPills: existing.querySelector<HTMLElement>('#level-pills') as HTMLElement,
             legend: existing.querySelector<HTMLElement>('#legend') as HTMLElement,
             panel: existing.querySelector<HTMLElement>('#provenance-panel') as HTMLElement,
-            tooltip: existing.querySelector<HTMLElement>('#map-tooltip') as HTMLElement
+            tooltip: existing.querySelector<HTMLElement>('#map-tooltip') as HTMLElement,
+            attribution: existing.querySelector<HTMLElement>('#attribution-bar') as HTMLElement,
+            labels: existing.querySelector<HTMLElement>('#city-labels') as HTMLElement
         };
     }
     main.replaceChildren();
@@ -44,8 +61,26 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     view.id = 'map-view';
     const canvas = document.createElement('div');
     canvas.id = 'map-canvas';
+    const sidebar = document.createElement('aside');
+    sidebar.id = 'sidebar';
+    const sidebarToggle = document.createElement('button');
+    sidebarToggle.type = 'button';
+    sidebarToggle.id = 'sidebar-toggle';
+    sidebarToggle.textContent = '☰';
+    sidebarToggle.setAttribute('aria-controls', 'sidebar');
+    sidebarToggle.setAttribute('aria-expanded', 'false');
+    sidebarToggle.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('open');
+        sidebarToggle.setAttribute('aria-expanded', String(open));
+        sidebarToggle.textContent = open ? '✕' : '☰';
+    });
+    const topBar = document.createElement('div');
+    topBar.id = 'top-bar';
     const lensBar = document.createElement('div');
     lensBar.id = 'lens-bar';
+    const levelPills = document.createElement('div');
+    levelPills.id = 'level-pills';
+    topBar.append(lensBar, levelPills);
     const legend = document.createElement('div');
     legend.id = 'legend';
     const panel = document.createElement('aside');
@@ -53,17 +88,21 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     panel.hidden = true;
     const tooltip = document.createElement('div');
     tooltip.id = 'map-tooltip';
-    view.append(canvas, lensBar, legend, panel, tooltip);
+    const attribution = document.createElement('div');
+    attribution.id = 'attribution-bar';
+    const labels = document.createElement('div');
+    labels.id = 'city-labels';
+    view.append(canvas, labels, sidebarToggle, sidebar, topBar, legend, panel, tooltip, attribution);
     main.append(view);
-    return { view, canvas, lensBar, legend, panel, tooltip };
+    return { view, canvas, sidebar, sidebarToggle, lensBar, levelPills, legend, panel, tooltip, attribution, labels };
 }
 
 export interface HeaderCallbacks {
     onLangChange(lang: Lang): void;
-    onProvenanceToggle(): void;
-    provenanceOpen: boolean;
 }
 
+// Slim top bar, rendered on the About page only; on the map view the header
+// element stays empty and CSS hides it.
 export function renderHeader(container: HTMLElement, lang: Lang, route: Route, callbacks: HeaderCallbacks): void {
     container.replaceChildren();
     const title = document.createElement('span');
@@ -79,6 +118,7 @@ export function renderHeader(container: HTMLElement, lang: Lang, route: Route, c
     aboutLink.className = 'nav-link';
     aboutLink.href = '#/about';
     aboutLink.textContent = t(lang, 'navAbout');
+    aboutLink.setAttribute('aria-current', route === 'about' ? 'page' : 'false');
 
     const langGroup = document.createElement('span');
     langGroup.setAttribute('aria-label', t(lang, 'langToggleLabel'));
@@ -92,59 +132,110 @@ export function renderHeader(container: HTMLElement, lang: Lang, route: Route, c
     }
 
     nav.append(mapLink, aboutLink, langGroup);
-    if (route === 'map') {
-        const provenanceButton = document.createElement('button');
-        provenanceButton.type = 'button';
-        provenanceButton.textContent = t(lang, 'provenance');
-        provenanceButton.setAttribute('aria-pressed', String(callbacks.provenanceOpen));
-        provenanceButton.addEventListener('click', callbacks.onProvenanceToggle);
-        nav.append(provenanceButton);
-    }
     container.append(title, nav);
 }
 
-export interface LensBarCallbacks {
+export interface LensSelectCallbacks {
     onLensSelect(lens: LensIndexEntry | null): void;
 }
 
-export function renderLensBar(
+// Lens groups in display order: generic demographic/economic lenses first,
+// elections last; unknown groups after, alphabetically.
+const GROUP_ORDER = ['population', 'economy', 'elections'];
+
+const GROUP_LABEL_KEYS: Record<string, string> = {
+    population: 'groupPopulation',
+    economy: 'groupEconomy',
+    elections: 'groupElections',
+    other: 'groupOther'
+};
+
+function groupLabel(lang: Lang, group: string): string {
+    const key = GROUP_LABEL_KEYS[group];
+    return key ? t(lang, key) : group;
+}
+
+function orderedGroups(lenses: LensIndexEntry[]): string[] {
+    const groups = [...new Set(lenses.map((lens) => lens.group ?? 'other'))];
+    return groups.sort((a, b) => {
+        const ia = GROUP_ORDER.indexOf(a);
+        const ib = GROUP_ORDER.indexOf(b);
+        if (ia !== -1 || ib !== -1) {
+            return (ia === -1 ? GROUP_ORDER.length : ia) - (ib === -1 ? GROUP_ORDER.length : ib);
+        }
+        return a.localeCompare(b);
+    });
+}
+
+// The lens picker is a dropdown grouped by lens group (population, economy,
+// elections, …): with a dozen lenses a flat list is hard to scan. The year
+// rides along in each option label.
+export function renderLensSelect(
     container: HTMLElement,
     lang: Lang,
     lenses: LensIndexEntry[],
     activeLensId: string | null,
-    callbacks: LensBarCallbacks
+    callbacks: LensSelectCallbacks
 ): void {
     container.replaceChildren();
-    const heading = document.createElement('div');
-    heading.style.fontWeight = '600';
-    heading.textContent = t(lang, 'lensesHeading');
-    container.append(heading);
-    if (lenses.length === 0) {
-        const empty = document.createElement('div');
-        empty.id = 'lens-empty';
-        empty.textContent = t(lang, 'emptyLenses');
-        container.append(empty);
-        return;
+    const select = document.createElement('select');
+    select.className = 'lens-select';
+    select.setAttribute('aria-label', t(lang, 'lensSelectLabel'));
+    const noneOption = document.createElement('option');
+    noneOption.value = '';
+    noneOption.textContent = t(lang, 'noLens');
+    select.append(noneOption);
+    for (const group of orderedGroups(lenses)) {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = groupLabel(lang, group);
+        // within a group: the coarsest level first (what the country view
+        // shows), settlements last
+        const inGroup = lenses
+            .filter((candidate) => (candidate.group ?? 'other') === group)
+            .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+        for (const lens of inGroup) {
+            const option = document.createElement('option');
+            option.value = lens.id;
+            option.textContent = `${lens.titles[lang]} · ${lens.year}`;
+            optgroup.append(option);
+        }
+        select.append(optgroup);
     }
-    const noneButton = document.createElement('button');
-    noneButton.type = 'button';
-    noneButton.className = 'lens-button';
-    noneButton.setAttribute('aria-pressed', String(activeLensId === null));
-    noneButton.textContent = t(lang, 'noLens');
-    noneButton.addEventListener('click', () => callbacks.onLensSelect(null));
-    container.append(noneButton);
-    for (const lens of lenses) {
+    select.value = activeLensId ?? '';
+    select.disabled = lenses.length === 0;
+    select.addEventListener('change', () => {
+        const id = select.value;
+        callbacks.onLensSelect(id === '' ? null : (lenses.find((lens) => lens.id === id) ?? null));
+    });
+    container.append(select);
+}
+
+export type LevelChoice = 'auto' | Level;
+
+export interface LevelPillsCallbacks {
+    onLevel(level: LevelChoice): void;
+}
+
+// Auto refits the whole country; a level pill flies the map into that level's
+// zoom band (the levels themselves are zoom-driven, see levels.ts).
+export function renderLevelPills(
+    container: HTMLElement,
+    lang: Lang,
+    active: LevelChoice,
+    callbacks: LevelPillsCallbacks
+): void {
+    container.replaceChildren();
+    const choices: { value: LevelChoice; label: string }[] = [
+        { value: 'auto', label: t(lang, 'levelAuto') },
+        ...LEVELS.map((level) => ({ value: level as LevelChoice, label: levelName(lang, level) }))
+    ];
+    for (const choice of choices) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'lens-button';
-        button.setAttribute('aria-pressed', String(lens.id === activeLensId));
-        const title = document.createElement('span');
-        title.textContent = lens.titles[lang];
-        const year = document.createElement('span');
-        year.className = 'lens-year';
-        year.textContent = `${t(lang, 'yearLabel')} ${lens.year}`;
-        button.append(title, year);
-        button.addEventListener('click', () => callbacks.onLensSelect(lens));
+        button.className = 'level-pill';
+        button.textContent = choice.label;
+        button.setAttribute('aria-pressed', String(choice.value === active));
+        button.addEventListener('click', () => callbacks.onLevel(choice.value));
         container.append(button);
     }
 }

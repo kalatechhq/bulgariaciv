@@ -11,6 +11,7 @@ public sealed record LensDefinition(
     string Palette,
     BilingualText Titles,
     BilingualText Unit,
+    string Group,
     IReadOnlyList<string> SourceIds,
     string File,
     IReadOnlyDictionary<string, double?> Values);

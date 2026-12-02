@@ -1,9 +1,12 @@
 :root {
     --flag-green: #00966E;
+    --flag-red: #D62612;
     --ink: #1d2733;
     --paper: #f7f6f2;
     --panel: #ffffff;
     --line: #d8d4c8;
+    --muted: #6f6a5e;
+    --shadow: 0 1px 2px rgba(29, 39, 51, 0.08), 0 4px 16px rgba(29, 39, 51, 0.12);
 }
 
 * {
@@ -15,6 +18,11 @@ body {
     margin: 0;
     padding: 0;
     height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
     background: var(--paper);
     color: var(--ink);
     font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
@@ -29,6 +37,10 @@ body {
     padding: 0.5rem 1rem;
     background: var(--panel);
     border-bottom: 1px solid var(--line);
+}
+
+#app-header:empty {
+    display: none;
 }
 
 #app-header .app-title {
@@ -48,7 +60,7 @@ body {
     font: inherit;
     padding: 0.3rem 0.7rem;
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: 999px;
     background: var(--panel);
     color: var(--ink);
     cursor: pointer;
@@ -63,7 +75,8 @@ body {
 
 #app-main {
     position: relative;
-    height: calc(100% - 3.1rem);
+    flex: 1;
+    min-height: 0;
 }
 
 #map-view {
@@ -76,89 +89,509 @@ body {
     inset: 0;
 }
 
-#lens-bar {
+#city-labels {
     position: absolute;
-    top: 0.6rem;
-    left: 0.6rem;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    max-width: min(20rem, calc(100vw - 1.2rem));
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
 }
 
-#lens-bar .lens-button {
-    font: inherit;
-    text-align: left;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--line);
+#city-labels .city-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.78);
     border-radius: 4px;
+    padding: 0 0.3rem;
+    white-space: nowrap;
+}
+
+/* ---- left sidebar card ---- */
+
+#sidebar {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    bottom: 2.4rem;
+    z-index: 2;
+    width: min(21rem, calc(100vw - 1.5rem));
+    overflow-y: auto;
+    overflow-x: hidden;
     background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 0.9rem 1rem 1rem;
+}
+
+#sidebar .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
+}
+
+#sidebar .brand-logo {
+    flex: none;
+    display: flex;
+    align-items: center;
+}
+
+#sidebar .brand-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 7rem;
+    min-width: 0;
+}
+
+#sidebar .brand-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+#sidebar .brand-tagline {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.3;
+}
+
+#sidebar .brand-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: none;
+}
+
+#sidebar .brand-actions .nav-link {
+    font-size: 0.85rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--panel);
+}
+
+#sidebar .brand-actions .nav-link:hover {
+    border-color: var(--flag-green);
+    color: var(--flag-green);
+}
+
+#sidebar .lang-pills {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+#sidebar .lang-pills button {
+    font: inherit;
+    font-size: 0.8rem;
+    border: 0;
+    background: var(--panel);
+    color: var(--ink);
+    padding: 0.25rem 0.55rem;
     cursor: pointer;
 }
 
-#lens-bar .lens-button[aria-pressed="true"] {
-    border-color: var(--flag-green);
-    box-shadow: 0 0 0 1px var(--flag-green);
+#sidebar .lang-pills button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--panel);
 }
 
-#lens-bar .lens-year {
-    opacity: 0.75;
-    font-size: 0.85em;
-    margin-left: 0.4rem;
-}
-
-#lens-empty {
-    padding: 0.4rem 0.6rem;
+#sidebar .provenance-toggle {
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
     background: var(--panel);
-    border: 1px dashed var(--line);
-    border-radius: 4px;
+    color: var(--ink);
+    cursor: pointer;
 }
+
+#sidebar .provenance-toggle[aria-pressed="true"] {
+    background: var(--flag-green);
+    border-color: var(--flag-green);
+    color: #ffffff;
+}
+
+/* ---- search ---- */
+
+#sidebar .search {
+    margin-top: 0.8rem;
+    position: relative;
+}
+
+#sidebar .search-input {
+    width: 100%;
+    font: inherit;
+    padding: 0.45rem 0.7rem 0.45rem 2rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236f6a5e' stroke-width='2.4'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") no-repeat 0.55rem center;
+    color: var(--ink);
+}
+
+#sidebar .search-input:focus {
+    outline: 2px solid var(--flag-green);
+    outline-offset: 1px;
+}
+
+#sidebar .search-results {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+}
+
+#sidebar .search-result {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    font: inherit;
+    text-align: left;
+    border: 0;
+    background: none;
+    padding: 0.3rem 0.45rem;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--ink);
+}
+
+#sidebar .search-result:hover {
+    background: var(--paper);
+}
+
+#sidebar .search-result-kind {
+    color: var(--muted);
+    font-size: 0.8rem;
+    flex: none;
+}
+
+#sidebar .search-empty {
+    padding: 0.3rem 0.45rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* ---- scope / headline / extremes ---- */
+
+#sidebar .scope {
+    margin-top: 1rem;
+}
+
+#sidebar .scope-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+#sidebar .country-name {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+}
+
+#sidebar .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    font-size: 0.92rem;
+}
+
+#sidebar .stat-label {
+    color: var(--muted);
+}
+
+#sidebar .stat-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#sidebar .headline {
+    margin-top: 0.7rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 0.55rem;
+    row-gap: 0.05rem;
+    align-items: center;
+}
+
+#sidebar .headline-swatch {
+    grid-row: 1 / 3;
+    width: 1.05rem;
+    height: 2.3rem;
+    border-radius: 5px;
+    border: 1px solid rgba(29, 39, 51, 0.25);
+}
+
+#sidebar .headline-value {
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+#sidebar .headline-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.3;
+}
+
+#sidebar .selected {
+    margin-top: 1rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.7rem;
+}
+
+#sidebar .selected-name {
+    font-weight: 700;
+    font-size: 1.05rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#sidebar .selected-value {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.15rem;
+}
+
+#sidebar .extremes {
+    margin-top: 1.1rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.7rem;
+}
+
+#sidebar .extremes-heading {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+#sidebar .extremes-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.1rem;
+}
+
+#sidebar .extremes-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+    margin-top: 0.5rem;
+}
+
+#sidebar .extreme-column-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+#sidebar .extreme-column ol {
+    list-style: none;
+    margin: 0.2rem 0 0;
+    padding: 0;
+}
+
+#sidebar .extreme-column li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.16rem 0;
+    font-size: 0.88rem;
+    min-width: 0;
+}
+
+#sidebar .extreme-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#sidebar .extreme-value {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+}
+
+#sidebar .map-hint {
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 0.6rem;
+}
+
+/* ---- top overlays: one flex bar so the lens dropdown and the level pills
+       can never overlap, at any width ---- */
+
+#top-bar {
+    position: absolute;
+    top: 0.75rem;
+    left: calc(min(21rem, calc(100vw - 1.5rem)) + 1.5rem);
+    right: 0.75rem;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+#lens-bar {
+    flex: 1 1 16rem;
+    min-width: 0;
+    max-width: 26rem;
+}
+
+#lens-bar .lens-select {
+    font: inherit;
+    font-weight: 600;
+    width: 100%;
+    padding: 0.45rem 2rem 0.45rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231d2733' stroke-width='2.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+}
+
+#lens-bar .lens-select:focus {
+    outline: 2px solid var(--flag-green);
+    outline-offset: 1px;
+}
+
+#level-pills {
+    flex: none;
+    margin-left: auto;
+    max-width: 55%;
+    overflow-x: auto;
+    display: flex;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+}
+
+#level-pills .level-pill {
+    font: inherit;
+    font-size: 0.85rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ink);
+    padding: 0.3rem 0.65rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#level-pills .level-pill:hover {
+    background: var(--paper);
+}
+
+#level-pills .level-pill[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--panel);
+}
+
+/* ---- legend card ---- */
 
 #legend {
     position: absolute;
-    right: 0.6rem;
-    bottom: 2.2rem;
+    right: 0.75rem;
+    bottom: 2.4rem;
     z-index: 2;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.5rem 0.7rem;
-    max-width: 16rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 0.7rem 0.8rem;
+    width: min(18.5rem, calc(100vw - 1.5rem));
+}
+
+/* no lens active -> no legend card at all, not an empty box */
+#legend:empty {
+    display: none;
+}
+
+#legend .legend-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6rem;
 }
 
 #legend .legend-title {
     font-weight: 600;
-    margin-bottom: 0.3rem;
+    font-size: 0.95rem;
+    line-height: 1.25;
 }
 
 #legend .legend-year {
-    opacity: 0.75;
-    font-size: 0.85em;
+    color: var(--muted);
+    font-size: 0.78rem;
+    flex: none;
+}
+
+#legend .legend-sources {
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 0.15rem;
 }
 
 #legend svg {
     display: block;
+    margin-top: 0.45rem;
+    max-width: 100%;
 }
 
 #legend .legend-row {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.3rem;
+    margin-top: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--muted);
 }
+
+/* ---- provenance panel, tooltip, attribution ---- */
 
 #provenance-panel {
     position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
+    top: 3.4rem;
+    right: 0.75rem;
     z-index: 3;
-    width: min(24rem, calc(100vw - 1.2rem));
-    max-height: calc(100% - 1.2rem);
+    width: min(24rem, calc(100vw - 1.5rem));
+    max-height: calc(100% - 4.2rem);
     overflow: auto;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
     padding: 0.7rem 0.9rem;
 }
 
@@ -199,11 +632,40 @@ body {
     pointer-events: none;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.25rem 0.5rem;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 0.25rem 0.55rem;
     font-size: 0.9rem;
     display: none;
 }
+
+#map-tooltip div:first-child {
+    font-weight: 600;
+}
+
+#map-tooltip div + div {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#attribution-bar {
+    position: absolute;
+    left: 0.5rem;
+    bottom: 0.3rem;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 5px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    max-width: calc(100vw - 12rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- about page ---- */
 
 #about-view {
     position: absolute;
@@ -239,14 +701,93 @@ body {
     font-size: 0.75rem;
 }
 
-@media (max-width: 40rem) {
-    #app-header {
-        gap: 0.4rem 0.6rem;
-        padding: 0.4rem 0.6rem;
+/* ---- sidebar toggle (mobile only) ---- */
+
+#sidebar-toggle {
+    display: none;
+}
+
+/* ---- small screens ---- */
+
+@media (max-width: 46rem) {
+    /* top row: menu toggle + lens dropdown */
+    #sidebar-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 9; /* above the open sidebar sheet, so it can close it */
+        width: 2.4rem;
+        height: 2.4rem;
+        font-size: 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        cursor: pointer;
     }
 
+    /* top bar starts right of the menu toggle; lens dropdown and pills each
+       get their own full row, so they never overlap */
+    #top-bar {
+        top: 0.5rem;
+        left: 3.4rem;
+        right: 0.5rem;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    #lens-bar {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    #level-pills {
+        flex: 1 1 100%;
+        max-width: none;
+        margin-left: 0;
+    }
+
+    /* sidebar is a collapsible top sheet, hidden until the toggle opens it */
+    #sidebar {
+        display: none;
+        top: 0.5rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: auto;
+        width: auto;
+        max-height: 46%;
+        z-index: 7;
+    }
+
+    #sidebar.open {
+        display: block;
+    }
+
+    #provenance-panel {
+        top: 3.5rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        width: auto;
+        max-height: 52%;
+        z-index: 8;
+    }
+
+    /* bottom sheet: legend, attribution strip below it */
     #legend {
-        bottom: 2.6rem;
-        max-width: 12rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 2rem;
+        width: auto;
+        max-height: 36%;
+        overflow-y: auto;
+    }
+
+    #attribution-bar {
+        right: 0.5rem;
+        max-width: calc(100vw - 1rem);
     }
 }

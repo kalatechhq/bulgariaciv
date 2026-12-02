@@ -24,6 +24,7 @@ public static class LensWriter
             lens.Palette,
             Titles = lens.Titles,
             Unit = lens.Unit,
+            lens.Group,
             lens.SourceIds,
             lens.File,
             Values = lens.Values,

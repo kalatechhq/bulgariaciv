@@ -9,7 +9,7 @@
 import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
-import type { Level } from './levels';
+import { LEVEL_ZOOM_BANDS, type Level } from './levels';
 import { buildScale, FlagGreen } from './palettes';
 import { lensValue, type LensDefinition } from './lenses';
 
@@ -19,6 +19,7 @@ export interface SpineSettlement {
     nameEn: string;
     lon?: number;
     lat?: number;
+    kind?: number;
 }
 
 export interface BaseData {
@@ -68,7 +69,7 @@ export async function loadBaseData(fetchFn: FetchFn = fetch): Promise<BaseData> 
                 type: 'Feature',
                 id: s.ekatte,
                 geometry,
-                properties: { ekatte: s.ekatte, name: s.name, nameEn: s.nameEn }
+                properties: { ekatte: s.ekatte, name: s.name, nameEn: s.nameEn, kind: s.kind }
             };
         });
     return {
@@ -94,17 +95,70 @@ const LEVEL_KEY_PROP: Record<Level, string> = {
     settlement: 'ekatte'
 };
 
+// Outline accent: FlagGreen on hover and on click-selection.
+function hoverOutlineExpression(base: string): string {
+    return [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false],
+        FlagGreen,
+        ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, base]
+    ] as unknown as string;
+}
+
+function hoverLineColorExpression(): ExpressionSpecification {
+    return [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false],
+        FlagGreen,
+        ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)']
+    ] as unknown as ExpressionSpecification;
+}
+
+function hoverLineWidthExpression(): ExpressionSpecification {
+    return [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false],
+        3,
+        ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
+    ] as unknown as ExpressionSpecification;
+}
+
+// Levels switch by zoom, but not abruptly: each level's hard band is widened
+// by FADE zoom units on each side and its layers cross-fade with a
+// zoom-interpolated opacity, so e.g. hexes fade out while districts fade in
+// instead of disappearing at a hard cutoff. The nominal bands (levels.ts)
+// still drive the level pills.
+const LEVEL_FADE = 0.9;
+
 function levelZoom(level: Level): { minzoom?: number; maxzoom?: number } {
+    const band = LEVEL_ZOOM_BANDS[level];
     switch (level) {
         case 'hex':
-            return { maxzoom: 7.5 };
-        case 'adm1':
-            return { minzoom: 7.5, maxzoom: 9 };
-        case 'adm2':
-            return { minzoom: 9, maxzoom: 10.5 };
+            return { maxzoom: band[1] + LEVEL_FADE };
         case 'settlement':
-            return { minzoom: 10.5 };
+            return { minzoom: band[0] - LEVEL_FADE };
+        default:
+            return { minzoom: band[0] - LEVEL_FADE, maxzoom: band[1] + LEVEL_FADE };
     }
+}
+
+function fadeOpacity(level: Level): ExpressionSpecification {
+    const zoom = levelZoom(level);
+    const lo = zoom.minzoom ?? 0;
+    const hi = zoom.maxzoom ?? 22;
+    return [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        lo,
+        0,
+        lo + LEVEL_FADE,
+        1,
+        hi - LEVEL_FADE,
+        1,
+        hi,
+        0
+    ] as unknown as ExpressionSpecification;
 }
 
 function makeHatchImage(): { width: number; height: number; data: Uint8ClampedArray } {
@@ -131,7 +185,7 @@ function makeHatchImage(): { width: number; height: number; data: Uint8ClampedAr
     return { width: size, height: size, data: imageData.data };
 }
 
-function bboxOf(collection: FeatureCollection): [number, number, number, number] {
+export function bboxOfGeometry(geometry: Geometry): [number, number, number, number] {
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -151,30 +205,47 @@ function bboxOf(collection: FeatureCollection): [number, number, number, number]
             }
         }
     };
-    const visitGeometry = (geometry: Geometry): void => {
-        if (geometry.type === 'GeometryCollection') {
-            for (const child of geometry.geometries) {
-                visitGeometry(child);
-            }
-        } else if ('coordinates' in geometry) {
-            visit(geometry.coordinates);
+    if (geometry.type === 'GeometryCollection') {
+        for (const child of geometry.geometries) {
+            const [a, b, c, d] = bboxOfGeometry(child);
+            minX = Math.min(minX, a);
+            minY = Math.min(minY, b);
+            maxX = Math.max(maxX, c);
+            maxY = Math.max(maxY, d);
         }
-    };
+    } else if ('coordinates' in geometry) {
+        visit(geometry.coordinates);
+    }
+    return [minX, minY, maxX, maxY];
+}
+
+export function bboxOf(collection: FeatureCollection): [number, number, number, number] {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
     for (const feature of collection.features) {
         if (feature.geometry) {
-            visitGeometry(feature.geometry);
+            const [a, b, c, d] = bboxOfGeometry(feature.geometry);
+            minX = Math.min(minX, a);
+            minY = Math.min(minY, b);
+            maxX = Math.max(maxX, c);
+            maxY = Math.max(maxY, d);
         }
     }
     return [minX, minY, maxX, maxY];
 }
 
-export type TooltipText = (level: Level, properties: Record<string, unknown>) => string | null;
+export type TooltipText = (level: Level, properties: Record<string, unknown>) => string[] | null;
+
+export type SelectCallback = (level: Level | null, key: string, properties: Record<string, unknown>) => void;
 
 export class HexMap {
     readonly map: maplibregl.Map;
     private readonly data: BaseData;
     private readonly tooltip: HTMLElement;
     private tooltipText: TooltipText;
+    private onSelect: SelectCallback | null = null;
     private readonly lensLayers: string[] = [];
 
     constructor(container: HTMLElement, tooltip: HTMLElement, data: BaseData, tooltipText: TooltipText) {
@@ -229,6 +300,10 @@ export class HexMap {
         this.tooltipText = tooltipText;
     }
 
+    setOnSelect(callback: SelectCallback | null): void {
+        this.onSelect = callback;
+    }
+
     private addBaseLayers(): void {
         const map = this.map;
         map.addLayer({
@@ -243,7 +318,11 @@ export class HexMap {
             source: 'adm1',
             ...levelZoom('adm1'),
             layout: { visibility: 'visible' },
-            paint: { 'fill-color': 'rgba(233, 230, 219, 0.5)' }
+            paint: {
+                'fill-color': 'rgba(233, 230, 219, 0.5)',
+                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)'),
+                'fill-opacity': fadeOpacity('adm1')
+            }
         });
         map.addLayer({
             id: 'adm2-fill',
@@ -251,7 +330,11 @@ export class HexMap {
             source: 'adm2',
             ...levelZoom('adm2'),
             layout: { visibility: 'visible' },
-            paint: { 'fill-color': 'rgba(226, 222, 210, 0.5)' }
+            paint: {
+                'fill-color': 'rgba(226, 222, 210, 0.5)',
+                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)'),
+                'fill-opacity': fadeOpacity('adm2')
+            }
         });
         map.addLayer({
             id: 'hex-fill',
@@ -259,7 +342,11 @@ export class HexMap {
             source: 'hex',
             ...levelZoom('hex'),
             layout: { visibility: 'visible' },
-            paint: { 'fill-color': '#ded9c8', 'fill-outline-color': 'rgba(120, 114, 100, 0.35)' }
+            paint: {
+                'fill-color': '#ded9c8',
+                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.35)'),
+                'fill-opacity': fadeOpacity('hex')
+            }
         });
         map.addLayer({
             id: 'adm2-outline',
@@ -267,7 +354,7 @@ export class HexMap {
             source: 'adm2',
             ...levelZoom('adm2'),
             layout: { visibility: 'visible' },
-            paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6 }
+            paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6, 'line-opacity': fadeOpacity('adm2') }
         });
         map.addLayer({
             id: 'adm1-outline',
@@ -275,7 +362,7 @@ export class HexMap {
             source: 'adm1',
             ...levelZoom('adm1'),
             layout: { visibility: 'visible' },
-            paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1 }
+            paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1, 'line-opacity': fadeOpacity('adm1') }
         });
         map.addLayer({
             id: 'adm0-outline',
@@ -290,10 +377,11 @@ export class HexMap {
             ...levelZoom('settlement'),
             layout: { visibility: 'visible' },
             paint: {
-                'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 4],
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 5],
                 'circle-color': '#6b655a',
                 'circle-stroke-color': '#f7f6f2',
-                'circle-stroke-width': 0.5
+                'circle-stroke-width': 0.7,
+                'circle-opacity': fadeOpacity('settlement')
             }
         });
     }
@@ -302,6 +390,9 @@ export class HexMap {
     // lens layers for that level: a colour fill where hasValue, hatch where
     // missing, FlagGreen outline on hover/selection.
     applyLens(lens: LensDefinition): void {
+        // Switching lenses (possibly across levels) must hide the previous
+        // lens's layers first, otherwise stale hex fills stay on top.
+        this.clearLens();
         const level = lens.level;
         const sourceId = LEVEL_SOURCE[level];
         const keyProp = LEVEL_KEY_PROP[level];
@@ -345,6 +436,14 @@ export class HexMap {
             stops.push(v, scale(v));
         }
         const colorExpression = stops as unknown as ExpressionSpecification;
+        // Settlement lens circles scale with sqrt(value): big cities visibly
+        // larger than villages, without letting Sofia swallow the map.
+        const radiusScale = 5.5 / Math.sqrt(Math.max(domain[1], 1));
+        const settlementRadius = [
+            '+',
+            ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 5],
+            ['*', ['sqrt', ['coalesce', ['get', 'value'], 0]], radiusScale]
+        ] as unknown as ExpressionSpecification;
         const fillId = `${level}-lens-fill`;
         const hatchId = `${level}-lens-hatch`;
         const hoverId = `${level}-lens-hover`;
@@ -367,14 +466,23 @@ export class HexMap {
                     ...common,
                     type: 'circle',
                     paint: {
-                        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 6],
+                        'circle-radius': settlementRadius,
                         'circle-color': colorExpression,
                         'circle-stroke-color': '#f7f6f2',
-                        'circle-stroke-width': 0.5
+                        'circle-stroke-width': 0.7,
+                        'circle-opacity': fadeOpacity(level)
                     }
                 });
             } else {
-                map.addLayer({ ...common, type: 'fill', paint: { 'fill-color': colorExpression } });
+                map.addLayer({
+                    ...common,
+                    type: 'fill',
+                    paint: {
+                        'fill-color': colorExpression,
+                        'fill-outline-color': 'rgba(247, 246, 242, 0.5)',
+                        'fill-opacity': fadeOpacity(level)
+                    }
+                });
             }
         } else {
             map.setPaintProperty(fillId, isSettlement ? 'circle-color' : 'fill-color', colorExpression);
@@ -388,7 +496,7 @@ export class HexMap {
                 ...zoom,
                 layout: { visibility: 'visible' },
                 filter: ['!', ['boolean', ['get', 'hasValue'], false]],
-                paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.55 }
+                paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['*', fadeOpacity(level), 0.55] }
             });
         } else {
             map.setLayoutProperty(hatchId, 'visibility', 'visible');
@@ -402,10 +510,11 @@ export class HexMap {
                     ...zoom,
                     layout: { visibility: 'visible' },
                     paint: {
-                        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 5, 14, 8],
+                        'circle-radius': ['+', settlementRadius, 2],
                         'circle-color': 'rgba(0,0,0,0)',
-                        'circle-stroke-color': ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'],
-                        'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
+                        'circle-stroke-color': hoverLineColorExpression(),
+                        'circle-stroke-width': hoverLineWidthExpression(),
+                        'circle-opacity': fadeOpacity(level)
                     }
                 });
             } else {
@@ -416,8 +525,9 @@ export class HexMap {
                     ...zoom,
                     layout: { visibility: 'visible' },
                     paint: {
-                        'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'],
-                        'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
+                        'line-color': hoverLineColorExpression(),
+                        'line-width': hoverLineWidthExpression(),
+                        'line-opacity': fadeOpacity(level)
                     }
                 });
             }
@@ -429,29 +539,71 @@ export class HexMap {
     private addHoverHandlers(): void {
         const map = this.map;
         let hovered: { source: string; id: string | number } | null = null;
+        // Click selects: the feature keeps a FlagGreen outline and the tooltip
+        // stays pinned until the next click (on empty space clears it).
+        let selected: { level: Level; source: string; id: string | number } | null = null;
         const levelLayers: Record<string, Level> = {
             'hex-fill': 'hex',
             'adm1-fill': 'adm1',
             'adm2-fill': 'adm2',
             'settlement-points': 'settlement'
         };
+        const sourceOf = (level: Level): string => (level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level);
+        const setState = (target: { source: string; id: string | number }, states: Record<string, unknown>): void => {
+            map.setFeatureState({ source: target.source, id: target.id }, states);
+        };
         const clearHover = (): void => {
             if (hovered) {
-                map.setFeatureState({ source: hovered.source, id: hovered.id }, { hover: false });
+                setState(hovered, { hover: false });
+                hovered = null;
+            }
+            if (!selected) {
+                this.tooltip.style.display = 'none';
+            }
+        };
+        // Leaving the map always dismisses the cursor tooltip; a click
+        // selection persists as the outline + sidebar card.
+        const hideTooltip = (): void => {
+            if (hovered) {
+                setState(hovered, { hover: false });
                 hovered = null;
             }
             this.tooltip.style.display = 'none';
         };
-        const showAt = (level: Level, source: string, feature: maplibregl.MapGeoJSONFeature, x: number, y: number): void => {
+        const clearSelection = (): void => {
+            if (selected) {
+                setState(selected, { selected: false });
+                selected = null;
+                this.onSelect?.(null, '', {});
+            }
+        };
+        const showAt = (level: Level, source: string, feature: maplibregl.MapGeoJSONFeature, x: number, y: number, pin: boolean): void => {
             const id = feature.id as string | number;
             if (hovered && (hovered.source !== source || hovered.id !== id)) {
-                map.setFeatureState({ source: hovered.source, id: hovered.id }, { hover: false });
+                setState(hovered, { hover: false });
             }
             hovered = { source, id };
-            map.setFeatureState({ source, id }, { hover: true });
-            const text = this.tooltipText(level, feature.properties ?? {});
-            if (text) {
-                this.tooltip.textContent = text;
+            setState({ source, id }, { hover: true });
+            if (pin) {
+                if (selected && (selected.source !== source || selected.id !== id)) {
+                    setState(selected, { selected: false });
+                }
+                selected = { level, source, id };
+                setState(selected, { selected: true });
+                // Key from properties, not feature.id: MapLibre may coerce
+                // long numeric-looking ids, while properties keep the exact
+                // shapeID / ЕКАТТЕ / hex id the lens values are keyed by.
+                const props = feature.properties ?? {};
+                const key = String(props.shapeID ?? props.ekatte ?? props.id ?? id);
+                this.onSelect?.(level, key, props);
+            }
+            const lines = this.tooltipText(level, feature.properties ?? {});
+            if (lines && lines.length > 0) {
+                this.tooltip.replaceChildren(...lines.map((line) => {
+                    const div = document.createElement('div');
+                    div.textContent = line;
+                    return div;
+                }));
                 this.tooltip.style.display = 'block';
                 this.tooltip.style.left = `${x + 12}px`;
                 this.tooltip.style.top = `${y + 12}px`;
@@ -459,36 +611,39 @@ export class HexMap {
                 this.tooltip.style.display = 'none';
             }
         };
-        map.on('mousemove', (event) => {
-            const found = map.queryRenderedFeatures(event.point, {
+        const pickAt = (point: maplibregl.PointLike): { level: Level; source: string; feature: maplibregl.MapGeoJSONFeature } | null => {
+            const found = map.queryRenderedFeatures(point, {
                 layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
             });
             if (found.length === 0) {
+                return null;
+            }
+            const feature = found[0];
+            const level = levelLayers[(feature.layer?.id ?? '') as string];
+            if (!level || feature.id === undefined) {
+                return null;
+            }
+            return { level, source: sourceOf(level), feature };
+        };
+        map.on('mousemove', (event) => {
+            const picked = pickAt(event.point);
+            if (!picked) {
                 clearHover();
                 return;
             }
-            const feature = found[0];
-            const layerId = (feature.layer?.id ?? '') as string;
-            const level = levelLayers[layerId];
-            const source = level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level;
-            if (level && feature.id !== undefined) {
-                showAt(level, source, feature, event.point.x, event.point.y);
-            }
+            showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y, false);
         });
         map.on('click', (event) => {
-            const found = map.queryRenderedFeatures(event.point, {
-                layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
-            });
-            if (found.length > 0) {
-                const feature = found[0];
-                const level = levelLayers[feature.layer?.id ?? ''];
-                const source = level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level;
-                if (level && feature.id !== undefined) {
-                    showAt(level, source, feature, event.point.x, event.point.y);
-                }
+            const picked = pickAt(event.point);
+            if (!picked) {
+                clearSelection();
+                clearHover();
+                this.tooltip.style.display = 'none';
+                return;
             }
+            showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y, true);
         });
-        map.on('mouseleave', clearHover);
+        map.on('mouseleave', hideTooltip);
         map.on('touchstart', clearHover);
     }
 }

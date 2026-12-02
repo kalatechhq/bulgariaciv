@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelAtZoom } from '../src/levels';
+import { LEVEL_FLY_ZOOM, LEVEL_ZOOM_BANDS, LEVELS, levelAtZoom } from '../src/levels';
 
 describe('levelAtZoom', () => {
     it('returns hex below zoom 7.5', () => {
@@ -20,5 +20,16 @@ describe('levelAtZoom', () => {
     it('returns settlement from zoom 10.5 up', () => {
         expect(levelAtZoom(10.5)).toBe('settlement');
         expect(levelAtZoom(20)).toBe('settlement');
+    });
+});
+
+describe('level bands', () => {
+    it('has a fly zoom inside every level band', () => {
+        for (const level of LEVELS) {
+            const [min, max] = LEVEL_ZOOM_BANDS[level];
+            expect(LEVEL_FLY_ZOOM[level]).toBeGreaterThanOrEqual(min);
+            expect(LEVEL_FLY_ZOOM[level]).toBeLessThan(max);
+            expect(levelAtZoom(LEVEL_FLY_ZOOM[level])).toBe(level);
+        }
     });
 });

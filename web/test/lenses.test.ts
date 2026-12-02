@@ -35,6 +35,20 @@ describe('lenses', () => {
         expect(lens.year).toBe(2025);
     });
 
+    it('accepts an optional percent format for share lenses', () => {
+        const lens = validateLens({ ...validLens, format: 'percent' }, manifest);
+        expect(lens.format).toBe('percent');
+    });
+
+    it('rejects an unknown format', () => {
+        expect(() => validateLens({ ...validLens, format: 'permille' }, manifest)).toThrow('format');
+    });
+
+    it('accepts a group key and rejects an empty one', () => {
+        expect(validateLens({ ...validLens, group: 'population' }, manifest).group).toBe('population');
+        expect(() => validateLens({ ...validLens, group: '' }, manifest)).toThrow('group');
+    });
+
     it('treats a null value as missing data, not zero', () => {
         const lens = validateLens(validLens, manifest);
         expect(lensValue(lens, '51528')).toBeNull();
