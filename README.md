@@ -39,3 +39,4 @@ The bilingual (BG/EN) static web app lives in web/ (TypeScript + Vite + MapLibre
 Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. Licence: MIT.
 
 This repository is named bulgariaciv, after the usaciv/Hexpaña lineage it follows; the product itself is called HexBG.
+
