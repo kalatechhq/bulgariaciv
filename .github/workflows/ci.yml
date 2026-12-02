@@ -50,19 +50,15 @@ jobs:
         run: cd web && npm ci && npm run build
       - name: Publish to Codeberg Pages
         env:
-          SSH_KEY: ${{ secrets.CODEBERG_PAGES_SSH_KEY }}
-          GIT_SSH_COMMAND: ssh -i ~/.ssh/hexbg_pages -o StrictHostKeyChecking=accept-new
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
         run: |
-          mkdir -p ~/.ssh
-          printf "%s" "$SSH_KEY" | tr -d '\r' > ~/.ssh/hexbg_pages
-          chmod 600 ~/.ssh/hexbg_pages
-          ssh-keygen -y -f ~/.ssh/hexbg_pages > /dev/null || { echo "CODEBERG_PAGES_SSH_KEY is not a valid private key"; exit 1; }
-          ssh-keyscan codeberg.org >> ~/.ssh/known_hosts
+          if [ -z "$CODEBERG_TOKEN" ]; then echo "CODEBERG_TOKEN secret is missing"; exit 1; fi
           rm -rf /tmp/hexbg-pages
-          if ! git clone --branch pages git@codeberg.org:kkrastev/hexbg_pages.git /tmp/hexbg-pages 2>/dev/null; then
+          REPO_URL="https://x-access-token:${CODEBERG_TOKEN}@codeberg.org/kkrastev/hexbg_pages.git"
+          if ! git clone --branch pages "$REPO_URL" /tmp/hexbg-pages 2>/dev/null; then
             git init /tmp/hexbg-pages
             git -C /tmp/hexbg-pages checkout -b pages
-            git -C /tmp/hexbg-pages remote add origin git@codeberg.org:kkrastev/hexbg_pages.git
+            git -C /tmp/hexbg-pages remote add origin "$REPO_URL"
           fi
           cp -r "$GITHUB_WORKSPACE/web/dist/." /tmp/hexbg-pages/
           git -C /tmp/hexbg-pages add -A
