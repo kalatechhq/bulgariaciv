@@ -9,7 +9,7 @@
 import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
-import type { Level } from './levels';
+import { LEVEL_ZOOM_BANDS, type Level } from './levels';
 import { buildScale, FlagGreen } from './palettes';
 import { lensValue, type LensDefinition } from './lenses';
 
@@ -123,17 +123,42 @@ function hoverLineWidthExpression(): ExpressionSpecification {
     ] as unknown as ExpressionSpecification;
 }
 
+// Levels switch by zoom, but not abruptly: each level's hard band is widened
+// by FADE zoom units on each side and its layers cross-fade with a
+// zoom-interpolated opacity, so e.g. hexes fade out while districts fade in
+// instead of disappearing at a hard cutoff. The nominal bands (levels.ts)
+// still drive the level pills.
+const LEVEL_FADE = 0.9;
+
 function levelZoom(level: Level): { minzoom?: number; maxzoom?: number } {
+    const band = LEVEL_ZOOM_BANDS[level];
     switch (level) {
         case 'hex':
-            return { maxzoom: 7.5 };
-        case 'adm1':
-            return { minzoom: 7.5, maxzoom: 9 };
-        case 'adm2':
-            return { minzoom: 9, maxzoom: 10.5 };
+            return { maxzoom: band[1] + LEVEL_FADE };
         case 'settlement':
-            return { minzoom: 10.5 };
+            return { minzoom: band[0] - LEVEL_FADE };
+        default:
+            return { minzoom: band[0] - LEVEL_FADE, maxzoom: band[1] + LEVEL_FADE };
     }
+}
+
+function fadeOpacity(level: Level): ExpressionSpecification {
+    const zoom = levelZoom(level);
+    const lo = zoom.minzoom ?? 0;
+    const hi = zoom.maxzoom ?? 22;
+    return [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        lo,
+        0,
+        lo + LEVEL_FADE,
+        1,
+        hi - LEVEL_FADE,
+        1,
+        hi,
+        0
+    ] as unknown as ExpressionSpecification;
 }
 
 function makeHatchImage(): { width: number; height: number; data: Uint8ClampedArray } {
@@ -295,7 +320,8 @@ export class HexMap {
             layout: { visibility: 'visible' },
             paint: {
                 'fill-color': 'rgba(233, 230, 219, 0.5)',
-                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)')
+                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)'),
+                'fill-opacity': fadeOpacity('adm1')
             }
         });
         map.addLayer({
@@ -306,7 +332,8 @@ export class HexMap {
             layout: { visibility: 'visible' },
             paint: {
                 'fill-color': 'rgba(226, 222, 210, 0.5)',
-                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)')
+                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)'),
+                'fill-opacity': fadeOpacity('adm2')
             }
         });
         map.addLayer({
@@ -317,7 +344,8 @@ export class HexMap {
             layout: { visibility: 'visible' },
             paint: {
                 'fill-color': '#ded9c8',
-                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.35)')
+                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.35)'),
+                'fill-opacity': fadeOpacity('hex')
             }
         });
         map.addLayer({
@@ -326,7 +354,7 @@ export class HexMap {
             source: 'adm2',
             ...levelZoom('adm2'),
             layout: { visibility: 'visible' },
-            paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6 }
+            paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6, 'line-opacity': fadeOpacity('adm2') }
         });
         map.addLayer({
             id: 'adm1-outline',
@@ -334,7 +362,7 @@ export class HexMap {
             source: 'adm1',
             ...levelZoom('adm1'),
             layout: { visibility: 'visible' },
-            paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1 }
+            paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1, 'line-opacity': fadeOpacity('adm1') }
         });
         map.addLayer({
             id: 'adm0-outline',
@@ -352,7 +380,8 @@ export class HexMap {
                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 4],
                 'circle-color': '#6b655a',
                 'circle-stroke-color': '#f7f6f2',
-                'circle-stroke-width': 0.5
+                'circle-stroke-width': 0.5,
+                'circle-opacity': fadeOpacity('settlement')
             }
         });
     }
@@ -432,7 +461,8 @@ export class HexMap {
                         'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 6],
                         'circle-color': colorExpression,
                         'circle-stroke-color': '#f7f6f2',
-                        'circle-stroke-width': 0.5
+                        'circle-stroke-width': 0.5,
+                        'circle-opacity': fadeOpacity(level)
                     }
                 });
             } else {
@@ -441,7 +471,8 @@ export class HexMap {
                     type: 'fill',
                     paint: {
                         'fill-color': colorExpression,
-                        'fill-outline-color': 'rgba(247, 246, 242, 0.5)'
+                        'fill-outline-color': 'rgba(247, 246, 242, 0.5)',
+                        'fill-opacity': fadeOpacity(level)
                     }
                 });
             }
@@ -457,7 +488,7 @@ export class HexMap {
                 ...zoom,
                 layout: { visibility: 'visible' },
                 filter: ['!', ['boolean', ['get', 'hasValue'], false]],
-                paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.55 }
+                paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['*', fadeOpacity(level), 0.55] }
             });
         } else {
             map.setLayoutProperty(hatchId, 'visibility', 'visible');
@@ -474,7 +505,8 @@ export class HexMap {
                         'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 5, 14, 8],
                         'circle-color': 'rgba(0,0,0,0)',
                         'circle-stroke-color': hoverLineColorExpression(),
-                        'circle-stroke-width': hoverLineWidthExpression()
+                        'circle-stroke-width': hoverLineWidthExpression(),
+                        'circle-opacity': fadeOpacity(level)
                     }
                 });
             } else {
@@ -486,7 +518,8 @@ export class HexMap {
                     layout: { visibility: 'visible' },
                     paint: {
                         'line-color': hoverLineColorExpression(),
-                        'line-width': hoverLineWidthExpression()
+                        'line-width': hoverLineWidthExpression(),
+                        'line-opacity': fadeOpacity(level)
                     }
                 });
             }
