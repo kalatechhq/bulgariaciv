@@ -381,7 +381,7 @@ export class HexMap {
             paint: {
                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3, 14, 5],
                 'circle-color': '#6b655a',
-                'circle-stroke-color': '#f7f6f2',
+                'circle-stroke-color': 'rgba(29, 39, 51, 0.45)',
                 'circle-stroke-width': 0.7,
                 'circle-opacity': fadeOpacity('settlement')
             }
@@ -537,7 +537,7 @@ export class HexMap {
                     paint: {
                         'circle-radius': settlementRadius,
                         'circle-color': colorExpression,
-                        'circle-stroke-color': '#f7f6f2',
+                        'circle-stroke-color': 'rgba(29, 39, 51, 0.45)',
                         'circle-stroke-width': 0.7,
                         'circle-opacity': fadeOpacity(level)
                     }
@@ -548,7 +548,7 @@ export class HexMap {
                     type: 'fill',
                     paint: {
                         'fill-color': colorExpression,
-                        'fill-outline-color': 'rgba(247, 246, 242, 0.5)',
+                        'fill-outline-color': 'rgba(29, 39, 51, 0.22)',
                         'fill-opacity': fadeOpacity(level)
                     }
                 });
