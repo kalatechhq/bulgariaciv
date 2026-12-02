@@ -54,8 +54,9 @@ jobs:
           GIT_SSH_COMMAND: ssh -i ~/.ssh/hexbg_pages -o StrictHostKeyChecking=accept-new
         run: |
           mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/hexbg_pages
+          printf "%s" "$SSH_KEY" | tr -d '\r' > ~/.ssh/hexbg_pages
           chmod 600 ~/.ssh/hexbg_pages
+          ssh-keygen -y -f ~/.ssh/hexbg_pages > /dev/null || { echo "CODEBERG_PAGES_SSH_KEY is not a valid private key"; exit 1; }
           ssh-keyscan codeberg.org >> ~/.ssh/known_hosts
           rm -rf /tmp/hexbg-pages
           if ! git clone --branch pages git@codeberg.org:kkrastev/hexbg_pages.git /tmp/hexbg-pages 2>/dev/null; then
