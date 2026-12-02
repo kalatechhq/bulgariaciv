@@ -40,3 +40,4 @@ Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistica
 
 This repository is named bulgariaciv, after the usaciv/Hexpaña lineage it follows; the product itself is called HexBG.
 
+
