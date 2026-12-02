@@ -1,5 +1,6 @@
-// MapLibre GL map of Bulgaria. Base layers: optional OSM raster basemap,
-// admin fills/outlines (adm0 strongest), land hexes, settlement points.
+// MapLibre GL map of Bulgaria. Base layers: optional OSM raster basemap with
+// a default-on ESRI World Hillshade relief layer directly above it, then admin
+// fills/outlines (adm0 strongest), land hexes, settlement points.
 // Visibility per zoom matches levels.ts. No symbol/text layers (no external
 // glyph server): top city names appear as HTML overlays (citylabels.ts), other
 // feature names in a hover/click tooltip. When a lens
@@ -255,9 +256,26 @@ export class HexMap {
                         tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
                         tileSize: 256,
                         attribution: '© OpenStreetMap contributors'
+                    },
+                    hillshade: {
+                        type: 'raster',
+                        tiles: [
+                            'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'
+                        ],
+                        tileSize: 256,
+                        attribution: 'Esri World Hillshade'
                     }
                 },
-                layers: [{ id: 'osm', type: 'raster', source: 'osm' }]
+                layers: [
+                    { id: 'osm', type: 'raster', source: 'osm' },
+                    {
+                        id: 'hillshade',
+                        type: 'raster',
+                        source: 'hillshade',
+                        layout: { visibility: 'visible' },
+                        paint: { 'raster-opacity': 0.4 }
+                    }
+                ]
             },
             center: [25.5, 42.7],
             zoom: 6,
