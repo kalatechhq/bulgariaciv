@@ -176,7 +176,6 @@ describe('HexMap', () => {
         expect(maplibreMock.addedLayers.map((layer) => layer.id).sort()).toEqual([
             'hex-lens-fill',
             'hex-lens-hatch',
-            'hex-lens-hover'
         ]);
         for (const layer of maplibreMock.addedLayers) {
             expect(layer.layout ?? {}).not.toHaveProperty('minzoom');

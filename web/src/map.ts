@@ -5,7 +5,8 @@
 // is active, its values are joined onto the level layer's features by key
 // (hex id / shapeID / ekatte) as value + hasValue, coloured with the lens
 // palette, missing (null) shown with a runtime-generated hatch pattern.
-// FlagGreen is reserved for the click-selection only; hover uses ink.
+// FlagGreen is reserved for the click-selection only; hover feedback is the
+// pointer cursor and the tooltip, outlines stay at their default grey.
 import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
@@ -95,19 +96,9 @@ const LEVEL_KEY_PROP: Record<Level, string> = {
     settlement: 'ekatte'
 };
 
-// Outline accent: ink on hover. Click-selection is drawn by the dedicated
-// SELECTION_SOURCE layers in FlagGreen instead (always on top, transitioned).
-function hoverOutlineExpression(base: string): string {
-    return ['case', ['boolean', ['feature-state', 'hover'], false], 'rgba(29, 39, 51, 0.85)', base] as unknown as string;
-}
-
-function hoverLineColorExpression(): ExpressionSpecification {
-    return ['case', ['boolean', ['feature-state', 'hover'], false], 'rgba(29, 39, 51, 0.9)', 'rgba(0,0,0,0)'] as unknown as ExpressionSpecification;
-}
-
-function hoverLineWidthExpression(): ExpressionSpecification {
-    return ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0] as unknown as ExpressionSpecification;
-}
+// No hover outline: default grey outlines stay, and the click-selection is
+// the only accent (FlagGreen, drawn by the dedicated SELECTION_SOURCE layers,
+// always on top, transitioned). Hover feedback is the pointer cursor + tooltip.
 
 // Levels switch by zoom, but not abruptly: each level's hard band is widened
 // by FADE zoom units on each side and its layers cross-fade with a
@@ -322,7 +313,7 @@ export class HexMap {
             layout: { visibility: 'visible' },
             paint: {
                 'fill-color': 'rgba(233, 230, 219, 0.5)',
-                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)'),
+                'fill-outline-color': 'rgba(120, 114, 100, 0.25)',
                 'fill-opacity': fadeOpacity('adm1')
             }
         });
@@ -334,7 +325,7 @@ export class HexMap {
             layout: { visibility: 'visible' },
             paint: {
                 'fill-color': 'rgba(226, 222, 210, 0.5)',
-                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.25)'),
+                'fill-outline-color': 'rgba(120, 114, 100, 0.25)',
                 'fill-opacity': fadeOpacity('adm2')
             }
         });
@@ -346,7 +337,7 @@ export class HexMap {
             layout: { visibility: 'visible' },
             paint: {
                 'fill-color': '#ded9c8',
-                'fill-outline-color': hoverOutlineExpression('rgba(120, 114, 100, 0.35)'),
+                'fill-outline-color': 'rgba(120, 114, 100, 0.35)',
                 'fill-opacity': fadeOpacity('hex')
             }
         });
@@ -515,8 +506,7 @@ export class HexMap {
         ] as unknown as ExpressionSpecification;
         const fillId = `${level}-lens-fill`;
         const hatchId = `${level}-lens-hatch`;
-        const hoverId = `${level}-lens-hover`;
-        for (const id of [fillId, hatchId, hoverId]) {
+        for (const id of [fillId, hatchId]) {
             if (!map.getLayer(id)) {
                 this.lensLayers.push(id);
             }
@@ -570,46 +560,12 @@ export class HexMap {
         } else {
             map.setLayoutProperty(hatchId, 'visibility', 'visible');
         }
-        if (!map.getLayer(hoverId)) {
-            if (isSettlement) {
-                map.addLayer({
-                    id: hoverId,
-                    type: 'circle',
-                    source: sourceId,
-                    ...zoom,
-                    layout: { visibility: 'visible' },
-                    paint: {
-                        'circle-radius': ['+', settlementRadius, 2],
-                        'circle-color': 'rgba(0,0,0,0)',
-                        'circle-stroke-color': hoverLineColorExpression(),
-                        'circle-stroke-width': hoverLineWidthExpression(),
-                        'circle-opacity': fadeOpacity(level)
-                    }
-                });
-            } else {
-                map.addLayer({
-                    id: hoverId,
-                    type: 'line',
-                    source: sourceId,
-                    ...zoom,
-                    layout: { visibility: 'visible' },
-                    paint: {
-                        'line-color': hoverLineColorExpression(),
-                        'line-width': hoverLineWidthExpression(),
-                        'line-opacity': fadeOpacity(level)
-                    }
-                });
-            }
-        } else {
-            map.setLayoutProperty(hoverId, 'visibility', 'visible');
-        }
         // lens layers must never cover the selection highlight
         this.raiseSelectionLayers();
     }
 
     private addHoverHandlers(): void {
         const map = this.map;
-        let hovered: { source: string; id: string | number } | null = null;
         // Click selects: the feature gets the dedicated highlight layers plus
         // a pinned card that stays until the next click on empty space or on
         // the card's close button.
@@ -621,17 +577,8 @@ export class HexMap {
             'settlement-points': 'settlement'
         };
         const sourceOf = (level: Level): string => (level === 'hex' ? 'hex' : level === 'settlement' ? 'settlements' : level);
-        const setState = (target: { source: string; id: string | number }, states: Record<string, unknown>): void => {
-            map.setFeatureState({ source: target.source, id: target.id }, states);
-        };
         const setCursor = (cursor: string): void => {
             map.getCanvas().style.cursor = cursor;
-        };
-        const clearHover = (): void => {
-            if (hovered) {
-                setState(hovered, { hover: false });
-                hovered = null;
-            }
         };
         const hideCard = (): void => {
             this.tooltip.classList.remove('pinned');
@@ -648,16 +595,8 @@ export class HexMap {
         };
         const showAt = (level: Level, source: string, feature: maplibregl.MapGeoJSONFeature, x: number, y: number, pin: boolean): void => {
             const id = feature.id as string | number;
-            if (hovered && (hovered.source !== source || hovered.id !== id)) {
-                setState(hovered, { hover: false });
-            }
-            hovered = { source, id };
-            setState({ source, id }, { hover: true });
             if (pin) {
                 selected = { level, source, id };
-                // the selection highlight replaces the hover accent on the
-                // clicked feature, so it does not read as double green
-                setState({ source, id }, { hover: false });
                 const geometry = feature.geometry ?? null;
                 let anchor: [number, number] | null = null;
                 if (geometry) {
@@ -729,7 +668,6 @@ export class HexMap {
             const picked = pickAt(event.point);
             setCursor(picked ? 'pointer' : '');
             if (!picked) {
-                clearHover();
                 if (!selected) {
                     this.tooltip.style.display = 'none';
                 }
@@ -741,7 +679,6 @@ export class HexMap {
             const picked = pickAt(event.point);
             if (!picked) {
                 clearSelection();
-                clearHover();
                 hideCard();
                 return;
             }
@@ -750,7 +687,6 @@ export class HexMap {
         // the pinned card follows its feature while panning/zooming
         map.on('move', () => this.repositionPinnedCard());
         map.on('mouseleave', () => {
-            clearHover();
             setCursor('');
             // only the hover tooltip hides; a pinned selection card stays
             if (!selected) {
@@ -758,7 +694,6 @@ export class HexMap {
             }
         });
         map.on('touchstart', () => {
-            clearHover();
             if (!selected) {
                 this.tooltip.style.display = 'none';
             }

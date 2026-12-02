@@ -1,6 +1,6 @@
-// Click/hover behaviour of HexMap: hover shows the tooltip, a hover
-// feature-state and a pointer cursor; click pins a persistent selection drawn
-// by dedicated highlight layers (halo + FlagGreen outline with transitions)
+// Click/hover behaviour of HexMap: hover shows the tooltip and a pointer
+// cursor (no outline accent); click pins a persistent selection drawn by
+// dedicated highlight layers (FlagGreen outline with a fade transition)
 // plus a pinned card with a close button; clicking empty space or the close
 // button clears it.
 // @vitest-environment happy-dom
@@ -176,7 +176,6 @@ describe('HexMap interactions', () => {
         state.handlers['mousemove']?.({ point: { x: 10, y: 10 } });
         expect(tooltip.style.display).toBe('block');
         expect(tooltip.textContent).toContain('0.6 бр.');
-        expect(state.featureStates['hex/h6-17']?.hover).toBe(true);
         expect(state.canvasStub.style.cursor).toBe('pointer');
         expect(tooltip.classList.contains('pinned')).toBe(false);
     });
@@ -189,7 +188,6 @@ describe('HexMap interactions', () => {
         state.handlers['mousemove']?.({ point: { x: 500, y: 500 } });
         expect(state.canvasStub.style.cursor).toBe('');
         expect(tooltip.style.display).toBe('none');
-        expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
     });
 
     it('Click_OnFeature_PinsCardAndDrawsSelectionHighlight', () => {
@@ -202,10 +200,8 @@ describe('HexMap interactions', () => {
         expect(selectionData().features).toHaveLength(1);
         // …and the outline fades in via paint properties
         expect(state.paintProps['selection-outline']?.['line-opacity']).toBe(1);
-        // pinned card with a close button; hover accent cleared on the feature
         expect(tooltip.classList.contains('pinned')).toBe(true);
         expect(tooltip.querySelector('.tooltip-close')).not.toBeNull();
-        expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
         expect(selections).toEqual(['h6-17']);
     });
 
@@ -272,7 +268,6 @@ describe('HexMap interactions', () => {
         expect(tooltip.style.display).toBe('block');
         state.handlers['mouseleave']?.();
         expect(tooltip.style.display).toBe('none');
-        expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
     });
 
     it('Click_OnEmptySpace_ClearsSelectionAndTooltip', () => {

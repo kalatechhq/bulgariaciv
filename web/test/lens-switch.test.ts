@@ -138,7 +138,6 @@ describe('switching lenses across levels', () => {
         map.applyLens(lens('adm1-lens', 'adm1'));
         expect(maplibreMock.layers.get('hex-lens-fill')?.layout?.visibility).toBe('none');
         expect(maplibreMock.layers.get('hex-lens-hatch')?.layout?.visibility).toBe('none');
-        expect(maplibreMock.layers.get('hex-lens-hover')?.layout?.visibility).toBe('none');
         expect(maplibreMock.layers.get('adm1-lens-fill')?.layout?.visibility).toBe('visible');
     });
 
