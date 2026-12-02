@@ -28,11 +28,18 @@ interface RecordedStyle {
 
 const maplibreMock = vi.hoisted(() => {
     const addedLayers: RecordedLayer[] = [];
+    const movedLayers: string[] = [];
+    const layers = new Map<string, RecordedLayer>();
     const handlers: Record<string, () => void> = {};
     let lastOptions: { style?: RecordedStyle } | undefined;
     class FakeMap {
         constructor(options?: { style?: RecordedStyle }) {
             lastOptions = options;
+            for (const layer of options?.style?.layers ?? []) {
+                if (layer.id) {
+                    layers.set(layer.id, layer);
+                }
+            }
         }
         addControl(): void {
             // no-op
@@ -48,6 +55,10 @@ const maplibreMock = vi.hoisted(() => {
         }
         addLayer(layer: RecordedLayer): void {
             addedLayers.push(layer);
+            layers.set(layer.id as string, layer);
+        }
+        moveLayer(id: string): void {
+            movedLayers.push(id);
         }
         fitBounds(): void {
             // no-op
@@ -55,8 +66,8 @@ const maplibreMock = vi.hoisted(() => {
         getSource(): undefined {
             return undefined;
         }
-        getLayer(): undefined {
-            return undefined;
+        getLayer(id: string): RecordedLayer | undefined {
+            return layers.get(id);
         }
         setPaintProperty(): void {
             // no-op
@@ -78,6 +89,8 @@ const maplibreMock = vi.hoisted(() => {
     }
     return {
         addedLayers,
+        movedLayers,
+        layers,
         handlers,
         getLastOptions: () => lastOptions,
         default: { Map: FakeMap, AttributionControl: FakeControl, NavigationControl: FakeControl }
@@ -138,6 +151,8 @@ function makeHexMap(): HexMap {
 describe('HexMap', () => {
     beforeEach(() => {
         maplibreMock.addedLayers.length = 0;
+        maplibreMock.movedLayers.length = 0;
+        maplibreMock.layers.clear();
         for (const key of Object.keys(maplibreMock.handlers)) {
             delete maplibreMock.handlers[key];
         }
@@ -207,15 +222,74 @@ describe('HexMap', () => {
         expect(hillshade?.attribution ?? '').toContain('Esri');
     });
 
-    it('Constructor_Style_HillshadeLayerIsInsertedBelowHexAndAdminLayers', () => {
+    it('Constructor_Load_RaisesHillshadeAboveTheBaseFillsSoTerrainIsVisible', () => {
         makeHexMap();
-        const baseIds = (maplibreMock.getLastOptions()?.style?.layers ?? []).map((layer) => layer.id);
-        expect(baseIds).toEqual(['osm', 'hillshade']);
-        const addedIds = maplibreMock.addedLayers.map((layer) => layer.id);
-        expect(addedIds).toContain('hex-fill');
-        const order = [...baseIds, ...addedIds];
-        expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('adm0-fill'));
-        expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('hex-fill'));
+        // the style declares the hillshade under the fills; on load it is
+        // moved above them, otherwise the opaque hex fill hides the relief
+        expect(maplibreMock.movedLayers).toContain('hillshade');
+    });
+
+    it('ApplyLens_RaisesHillshadeAboveTheLensLayers', () => {
+        const map = makeHexMap();
+        maplibreMock.movedLayers.length = 0;
+        map.applyLens({
+            id: 'test-lens',
+            level: 'hex',
+            year: 2025,
+            palette: 'viridis',
+            titles: { bg: 'Тест', en: 'Test' },
+            unit: { bg: 'бр.', en: 'pcs' },
+            sourceIds: ['test-source'],
+            file: 'test-lens.json',
+            values: { ADM0: 42 }
+        });
+        // hillshade above the lens fill, selection highlight above hillshade
+        expect(maplibreMock.movedLayers.lastIndexOf('hillshade')).toBeGreaterThan(-1);
+        expect(maplibreMock.movedLayers.lastIndexOf('hillshade')).toBeLessThan(
+            maplibreMock.movedLayers.indexOf('selection-outline-point')
+        );
+    });
+
+    it('ApplyLens_BeforeLoad_DefersUntilTheStyleLoads', () => {
+        const map = new HexMap({} as HTMLElement, {} as HTMLElement, baseData, () => null);
+        map.applyLens({
+            id: 'test-lens',
+            level: 'hex',
+            year: 2025,
+            palette: 'viridis',
+            titles: { bg: 'Тест', en: 'Test' },
+            unit: { bg: 'бр.', en: 'pcs' },
+            sourceIds: ['test-source'],
+            file: 'test-lens.json',
+            values: { ADM0: 42 }
+        });
+        // not loaded yet: no lens layers may be added (addLayer would throw
+        // on a real map) and nothing is painted
+        expect(maplibreMock.addedLayers.some((layer) => layer.id === 'hex-lens-fill')).toBe(false);
+        maplibreMock.handlers['load']();
+        expect(maplibreMock.layers.get('hex-lens-fill')?.layout?.visibility).toBe('visible');
+    });
+
+    it('ApplyLens_Adm2Level_LensFillStaysOpaqueWhenZoomedOutBelowTheBand', () => {
+        const map = makeHexMap();
+        maplibreMock.addedLayers.length = 0;
+        map.applyLens({
+            id: 'adm2-lens',
+            level: 'adm2',
+            year: 2025,
+            palette: 'viridis',
+            titles: { bg: 'Тест', en: 'Test' },
+            unit: { bg: 'бр.', en: 'pcs' },
+            sourceIds: ['test-source'],
+            file: 'adm2-lens.json',
+            values: { ADM0: 42 }
+        });
+        const fill = maplibreMock.layers.get('adm2-lens-fill');
+        // adm2 band tops out at 10.5 (+0.9 fade = 11.4): full opacity at and
+        // below 10.5, fading to 0 only at 11.4 — never 0 at country zoom
+        expect(fill?.paint?.['fill-opacity']).toEqual(['interpolate', ['linear'], ['zoom'], 10.5, 1, 11.4, 0]);
+        const hatch = maplibreMock.layers.get('adm2-lens-hatch');
+        expect(hatch?.paint?.['fill-opacity']).toEqual(['*', ['interpolate', ['linear'], ['zoom'], 10.5, 1, 11.4, 0], 0.55]);
     });
 
     it('Constructor_Style_HillshadeLayerIsVisibleByDefaultWithLowOpacity', () => {

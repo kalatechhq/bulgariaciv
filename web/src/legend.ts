@@ -4,7 +4,7 @@
 // hatched, never coloured).
 import { select } from 'd3';
 
-import { buildScale } from './palettes';
+import { buildLensScale } from './palettes';
 
 import { formatLensValue, histogram, type ValueFormat } from './stats';
 
@@ -60,7 +60,7 @@ export function renderLegend(container: HTMLElement, model: LegendModel | null):
         .attr('width', width)
         .attr('height', barAreaHeight + markerLabelHeight + minMaxHeight)
         .attr('role', 'img');
-    const scale = buildScale(model.paletteName, model.domain);
+    const scale = buildLensScale(model.paletteName, model.domain);
     // Fewer values (e.g. 28 districts) get fewer, fuller bins instead of a
     // sparse 24-bin strip.
     const binCount = Math.max(4, Math.min(HISTOGRAM_BINS, Math.ceil(model.values.length / 2)));

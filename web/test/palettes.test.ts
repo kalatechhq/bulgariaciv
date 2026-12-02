@@ -4,6 +4,7 @@ import {
     DivergingPalettes,
     FlagGreen,
     SequentialPalettes,
+    buildLensScale,
     buildScale,
     paletteByName
 } from '../src/palettes';
@@ -111,5 +112,38 @@ describe('palettes', () => {
 
     it('buildScale throws on an unknown palette', () => {
         expect(() => buildScale('red-green', [0, 1])).toThrow();
+    });
+
+    it('BuildLensScale_SkewedSequentialDomain_CompressesWithSqrtButKeepsEndpoints', () => {
+        // hex population: median ~1.7k against a ~1.4M outlier
+        const scale = buildLensScale('viridis', [1, 1432489]);
+        expect(scale.isSqrt).toBe(true);
+        const [r0, g0, b0] = hexToRgb('#440154');
+        const [r1, g1, b1] = hexToRgb('#FDE725');
+        const atMin = scale(1).match(/\d+/g)?.map(Number) ?? [];
+        const atMax = scale(1432489).match(/\d+/g)?.map(Number) ?? [];
+        expect(atMin[0]).toBeCloseTo(r0, -1);
+        expect(atMin[1]).toBeCloseTo(g0, -1);
+        expect(atMin[2]).toBeCloseTo(b0, -1);
+        expect(atMax[0]).toBeCloseTo(r1, -1);
+        expect(atMax[1]).toBeCloseTo(g1, -1);
+        expect(atMax[2]).toBeCloseTo(b1, -1);
+        // the median must land visibly past the darkest stop, not on it
+        const linear = buildScale('viridis', [1, 1432489]);
+        const sqrtPos = scale.input(1692);
+        const linearPos = (1692 - 1) / (1432489 - 1);
+        expect(sqrtPos / scale.input(1432489)).toBeGreaterThan(linearPos * 10);
+        expect(scale(1692)).not.toBe(linear(1692));
+    });
+
+    it('BuildLensScale_MildlySkewedDomain_StaysLinear', () => {
+        const scale = buildLensScale('viridis', [50000, 1200000]);
+        expect(scale.isSqrt).toBe(false);
+        expect(scale.input(700000)).toBe(700000);
+    });
+
+    it('BuildLensScale_DivergingPalette_StaysLinearEvenWhenSkewed', () => {
+        const scale = buildLensScale('blue-vermillion', [0, 1000000]);
+        expect(scale.isSqrt).toBe(false);
     });
 });

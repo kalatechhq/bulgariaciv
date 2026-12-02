@@ -44,6 +44,10 @@ function sourceEntry(lang: Lang, source: ManifestSource): HTMLElement {
     return wrapper;
 }
 
+export interface ProvenanceCallbacks {
+    onClose(): void;
+}
+
 function section(lang: Lang, heading: string, sources: ManifestSource[]): HTMLElement {
     const element = document.createElement('section');
     const h = document.createElement('h3');
@@ -59,12 +63,27 @@ export function renderProvenance(
     container: HTMLElement,
     manifest: Manifest,
     lang: Lang,
-    lens: LensDefinition | null
+    lens: LensDefinition | null,
+    callbacks?: ProvenanceCallbacks
 ): void {
     container.replaceChildren();
+    const header = document.createElement('div');
+    header.className = 'provenance-header';
     const h = document.createElement('h2');
     h.textContent = t(lang, 'provenance');
-    container.append(h);
+    header.append(h);
+    if (callbacks) {
+        // The panel overlays the sidebar (which holds the toggle) on small
+        // screens, so it carries its own close button.
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'provenance-close';
+        close.textContent = '×';
+        close.setAttribute('aria-label', t(lang, 'close'));
+        close.addEventListener('click', () => callbacks.onClose());
+        header.append(close);
+    }
+    container.append(header);
     if (lens) {
         container.append(
             section(lang, `${t(lang, 'lensSourcesHeading')}: ${lens.titles[lang]} (${lens.year})`, provenanceForSources(manifest, lens.sourceIds))

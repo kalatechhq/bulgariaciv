@@ -1,6 +1,7 @@
 // MapLibre GL map of Bulgaria. Base layers: optional OSM raster basemap with
-// a default-on ESRI World Hillshade relief layer directly above it, then admin
-// fills/outlines (adm0 strongest), land hexes, settlement points.
+// a default-on ESRI World Hillshade relief layer (raised above the admin/hex
+// fills once the style loads, so the terrain is visible over land), then
+// admin fills/outlines (adm0 strongest), land hexes, settlement points.
 // Visibility per zoom matches levels.ts. No symbol/text layers (no external
 // glyph server): top city names appear as HTML overlays (citylabels.ts), other
 // feature names in a hover/click tooltip. When a lens
@@ -13,7 +14,7 @@ import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
 import { LEVEL_ZOOM_BANDS, type Level } from './levels';
-import { buildScale, FlagGreen } from './palettes';
+import { buildLensScale, FlagGreen } from './palettes';
 import { lensValue, type LensDefinition } from './lenses';
 
 export interface SpineSettlement {
@@ -140,6 +141,16 @@ function fadeOpacity(level: Level): ExpressionSpecification {
     ] as unknown as ExpressionSpecification;
 }
 
+// Lens layers are different from the base fills: zooming out past a level's
+// band must NOT fade the active lens away (zooming out to the country view is
+// exactly when district colours should stay on screen to keep you oriented).
+// Lens layers stay fully opaque down to zoom 0 and only fade out towards the
+// top of their band, where a finer level takes over.
+function lensOpacity(level: Level): ExpressionSpecification {
+    const hi = levelZoom(level).maxzoom ?? 22;
+    return ['interpolate', ['linear'], ['zoom'], hi - LEVEL_FADE, 1, hi, 0] as unknown as ExpressionSpecification;
+}
+
 function makeHatchImage(): { width: number; height: number; data: Uint8ClampedArray } {
     const size = 16;
     const canvas = document.createElement('canvas');
@@ -240,6 +251,8 @@ export class HexMap {
     private readonly lensLayers: string[] = [];
     private readonly labels: MapLabels;
     private selectionAnchor: [number, number] | null = null;
+    private loaded = false;
+    private pendingLens: LensDefinition | null = null;
 
     constructor(container: HTMLElement, tooltip: HTMLElement, data: BaseData, tooltipText: TooltipText, labels?: MapLabels) {
         this.data = data;
@@ -288,6 +301,7 @@ export class HexMap {
         );
         this.map.addControl(new maplibregl.NavigationControl());
         this.map.on('load', () => {
+            this.loaded = true;
             this.map.addImage('hatch', makeHatchImage());
             for (const [id, collection] of Object.entries({
                 hex: data.hex,
@@ -305,6 +319,13 @@ export class HexMap {
             const ne: [number, number] = [bounds[2], bounds[3]];
             this.map.fitBounds([sw, ne], { padding: 20, animate: false });
             this.addHoverHandlers();
+            // a lens applied before the style finished loading (the default
+            // lens is requested right after construction) waits here
+            if (this.pendingLens) {
+                const lens = this.pendingLens;
+                this.pendingLens = null;
+                this.applyLens(lens);
+            }
         });
     }
 
@@ -396,6 +417,10 @@ export class HexMap {
                 'circle-opacity': fadeOpacity('settlement')
             }
         });
+        // The hillshade starts under the (opaque) hex fill, which hides the
+        // relief over land; raise it above the base fills so the terrain is
+        // actually visible. Lens layers re-raise it in ensureLensLayers.
+        map.moveLayer('hillshade');
     }
 
     // Selection highlight lives in its own source, always raised above the
@@ -469,6 +494,12 @@ export class HexMap {
     // lens layers for that level: a colour fill where hasValue, hatch where
     // missing.
     applyLens(lens: LensDefinition): void {
+        // Before the style has loaded there are no sources/layers to paint;
+        // defer to the load handler instead of silently skipping setData.
+        if (!this.loaded) {
+            this.pendingLens = lens;
+            return;
+        }
         // Switching lenses (possibly across levels) must hide the previous
         // lens's layers first, otherwise stale hex fills stay on top.
         this.clearLens();
@@ -493,6 +524,7 @@ export class HexMap {
     }
 
     clearLens(): void {
+        this.pendingLens = null;
         for (const id of this.lensLayers) {
             if (this.map.getLayer(id)) {
                 this.map.setLayoutProperty(id, 'visibility', 'none');
@@ -507,12 +539,13 @@ export class HexMap {
         const values = Object.values(lens.values).filter((v): v is number => typeof v === 'number');
         const domain: [number, number] =
             values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 1];
-        const scale = buildScale(lens.palette, domain);
-        const stops: unknown[] = ['interpolate', ['linear'], ['get', 'value']];
+        const scale = buildLensScale(lens.palette, domain);
+        const valueExpression = scale.isSqrt ? ['sqrt', ['get', 'value']] : ['get', 'value'];
+        const stops: unknown[] = ['interpolate', ['linear'], valueExpression];
         const steps = 9;
         for (let i = 0; i < steps; i++) {
             const v = domain[0] + ((domain[1] - domain[0]) * i) / (steps - 1);
-            stops.push(v, scale(v));
+            stops.push(scale.input(v), scale(v));
         }
         const colorExpression = stops as unknown as ExpressionSpecification;
         // Settlement lens circles scale with sqrt(value): big cities visibly
@@ -548,7 +581,7 @@ export class HexMap {
                         'circle-color': colorExpression,
                         'circle-stroke-color': 'rgba(29, 39, 51, 0.45)',
                         'circle-stroke-width': 0.7,
-                        'circle-opacity': fadeOpacity(level)
+                        'circle-opacity': lensOpacity(level)
                     }
                 });
             } else {
@@ -558,7 +591,7 @@ export class HexMap {
                     paint: {
                         'fill-color': colorExpression,
                         'fill-outline-color': 'rgba(29, 39, 51, 0.22)',
-                        'fill-opacity': fadeOpacity(level)
+                        'fill-opacity': lensOpacity(level)
                     }
                 });
             }
@@ -574,12 +607,16 @@ export class HexMap {
                 ...zoom,
                 layout: { visibility: 'visible' },
                 filter: ['!', ['boolean', ['get', 'hasValue'], false]],
-                paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['*', fadeOpacity(level), 0.55] }
+                paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['*', lensOpacity(level), 0.55] }
             });
         } else {
             map.setLayoutProperty(hatchId, 'visibility', 'visible');
         }
-        // lens layers must never cover the selection highlight
+        // the relief shades the lens colours too, not just the base fills;
+        // only the selection highlight stays above it
+        if (map.getLayer('hillshade')) {
+            map.moveLayer('hillshade');
+        }
         this.raiseSelectionLayers();
     }
 

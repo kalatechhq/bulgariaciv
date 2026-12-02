@@ -22,7 +22,7 @@ import type { SettlementPoint } from './labels';
 
 import { tooltipLines } from './tooltip';
 
-import { buildScale, FlagGreen } from './palettes';
+import { buildLensScale, FlagGreen } from './palettes';
 
 import { renderLegend, type LegendModel } from './legend';
 
@@ -133,7 +133,7 @@ function headlineModel(): SidebarHeadline | null {
         return {
             value: med,
             format: lens.format ?? 'number',
-            color: String(buildScale(lens.palette, domain as [number, number])(med)),
+            color: String(buildLensScale(lens.palette, domain as [number, number])(med)),
             unit: lens.unit[state.lang],
             label: `${levelName(state.lang, lens.level)} · ${t(state.lang, 'medianLabel')}`
         };
@@ -344,7 +344,12 @@ function renderProvenanceView(): void {
     if (panel && state.manifest) {
         panel.hidden = !state.provenanceOpen;
         if (state.provenanceOpen) {
-            renderProvenance(panel, state.manifest, state.lang, state.activeLens);
+            renderProvenance(panel, state.manifest, state.lang, state.activeLens, {
+                onClose: () => {
+                    state.provenanceOpen = false;
+                    render();
+                }
+            });
         }
     }
 }
