@@ -4,7 +4,7 @@ HexBG is an interactive, bilingual (Bulgarian/English) lens explorer of Bulgaria
 
 Source repository: [kalatechhq/bulgariaciv](https://github.com/kalatechhq/bulgariaciv). HexBG is the product name; bulgariaciv is the repository name.
 
-Status: v1.0.0 shipped 2026-12-01. The app is live at [hexbg.codeberg.page](https://hexbg.codeberg.page/hexbg/) (hosted in the EU by Codeberg Pages; the hexbg.com domain is not yet registered).
+Status: v1.0.0 shipped 2026-12-01. The app is live at [kkrastev.codeberg.page/hexbg_pages](https://kkrastev.codeberg.page/hexbg_pages/) (hosted in the EU by Codeberg Pages; the hexbg.com domain is not yet registered). Continuous deployment: every merge to main rebuilds the pipeline and web app in CI and publishes to the Codeberg `pages` branch (see .github/workflows/ci.yml, deploy job).
 
 ## Shipped lenses
 
