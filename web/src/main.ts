@@ -336,7 +336,7 @@ function renderAttributionView(): void {
         ? provenanceForSources(state.manifest, state.activeLens.sourceIds).map((source) => source.name).join(' · ')
         : t(state.lang, 'allSourcesHeading');
     const geometry = state.summary?.attributionGeometry ?? 'geoBoundaries (CC BY 4.0)';
-    bar.textContent = `${t(state.lang, 'dataAttribution')}: ${data} | ${t(state.lang, 'geometryAttribution')}: ${geometry} | © OpenStreetMap contributors`;
+    bar.textContent = `${t(state.lang, 'dataAttribution')}: ${data} | ${t(state.lang, 'geometryAttribution')}: ${geometry} | © OpenStreetMap contributors | ${t(state.lang, 'reliefAttribution')}: Esri World Hillshade`;
 }
 
 function renderProvenanceView(): void {

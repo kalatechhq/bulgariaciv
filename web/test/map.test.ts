@@ -13,15 +13,27 @@ import { HexMap } from '../src/map';
 
 interface RecordedLayer {
     id: string;
+    type?: string;
+    source?: string;
     minzoom?: number;
     maxzoom?: number;
     layout?: Record<string, unknown>;
+    paint?: Record<string, unknown>;
+}
+
+interface RecordedStyle {
+    sources?: Record<string, { type?: string; tiles?: string[]; attribution?: string }>;
+    layers?: RecordedLayer[];
 }
 
 const maplibreMock = vi.hoisted(() => {
     const addedLayers: RecordedLayer[] = [];
     const handlers: Record<string, () => void> = {};
+    let lastOptions: { style?: RecordedStyle } | undefined;
     class FakeMap {
+        constructor(options?: { style?: RecordedStyle }) {
+            lastOptions = options;
+        }
         addControl(): void {
             // no-op
         }
@@ -67,6 +79,7 @@ const maplibreMock = vi.hoisted(() => {
     return {
         addedLayers,
         handlers,
+        getLastOptions: () => lastOptions,
         default: { Map: FakeMap, AttributionControl: FakeControl, NavigationControl: FakeControl }
     };
 });
@@ -183,5 +196,36 @@ describe('HexMap', () => {
             expect(layer.minzoom).toBeUndefined();
             expect(layer.maxzoom).toBe(8.4);
         }
+    });
+
+    it('Constructor_Style_DeclaresEsriWorldHillshadeRasterSource', () => {
+        makeHexMap();
+        const hillshade = maplibreMock.getLastOptions()?.style?.sources?.hillshade;
+        expect(hillshade?.type).toBe('raster');
+        expect(hillshade?.tiles?.[0]).toContain('server.arcgisonline.com');
+        expect(hillshade?.tiles?.[0]).toContain('World_Hillshade');
+        expect(hillshade?.attribution ?? '').toContain('Esri');
+    });
+
+    it('Constructor_Style_HillshadeLayerIsInsertedBelowHexAndAdminLayers', () => {
+        makeHexMap();
+        const baseIds = (maplibreMock.getLastOptions()?.style?.layers ?? []).map((layer) => layer.id);
+        expect(baseIds).toEqual(['osm', 'hillshade']);
+        const addedIds = maplibreMock.addedLayers.map((layer) => layer.id);
+        expect(addedIds).toContain('hex-fill');
+        const order = [...baseIds, ...addedIds];
+        expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('adm0-fill'));
+        expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('hex-fill'));
+    });
+
+    it('Constructor_Style_HillshadeLayerIsVisibleByDefaultWithLowOpacity', () => {
+        makeHexMap();
+        const hillshade = (maplibreMock.getLastOptions()?.style?.layers ?? []).find((layer) => layer.id === 'hillshade');
+        expect(hillshade?.type).toBe('raster');
+        expect(hillshade?.source).toBe('hillshade');
+        expect(hillshade?.layout?.visibility ?? 'visible').toBe('visible');
+        const opacity = hillshade?.paint?.['raster-opacity'] as number;
+        expect(opacity).toBeGreaterThan(0);
+        expect(opacity).toBeLessThanOrEqual(0.5);
     });
 });

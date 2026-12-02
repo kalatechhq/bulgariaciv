@@ -19,6 +19,11 @@ describe('i18n', () => {
         expect(t('bg', 'navAbout')).toBe(dictionaries.bg.navAbout);
     });
 
+    it('labels the hillshade relief credit in the attribution bar in both languages', () => {
+        expect(dictionaries.bg.reliefAttribution).toBe('Релеф');
+        expect(dictionaries.en.reliefAttribution).toBe('Relief');
+    });
+
     it('has the same number of About paragraphs in both languages', () => {
         expect(about.bg.length).toBeGreaterThan(0);
         expect(about.bg.length).toBe(about.en.length);
