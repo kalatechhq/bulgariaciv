@@ -1,7 +1,8 @@
 // MapLibre GL map of Bulgaria. Base layers: optional OSM raster basemap,
 // admin fills/outlines (adm0 strongest), land hexes, settlement points.
 // Visibility per zoom matches levels.ts. No symbol/text layers (no external
-// glyph server): names appear in a hover/click tooltip instead. When a lens
+// glyph server): top city names appear as HTML overlays (citylabels.ts), other
+// feature names in a hover/click tooltip. When a lens
 // is active, its values are joined onto the level layer's features by key
 // (hex id / shapeID / ekatte) as value + hasValue, coloured with the lens
 // palette, missing (null) shown with a runtime-generated hatch pattern.
@@ -448,7 +449,7 @@ export class HexMap {
 
     // Join the lens values onto the level layer's features and (re)paint the
     // lens layers for that level: a colour fill where hasValue, hatch where
-    // missing, FlagGreen outline on hover.
+    // missing.
     applyLens(lens: LensDefinition): void {
         // Switching lenses (possibly across levels) must hide the previous
         // lens's layers first, otherwise stale hex fills stay on top.
@@ -671,6 +672,11 @@ export class HexMap {
                 if (!selected) {
                     this.tooltip.style.display = 'none';
                 }
+                return;
+            }
+            // A pinned selection card stays put; the hover tooltip resumes
+            // once the selection is cleared.
+            if (selected) {
                 return;
             }
             showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y, false);

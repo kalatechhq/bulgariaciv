@@ -261,6 +261,19 @@ describe('HexMap interactions', () => {
         expect(state.canvasStub.style.cursor).toBe('');
     });
 
+    it('Mousemove_WhilePinned_KeepsThePinnedCardUntouched', () => {
+        const { map, tooltip } = makeMap();
+        map.setOnSelect(() => undefined);
+        state.setQueried([hexFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(tooltip.classList.contains('pinned')).toBe(true);
+        const pinnedText = tooltip.textContent;
+        state.handlers['mousemove']?.({ point: { x: 20, y: 20 } });
+        expect(tooltip.classList.contains('pinned')).toBe(true);
+        expect(tooltip.textContent).toBe(pinnedText);
+        expect(tooltip.style.display).toBe('block');
+    });
+
     it('Mouseleave_Map_HidesHoverTooltip', () => {
         const { tooltip } = makeMap();
         state.setQueried([hexFeature]);
