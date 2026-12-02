@@ -73,7 +73,12 @@ const bg: Record<string, string> = {
     credits:
         'Идеята за шестоъгълната мозайка идва от usaciv на Andrej Karpathy; дизайнът на статистическите слоеве следва Hexpaña на Jose Fresco Benaim; HexBG е независима имплементация за България, разработена с Mistral Large 4. Лиценз: MIT.',
     errorLoadData: 'Неуспешно зареждане на данните.',
-    mapLoading: 'Зареждане на картата…'
+    mapLoading: 'Зареждане на картата…',
+    emptyStateHint:
+        'Картата е празна, защото още не е избран слой с данни. Изберете показател — население, икономика или избори — и тя ще се оцвети. След това докоснете шестоъгълник, община или населено място, за да видите стойността му.',
+    emptyStateCta: 'Изберете слой',
+    pickLensHint: 'Изберете слой от менюто горе, за да видите стойности на картата.',
+    wrongLevelHint: 'Този слой няма данни на това ниво — сменете мащаба или слоя.'
 };
 
 const en: Record<string, string> = {
@@ -142,7 +147,12 @@ const en: Record<string, string> = {
     credits:
         "the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. Licence: MIT.",
     errorLoadData: 'Failed to load data.',
-    mapLoading: 'Loading map…'
+    mapLoading: 'Loading map…',
+    emptyStateHint:
+        'The map is empty because no data lens is selected yet. Pick an indicator — population, economy or elections — and it will light up. Then tap a hexagon, municipality or settlement to see its value.',
+    emptyStateCta: 'Pick a lens',
+    pickLensHint: 'Pick a lens from the menu above to see values on the map.',
+    wrongLevelHint: 'This lens has no data at this level — change the zoom or the lens.'
 };
 
 export const dictionaries: Record<Lang, Record<string, string>> = { bg, en };

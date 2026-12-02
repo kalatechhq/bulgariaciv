@@ -14,7 +14,8 @@ export function tooltipLines(
     lang: Lang,
     lens: LensDefinition | null,
     level: Level,
-    properties: Record<string, unknown>
+    properties: Record<string, unknown>,
+    pinned = false
 ): string[] {
     let name: string | null = null;
     if (level === 'settlement') {
@@ -39,6 +40,15 @@ export function tooltipLines(
             lines.push(format === 'percent' ? formatted : `${formatted} ${activeLens.unit[lang]}`);
         } else if (name) {
             lines.push(t(lang, 'legendNoData'));
+        }
+    }
+    // A pinned (clicked) card must never be empty-handed: with no lens it
+    // points at the lens menu, with a lens from another level it says so.
+    if (pinned) {
+        if (!lens) {
+            lines.push(t(lang, 'pickLensHint'));
+        } else if (!activeLens) {
+            lines.push(t(lang, 'wrongLevelHint'));
         }
     }
     return lines;

@@ -142,7 +142,12 @@ describe('HexMap', () => {
             'adm2-fill': { minzoom: 8.1, maxzoom: 11.4 },
             'adm2-outline': { minzoom: 8.1, maxzoom: 11.4 },
             'hex-fill': { maxzoom: 8.4 },
-            'settlement-points': { minzoom: 9.6 }
+            'settlement-points': { minzoom: 9.6 },
+            // click-selection highlight layers (own source, no zoom limits)
+            'selection-halo': {},
+            'selection-outline': {},
+            'selection-halo-point': {},
+            'selection-outline-point': {}
         };
         expect(maplibreMock.addedLayers.map((layer) => layer.id).sort()).toEqual(Object.keys(expectedZoom).sort());
         for (const layer of maplibreMock.addedLayers) {

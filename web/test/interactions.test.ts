@@ -1,6 +1,8 @@
-// Click/hover behaviour of HexMap: hover shows the tooltip and a hover
-// feature-state, click pins a persistent selection (feature-state + tooltip
-// survive moving away), clicking empty space clears it.
+// Click/hover behaviour of HexMap: hover shows the tooltip, a hover
+// feature-state and a pointer cursor; click pins a persistent selection drawn
+// by dedicated highlight layers (halo + FlagGreen outline with transitions)
+// plus a pinned card with a close button; clicking empty space or the close
+// button clears it.
 // @vitest-environment happy-dom
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,11 +17,16 @@ interface FakeFeature {
     id: string | number;
     layer: { id: string };
     properties: Record<string, unknown>;
+    geometry?: Feature['geometry'];
 }
 
 const state = vi.hoisted(() => {
     const handlers: Record<string, (event?: unknown) => void> = {};
     const featureStates: Record<string, Record<string, unknown>> = {};
+    const sources: Record<string, { type: string; data: unknown; setData: (data: unknown) => void }> = {};
+    const paintProps: Record<string, Record<string, unknown>> = {};
+    const layers = new Map<string, object>();
+    const canvasStub = { style: { cursor: '' } };
     let queried: FakeFeature[] = [];
     const fakeCanvasContext = {
         strokeStyle: '',
@@ -39,21 +46,40 @@ const state = vi.hoisted(() => {
             handlers[event] = handler;
         }
         addImage(): void { /* no-op */ }
-        addSource(): void { /* no-op */ }
-        addLayer(): void { /* no-op */ }
-        getLayer(): object {
-            return {};
+        addSource(id: string, source: { type: string; data: unknown }): void {
+            sources[id] = {
+                type: source.type,
+                data: source.data,
+                setData: (data: unknown) => {
+                    sources[id].data = data;
+                }
+            };
         }
-        getSource(): undefined {
-            return undefined;
+        getSource(id: string): (typeof sources)[string] | undefined {
+            return sources[id];
         }
-        setPaintProperty(): void { /* no-op */ }
+        addLayer(layer: { id: string }): void {
+            layers.set(layer.id, layer);
+        }
+        getLayer(id: string): object | undefined {
+            return layers.get(id);
+        }
+        moveLayer(): void { /* no-op */ }
+        setPaintProperty(layer: string, prop: string, value: unknown): void {
+            (paintProps[layer] ??= {})[prop] = value;
+        }
         setLayoutProperty(): void { /* no-op */ }
         setFeatureState(target: { source: string; id: string | number }, states: Record<string, unknown>): void {
             const key = `${target.source}/${String(target.id)}`;
             featureStates[key] = { ...featureStates[key], ...states };
         }
         fitBounds(): void { /* no-op */ }
+        getCanvas(): { style: { cursor: string } } {
+            return canvasStub;
+        }
+        project(): { x: number; y: number } {
+            return { x: 40, y: 50 };
+        }
         queryRenderedFeatures(): FakeFeature[] {
             return queried;
         }
@@ -61,6 +87,10 @@ const state = vi.hoisted(() => {
     return {
         handlers,
         featureStates,
+        sources,
+        paintProps,
+        layers,
+        canvasStub,
         setQueried: (features: FakeFeature[]): void => {
             queried = features;
         },
@@ -104,16 +134,21 @@ const baseData: BaseData = {
 const hexFeature: FakeFeature = {
     id: 'h6-17',
     layer: { id: 'hex-fill' },
-    properties: { id: 'h6-17', hasValue: true, value: 0.6 }
+    properties: { id: 'h6-17', hasValue: true, value: 0.6 },
+    geometry: { type: 'Polygon', coordinates: [[[24, 42], [25, 42], [25, 43], [24, 43], [24, 42]]] }
 };
 
 function makeMap(): { map: HexMap; tooltip: HTMLElement } {
     const tooltip = document.createElement('div');
-    const map = new HexMap(document.createElement('div'), tooltip, baseData, (_level, props) =>
+    const map = new HexMap(document.createElement('div'), tooltip, baseData, (_level, props, _pinned) =>
         props.hasValue === true ? [`${String(props.value)} бр.`] : null
     );
     state.handlers['load']?.();
     return { map, tooltip };
+}
+
+function selectionData(): { features: unknown[] } {
+    return state.sources['selection-highlight'].data as { features: unknown[] };
 }
 
 describe('HexMap interactions', () => {
@@ -124,33 +159,81 @@ describe('HexMap interactions', () => {
         for (const key of Object.keys(state.featureStates)) {
             delete state.featureStates[key];
         }
+        for (const key of Object.keys(state.sources)) {
+            delete state.sources[key];
+        }
+        for (const key of Object.keys(state.paintProps)) {
+            delete state.paintProps[key];
+        }
+        state.layers.clear();
+        state.canvasStub.style.cursor = '';
         state.setQueried([]);
     });
 
-    it('Mousemove_OverFeature_ShowsTooltipAndHoverState', () => {
+    it('Mousemove_OverFeature_ShowsTooltipHoverStateAndPointerCursor', () => {
         const { tooltip } = makeMap();
         state.setQueried([hexFeature]);
         state.handlers['mousemove']?.({ point: { x: 10, y: 10 } });
         expect(tooltip.style.display).toBe('block');
         expect(tooltip.textContent).toContain('0.6 бр.');
         expect(state.featureStates['hex/h6-17']?.hover).toBe(true);
-        expect(state.featureStates['hex/h6-17']?.selected).toBeUndefined();
+        expect(state.canvasStub.style.cursor).toBe('pointer');
+        expect(tooltip.classList.contains('pinned')).toBe(false);
     });
 
-    it('Click_OnFeature_PinsSelectionThatSurvivesMovingAway', () => {
+    it('Mousemove_OverEmptySpace_ResetsCursorAndHidesTooltip', () => {
+        const { tooltip } = makeMap();
+        state.setQueried([hexFeature]);
+        state.handlers['mousemove']?.({ point: { x: 10, y: 10 } });
+        state.setQueried([]);
+        state.handlers['mousemove']?.({ point: { x: 500, y: 500 } });
+        expect(state.canvasStub.style.cursor).toBe('');
+        expect(tooltip.style.display).toBe('none');
+        expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
+    });
+
+    it('Click_OnFeature_PinsCardAndDrawsSelectionHighlight', () => {
         const { map, tooltip } = makeMap();
         const selections: (string | null)[] = [];
         map.setOnSelect((level, key) => selections.push(level ? key : null));
         state.setQueried([hexFeature]);
         state.handlers['click']?.({ point: { x: 10, y: 10 } });
-        expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
-        expect(selections).toEqual(['h6-17']);
-        // move away: hover clears, selection and tooltip stay
-        state.setQueried([]);
-        state.handlers['mousemove']?.({ point: { x: 500, y: 500 } });
+        // dedicated highlight source carries the clicked geometry…
+        expect(selectionData().features).toHaveLength(1);
+        // …and the outline/halo fade in via paint properties
+        expect(state.paintProps['selection-outline']?.['line-opacity']).toBe(1);
+        expect(state.paintProps['selection-halo']?.['line-opacity']).toBe(0.22);
+        // pinned card with a close button; hover accent cleared on the feature
+        expect(tooltip.classList.contains('pinned')).toBe(true);
+        expect(tooltip.querySelector('.tooltip-close')).not.toBeNull();
         expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
-        expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
-        expect(tooltip.style.display).toBe('block');
+        expect(selections).toEqual(['h6-17']);
+    });
+
+    it('Move_Map_RepositionsThePinnedCardToTheFeature', () => {
+        const { map, tooltip } = makeMap();
+        map.setOnSelect(() => undefined);
+        state.setQueried([hexFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(tooltip.style.left).toBe('24px');
+        state.handlers['move']?.();
+        expect(tooltip.style.left).toBe('54px'); // project() => 40 + 14
+        expect(tooltip.style.top).toBe('64px'); // 50 + 14
+    });
+
+    it('Click_OnPinnedCardCloseButton_ClearsSelection', () => {
+        const { map, tooltip } = makeMap();
+        const selections: (string | null)[] = [];
+        map.setOnSelect((level, key) => selections.push(level ? key : null));
+        state.setQueried([hexFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        const close = tooltip.querySelector<HTMLButtonElement>('.tooltip-close');
+        close?.click();
+        expect(selections).toEqual(['h6-17', null]);
+        expect(selectionData().features).toHaveLength(0);
+        expect(state.paintProps['selection-outline']?.['line-opacity']).toBe(0);
+        expect(tooltip.style.display).toBe('none');
+        expect(tooltip.classList.contains('pinned')).toBe(false);
     });
 
     it('Click_KeysTheSelectionByProperties_NotByCoercedFeatureId', () => {
@@ -170,17 +253,17 @@ describe('HexMap interactions', () => {
         expect(selections).toEqual(['22928101B16069235588997']);
     });
 
-    it('Mouseleave_Map_HidesTooltipEvenWhenASelectionIsPinned', () => {
+    it('Mouseleave_Map_KeepsThePinnedCardVisible', () => {
         const { map, tooltip } = makeMap();
         map.setOnSelect(() => undefined);
         state.setQueried([hexFeature]);
         state.handlers['click']?.({ point: { x: 10, y: 10 } });
         expect(tooltip.style.display).toBe('block');
-        expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
         state.handlers['mouseleave']?.();
-        expect(tooltip.style.display).toBe('none');
-        // the selection itself persists (outline + sidebar card)
-        expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
+        expect(tooltip.style.display).toBe('block');
+        expect(tooltip.classList.contains('pinned')).toBe(true);
+        expect(selectionData().features).toHaveLength(1);
+        expect(state.canvasStub.style.cursor).toBe('');
     });
 
     it('Mouseleave_Map_HidesHoverTooltip', () => {
@@ -201,8 +284,8 @@ describe('HexMap interactions', () => {
         state.handlers['click']?.({ point: { x: 10, y: 10 } });
         state.setQueried([]);
         state.handlers['click']?.({ point: { x: 500, y: 500 } });
-        expect(state.featureStates['hex/h6-17']?.selected).toBe(false);
         expect(selections).toEqual(['h6-17', null]);
+        expect(selectionData().features).toHaveLength(0);
         expect(tooltip.style.display).toBe('none');
     });
 });

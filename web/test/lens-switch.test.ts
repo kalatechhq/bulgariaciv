@@ -52,6 +52,7 @@ const maplibreMock = vi.hoisted(() => {
         getLayer(id: string): RecordedLayer | undefined {
             return layers.get(id);
         }
+        moveLayer(): void { /* no-op */ }
         getSource(): undefined {
             return undefined;
         }

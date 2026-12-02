@@ -95,32 +95,18 @@ const LEVEL_KEY_PROP: Record<Level, string> = {
     settlement: 'ekatte'
 };
 
-// Outline accent: FlagGreen on hover and on click-selection.
+// Outline accent: FlagGreen on hover. Click-selection is drawn by the
+// dedicated SELECTION_SOURCE layers instead (always on top, transitioned).
 function hoverOutlineExpression(base: string): string {
-    return [
-        'case',
-        ['boolean', ['feature-state', 'selected'], false],
-        FlagGreen,
-        ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, base]
-    ] as unknown as string;
+    return ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, base] as unknown as string;
 }
 
 function hoverLineColorExpression(): ExpressionSpecification {
-    return [
-        'case',
-        ['boolean', ['feature-state', 'selected'], false],
-        FlagGreen,
-        ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)']
-    ] as unknown as ExpressionSpecification;
+    return ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'] as unknown as ExpressionSpecification;
 }
 
 function hoverLineWidthExpression(): ExpressionSpecification {
-    return [
-        'case',
-        ['boolean', ['feature-state', 'selected'], false],
-        3,
-        ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0]
-    ] as unknown as ExpressionSpecification;
+    return ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 0] as unknown as ExpressionSpecification;
 }
 
 // Levels switch by zoom, but not abruptly: each level's hard band is widened
@@ -236,9 +222,21 @@ export function bboxOf(collection: FeatureCollection): [number, number, number, 
     return [minX, minY, maxX, maxY];
 }
 
-export type TooltipText = (level: Level, properties: Record<string, unknown>) => string[] | null;
+export type TooltipText = (level: Level, properties: Record<string, unknown>, pinned: boolean) => string[] | null;
 
 export type SelectCallback = (level: Level | null, key: string, properties: Record<string, unknown>) => void;
+
+export interface MapLabels {
+    closeLabel(): string;
+}
+
+// Dedicated top-most highlight for the clicked feature: a halo + thick
+// FlagGreen outline on the feature's own geometry, faded in/out with paint
+// transitions so the selection appears smoothly. Kept in its own source so
+// it works regardless of lens-layer stacking or feature-id coercion.
+const SELECTION_SOURCE = 'selection-highlight';
+
+const SELECTION_LAYER_IDS = ['selection-halo', 'selection-outline', 'selection-halo-point', 'selection-outline-point'] as const;
 
 export class HexMap {
     readonly map: maplibregl.Map;
@@ -247,11 +245,14 @@ export class HexMap {
     private tooltipText: TooltipText;
     private onSelect: SelectCallback | null = null;
     private readonly lensLayers: string[] = [];
+    private readonly labels: MapLabels;
+    private selectionAnchor: [number, number] | null = null;
 
-    constructor(container: HTMLElement, tooltip: HTMLElement, data: BaseData, tooltipText: TooltipText) {
+    constructor(container: HTMLElement, tooltip: HTMLElement, data: BaseData, tooltipText: TooltipText, labels?: MapLabels) {
         this.data = data;
         this.tooltip = tooltip;
         this.tooltipText = tooltipText;
+        this.labels = labels ?? { closeLabel: () => 'Close' };
         this.map = new maplibregl.Map({
             container,
             style: {
@@ -288,6 +289,7 @@ export class HexMap {
                 this.map.addSource(id, { type: 'geojson', data: collection });
             }
             this.addBaseLayers();
+            this.ensureSelectionLayers();
             const bounds = bboxOf(data.adm0);
             const sw: [number, number] = [bounds[0], bounds[1]];
             const ne: [number, number] = [bounds[2], bounds[3]];
@@ -386,9 +388,80 @@ export class HexMap {
         });
     }
 
+    // Selection highlight lives in its own source, always raised above the
+    // lens layers, with paint transitions so it fades in/out smoothly.
+    private ensureSelectionLayers(): void {
+        const map = this.map;
+        if (!map.getSource(SELECTION_SOURCE)) {
+            map.addSource(SELECTION_SOURCE, {
+                type: 'geojson',
+                data: { type: 'FeatureCollection', features: [] }
+            });
+        }
+        const polyFilter = ['!', ['==', ['geometry-type'], 'Point']] as unknown as maplibregl.FilterSpecification;
+        const pointFilter = ['==', ['geometry-type'], 'Point'] as unknown as maplibregl.FilterSpecification;
+        const transition = { duration: 220, delay: 0 };
+        const defs: Record<string, unknown>[] = [
+            { id: 'selection-halo', type: 'line', filter: polyFilter, paint: { 'line-color': FlagGreen, 'line-width': 9, 'line-opacity': 0, 'line-opacity-transition': transition } },
+            { id: 'selection-outline', type: 'line', filter: polyFilter, paint: { 'line-color': FlagGreen, 'line-width': 3.5, 'line-opacity': 0, 'line-opacity-transition': transition } },
+            { id: 'selection-halo-point', type: 'circle', filter: pointFilter, paint: { 'circle-radius': 12, 'circle-color': FlagGreen, 'circle-opacity': 0, 'circle-opacity-transition': transition } },
+            { id: 'selection-outline-point', type: 'circle', filter: pointFilter, paint: { 'circle-radius': 7, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': FlagGreen, 'circle-stroke-width': 3, 'circle-opacity': 0, 'circle-opacity-transition': transition } }
+        ];
+        for (const def of defs) {
+            if (!map.getLayer(def.id as string)) {
+                map.addLayer({
+                    ...def,
+                    source: SELECTION_SOURCE,
+                    layout: { visibility: 'visible' }
+                } as unknown as maplibregl.LayerSpecification);
+            }
+        }
+    }
+
+    private raiseSelectionLayers(): void {
+        for (const id of SELECTION_LAYER_IDS) {
+            if (this.map.getLayer(id)) {
+                this.map.moveLayer(id);
+            }
+        }
+    }
+
+    private setSelectionHighlight(geometry: Geometry | null, anchor: [number, number] | null): void {
+        this.ensureSelectionLayers();
+        this.raiseSelectionLayers();
+        const source = this.map.getSource(SELECTION_SOURCE);
+        if (source && source.type === 'geojson') {
+            (source as maplibregl.GeoJSONSource).setData({
+                type: 'FeatureCollection',
+                features: geometry ? [{ type: 'Feature', geometry, properties: {} }] : []
+            });
+        }
+        const on = geometry !== null;
+        this.selectionAnchor = on ? anchor : null;
+        const map = this.map;
+        map.setPaintProperty('selection-halo', 'line-opacity', on ? 0.22 : 0);
+        map.setPaintProperty('selection-outline', 'line-opacity', on ? 1 : 0);
+        map.setPaintProperty('selection-halo-point', 'circle-opacity', on ? 0.25 : 0);
+        map.setPaintProperty('selection-outline-point', 'circle-opacity', on ? 1 : 0);
+        if (on && anchor) {
+            this.repositionPinnedCard();
+        }
+    }
+
+    // The pinned card follows its feature while the map pans/zooms.
+    private repositionPinnedCard(): void {
+        const anchor = this.selectionAnchor;
+        if (!anchor || this.tooltip.style.display === 'none') {
+            return;
+        }
+        const point = this.map.project(anchor);
+        this.tooltip.style.left = `${Math.round(point.x) + 14}px`;
+        this.tooltip.style.top = `${Math.round(point.y) + 14}px`;
+    }
+
     // Join the lens values onto the level layer's features and (re)paint the
     // lens layers for that level: a colour fill where hasValue, hatch where
-    // missing, FlagGreen outline on hover/selection.
+    // missing, FlagGreen outline on hover.
     applyLens(lens: LensDefinition): void {
         // Switching lenses (possibly across levels) must hide the previous
         // lens's layers first, otherwise stale hex fills stay on top.
@@ -534,13 +607,16 @@ export class HexMap {
         } else {
             map.setLayoutProperty(hoverId, 'visibility', 'visible');
         }
+        // lens layers must never cover the selection highlight
+        this.raiseSelectionLayers();
     }
 
     private addHoverHandlers(): void {
         const map = this.map;
         let hovered: { source: string; id: string | number } | null = null;
-        // Click selects: the feature keeps a FlagGreen outline and the tooltip
-        // stays pinned until the next click (on empty space clears it).
+        // Click selects: the feature gets the dedicated highlight layers plus
+        // a pinned card that stays until the next click on empty space or on
+        // the card's close button.
         let selected: { level: Level; source: string; id: string | number } | null = null;
         const levelLayers: Record<string, Level> = {
             'hex-fill': 'hex',
@@ -552,28 +628,25 @@ export class HexMap {
         const setState = (target: { source: string; id: string | number }, states: Record<string, unknown>): void => {
             map.setFeatureState({ source: target.source, id: target.id }, states);
         };
+        const setCursor = (cursor: string): void => {
+            map.getCanvas().style.cursor = cursor;
+        };
         const clearHover = (): void => {
             if (hovered) {
                 setState(hovered, { hover: false });
                 hovered = null;
             }
-            if (!selected) {
-                this.tooltip.style.display = 'none';
-            }
         };
-        // Leaving the map always dismisses the cursor tooltip; a click
-        // selection persists as the outline + sidebar card.
-        const hideTooltip = (): void => {
-            if (hovered) {
-                setState(hovered, { hover: false });
-                hovered = null;
-            }
+        const hideCard = (): void => {
+            this.tooltip.classList.remove('pinned');
+            this.tooltip.style.pointerEvents = 'none';
             this.tooltip.style.display = 'none';
         };
         const clearSelection = (): void => {
             if (selected) {
-                setState(selected, { selected: false });
                 selected = null;
+                this.setSelectionHighlight(null, null);
+                hideCard();
                 this.onSelect?.(null, '', {});
             }
         };
@@ -585,11 +658,21 @@ export class HexMap {
             hovered = { source, id };
             setState({ source, id }, { hover: true });
             if (pin) {
-                if (selected && (selected.source !== source || selected.id !== id)) {
-                    setState(selected, { selected: false });
-                }
                 selected = { level, source, id };
-                setState(selected, { selected: true });
+                // the selection highlight replaces the hover accent on the
+                // clicked feature, so it does not read as double green
+                setState({ source, id }, { hover: false });
+                const geometry = feature.geometry ?? null;
+                let anchor: [number, number] | null = null;
+                if (geometry) {
+                    if (geometry.type === 'Point') {
+                        anchor = [geometry.coordinates[0], geometry.coordinates[1]];
+                    } else {
+                        const b = bboxOfGeometry(geometry);
+                        anchor = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+                    }
+                }
+                this.setSelectionHighlight(geometry, anchor);
                 // Key from properties, not feature.id: MapLibre may coerce
                 // long numeric-looking ids, while properties keep the exact
                 // shapeID / ЕКАТТЕ / hex id the lens values are keyed by.
@@ -597,16 +680,37 @@ export class HexMap {
                 const key = String(props.shapeID ?? props.ekatte ?? props.id ?? id);
                 this.onSelect?.(level, key, props);
             }
-            const lines = this.tooltipText(level, feature.properties ?? {});
+            const lines = this.tooltipText(level, feature.properties ?? {}, pin);
             if (lines && lines.length > 0) {
-                this.tooltip.replaceChildren(...lines.map((line) => {
+                this.tooltip.replaceChildren();
+                lines.forEach((line, index) => {
                     const div = document.createElement('div');
+                    if (index === 0) {
+                        div.className = 'tooltip-title';
+                    }
                     div.textContent = line;
-                    return div;
-                }));
+                    this.tooltip.append(div);
+                });
+                if (pin) {
+                    const close = document.createElement('button');
+                    close.type = 'button';
+                    close.className = 'tooltip-close';
+                    close.textContent = '×';
+                    close.setAttribute('aria-label', this.labels.closeLabel());
+                    close.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        clearSelection();
+                    });
+                    this.tooltip.append(close);
+                    this.tooltip.classList.add('pinned');
+                    this.tooltip.style.pointerEvents = 'auto';
+                } else {
+                    this.tooltip.classList.remove('pinned');
+                    this.tooltip.style.pointerEvents = 'none';
+                }
                 this.tooltip.style.display = 'block';
-                this.tooltip.style.left = `${x + 12}px`;
-                this.tooltip.style.top = `${y + 12}px`;
+                this.tooltip.style.left = `${x + 14}px`;
+                this.tooltip.style.top = `${y + 14}px`;
             } else {
                 this.tooltip.style.display = 'none';
             }
@@ -627,8 +731,12 @@ export class HexMap {
         };
         map.on('mousemove', (event) => {
             const picked = pickAt(event.point);
+            setCursor(picked ? 'pointer' : '');
             if (!picked) {
                 clearHover();
+                if (!selected) {
+                    this.tooltip.style.display = 'none';
+                }
                 return;
             }
             showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y, false);
@@ -638,12 +746,26 @@ export class HexMap {
             if (!picked) {
                 clearSelection();
                 clearHover();
-                this.tooltip.style.display = 'none';
+                hideCard();
                 return;
             }
             showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y, true);
         });
-        map.on('mouseleave', hideTooltip);
-        map.on('touchstart', clearHover);
+        // the pinned card follows its feature while panning/zooming
+        map.on('move', () => this.repositionPinnedCard());
+        map.on('mouseleave', () => {
+            clearHover();
+            setCursor('');
+            // only the hover tooltip hides; a pinned selection card stays
+            if (!selected) {
+                this.tooltip.style.display = 'none';
+            }
+        });
+        map.on('touchstart', () => {
+            clearHover();
+            if (!selected) {
+                this.tooltip.style.display = 'none';
+            }
+        });
     }
 }

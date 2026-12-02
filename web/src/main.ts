@@ -41,6 +41,7 @@ import {
     ensureMapView,
     levelName,
     renderAbout,
+    renderEmptyState,
     renderHeader,
     renderLensSelect,
     renderLevelPills,
@@ -94,8 +95,8 @@ function setLang(lang: Lang): void {
     render();
 }
 
-function tooltipText(level: Level, properties: Record<string, unknown>): string[] | null {
-    const lines = tooltipLines(state.lang, state.activeLens, level, properties);
+function tooltipText(level: Level, properties: Record<string, unknown>, pinned: boolean): string[] | null {
+    const lines = tooltipLines(state.lang, state.activeLens, level, properties, pinned);
     return lines.length > 0 ? lines : null;
 }
 
@@ -253,6 +254,30 @@ async function selectLens(entry: LensIndexEntry | null): Promise<void> {
     renderLegendView();
     renderAttributionView();
     renderProvenanceView();
+    renderEmptyStateView();
+}
+
+// While no lens is active, the map shows an empty-state card whose button
+// nudges (pulses) the lens dropdown and opens it.
+function renderEmptyStateView(): void {
+    const element = document.getElementById('empty-state');
+    if (!element) {
+        return;
+    }
+    renderEmptyState(element, state.lang, state.activeLens === null, {
+        onPickLens: () => {
+            const bar = document.getElementById('lens-bar');
+            if (!bar) {
+                return;
+            }
+            bar.classList.remove('nudge');
+            void bar.offsetWidth; // restart the pulse animation
+            bar.classList.add('nudge');
+            const select = bar.querySelector('select');
+            select?.focus();
+            select?.click();
+        }
+    });
 }
 
 function showError(error: unknown): void {
@@ -428,7 +453,7 @@ async function initMap(canvas: HTMLElement, tooltip: HTMLElement): Promise<void>
         state.baseData = baseData;
         state.summary = summary;
         state.searchIndex = buildSearchIndex(baseData);
-        state.hexMap = new HexMap(canvas, tooltip, baseData, tooltipText);
+        state.hexMap = new HexMap(canvas, tooltip, baseData, tooltipText, { closeLabel: () => t(state.lang, 'close') });
         state.hexMap.setOnSelect((level, key, properties) => {
             state.selected = level ? { level, key, properties } : null;
             renderSidebarView();

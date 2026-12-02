@@ -28,6 +28,7 @@ export interface MapViewElements {
     tooltip: HTMLElement;
     attribution: HTMLElement;
     labels: HTMLElement;
+    emptyState: HTMLElement;
 }
 
 // Builds the map view skeleton once and reuses it on later renders: the
@@ -53,7 +54,8 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
             panel: existing.querySelector<HTMLElement>('#provenance-panel') as HTMLElement,
             tooltip: existing.querySelector<HTMLElement>('#map-tooltip') as HTMLElement,
             attribution: existing.querySelector<HTMLElement>('#attribution-bar') as HTMLElement,
-            labels: existing.querySelector<HTMLElement>('#city-labels') as HTMLElement
+            labels: existing.querySelector<HTMLElement>('#city-labels') as HTMLElement,
+            emptyState: existing.querySelector<HTMLElement>('#empty-state') as HTMLElement
         };
     }
     main.replaceChildren();
@@ -81,6 +83,9 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     const levelPills = document.createElement('div');
     levelPills.id = 'level-pills';
     topBar.append(lensBar, levelPills);
+    const emptyState = document.createElement('div');
+    emptyState.id = 'empty-state';
+    emptyState.hidden = true;
     const legend = document.createElement('div');
     legend.id = 'legend';
     const panel = document.createElement('aside');
@@ -92,9 +97,32 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     attribution.id = 'attribution-bar';
     const labels = document.createElement('div');
     labels.id = 'city-labels';
-    view.append(canvas, labels, sidebarToggle, sidebar, topBar, legend, panel, tooltip, attribution);
+    view.append(canvas, labels, sidebarToggle, sidebar, topBar, emptyState, legend, panel, tooltip, attribution);
     main.append(view);
-    return { view, canvas, sidebar, sidebarToggle, lensBar, levelPills, legend, panel, tooltip, attribution, labels };
+    return { view, canvas, sidebar, sidebarToggle, lensBar, levelPills, legend, panel, tooltip, attribution, labels, emptyState };
+}
+
+export interface EmptyStateCallbacks {
+    onPickLens(): void;
+}
+
+// Shown while no lens is active: the map is plain grey, so say outright that
+// a lens must be picked and offer a button that opens the lens dropdown.
+export function renderEmptyState(container: HTMLElement, lang: Lang, visible: boolean, callbacks: EmptyStateCallbacks): void {
+    container.hidden = !visible;
+    container.replaceChildren();
+    if (!visible) {
+        return;
+    }
+    const text = document.createElement('p');
+    text.className = 'empty-state-text';
+    text.textContent = t(lang, 'emptyStateHint');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'empty-state-cta';
+    button.textContent = t(lang, 'emptyStateCta');
+    button.addEventListener('click', () => callbacks.onPickLens());
+    container.append(text, button);
 }
 
 export interface HeaderCallbacks {

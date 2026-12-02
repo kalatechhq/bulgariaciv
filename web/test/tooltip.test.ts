@@ -55,6 +55,22 @@ describe('tooltipLines', () => {
         expect(tooltipLines('en', null, 'hex', { id: 'h6-17' })).toEqual([]);
     });
 
+    it('appends the pick-a-lens hint to a pinned card when no lens is active', () => {
+
+        expect(tooltipLines('en', null, 'hex', { id: 'h6-17' }, true)).toEqual([
+            'Pick a lens from the menu above to see values on the map.'
+        ]);
+        // hover (not pinned) stays silent on a nameless hex without a lens
+        expect(tooltipLines('en', null, 'hex', { id: 'h6-17' })).toEqual([]);
+    });
+
+    it('appends the wrong-level hint to a pinned card when the lens lives on another level', () => {
+
+        expect(tooltipLines('bg', lens, 'hex', { hasValue: true, value: 42 }, true)).toEqual([
+            'Този слой няма данни на това ниво — сменете мащаба или слоя.'
+        ]);
+    });
+
     it('ignores a lens whose level differs from the hovered feature (no stale values)', () => {
         // the fixture lens is adm2; a hex carrying stale value props must not show them
         expect(tooltipLines('en', lens, 'hex', { hasValue: true, value: 42 })).toEqual([]);
