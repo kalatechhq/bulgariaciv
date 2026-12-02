@@ -520,6 +520,15 @@ export class HexMap {
                 this.tooltip.style.display = 'none';
             }
         };
+        // Leaving the map always dismisses the cursor tooltip; a click
+        // selection persists as the outline + sidebar card.
+        const hideTooltip = (): void => {
+            if (hovered) {
+                setState(hovered, { hover: false });
+                hovered = null;
+            }
+            this.tooltip.style.display = 'none';
+        };
         const clearSelection = (): void => {
             if (selected) {
                 setState(selected, { selected: false });
@@ -593,7 +602,7 @@ export class HexMap {
             }
             showAt(picked.level, picked.source, picked.feature, event.point.x, event.point.y, true);
         });
-        map.on('mouseleave', clearHover);
+        map.on('mouseleave', hideTooltip);
         map.on('touchstart', clearHover);
     }
 }

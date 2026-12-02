@@ -170,6 +170,29 @@ describe('HexMap interactions', () => {
         expect(selections).toEqual(['22928101B16069235588997']);
     });
 
+    it('Mouseleave_Map_HidesTooltipEvenWhenASelectionIsPinned', () => {
+        const { map, tooltip } = makeMap();
+        map.setOnSelect(() => undefined);
+        state.setQueried([hexFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(tooltip.style.display).toBe('block');
+        expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
+        state.handlers['mouseleave']?.();
+        expect(tooltip.style.display).toBe('none');
+        // the selection itself persists (outline + sidebar card)
+        expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
+    });
+
+    it('Mouseleave_Map_HidesHoverTooltip', () => {
+        const { tooltip } = makeMap();
+        state.setQueried([hexFeature]);
+        state.handlers['mousemove']?.({ point: { x: 10, y: 10 } });
+        expect(tooltip.style.display).toBe('block');
+        state.handlers['mouseleave']?.();
+        expect(tooltip.style.display).toBe('none');
+        expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
+    });
+
     it('Click_OnEmptySpace_ClearsSelectionAndTooltip', () => {
         const { map, tooltip } = makeMap();
         const selections: (string | null)[] = [];
