@@ -118,6 +118,42 @@ describe('renderLensSelect', () => {
         renderLensSelect(bar, 'en', [], null, { onLensSelect: () => undefined });
         expect(bar.querySelector('select')?.disabled).toBe(true);
     });
+
+    it('groups the options into optgroups ordered population, economy, elections', () => {
+        const mixed = parseLensIndex([
+            { id: 'cik-x-turnout', level: 'hex', year: 2026, palette: 'viridis', titles: { bg: 'Явка', en: 'Turnout' }, unit: { bg: 'дял', en: 'share' }, group: 'elections', sourceIds: ['cik'], file: 'cik-x-turnout.json' },
+            { id: 'population-2025', level: 'adm2', year: 2025, palette: 'viridis', titles: { bg: 'Население', en: 'Population' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['nsi'], file: 'population-2025.json' },
+            { id: 'gdp-per-capita', level: 'adm1', year: 2024, palette: 'viridis', titles: { bg: 'БВП', en: 'GDP' }, unit: { bg: 'евро', en: 'EUR' }, group: 'economy', sourceIds: ['nsi'], file: 'gdp-per-capita.json' }
+        ]);
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'en', mixed, null, { onLensSelect: () => undefined });
+        const groups = [...bar.querySelectorAll('optgroup')].map((g) => g.label);
+        expect(groups).toEqual(['Population', 'Economy', 'Elections']);
+        const firstGroupOptions = [...bar.querySelectorAll('optgroup')][0].querySelectorAll('option');
+        expect([...firstGroupOptions].map((o) => o.value)).toEqual(['population-2025']);
+        // no-lens option stays first, outside the groups
+        expect(bar.querySelector('select')?.firstElementChild?.textContent).toBe('No lens');
+    });
+
+    it('localizes the group labels in Bulgarian', () => {
+        const mixed = parseLensIndex([
+            { id: 'cik-x-turnout', level: 'hex', year: 2026, palette: 'viridis', titles: { bg: 'Явка', en: 'Turnout' }, unit: { bg: 'дял', en: 'share' }, group: 'elections', sourceIds: ['cik'], file: 'cik-x-turnout.json' },
+            { id: 'population-2025', level: 'adm2', year: 2025, palette: 'viridis', titles: { bg: 'Население', en: 'Population' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['nsi'], file: 'population-2025.json' }
+        ]);
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'bg', mixed, null, { onLensSelect: () => undefined });
+        expect([...bar.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Население', 'Избори']);
+    });
+
+    it('puts lenses without a group under Other, last', () => {
+        const mixed = parseLensIndex([
+            { id: 'corine-2024', level: 'hex', year: 2024, palette: 'viridis', titles: { bg: 'Земно покритие', en: 'Land cover' }, unit: { bg: 'клас', en: 'class' }, sourceIds: ['corine'], file: 'corine-2024.json' },
+            { id: 'population-2025', level: 'adm2', year: 2025, palette: 'viridis', titles: { bg: 'Население', en: 'Population' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['nsi'], file: 'population-2025.json' }
+        ]);
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'en', mixed, null, { onLensSelect: () => undefined });
+        expect([...bar.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Population', 'Other']);
+    });
 });
 
 describe('renderLevelPills', () => {

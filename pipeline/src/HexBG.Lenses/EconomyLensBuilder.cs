@@ -71,6 +71,7 @@ public static class EconomyLensBuilder
             "viridis",
             new BilingualText("Равнище на безработица по общини", "Unemployment rate by municipality"),
             new BilingualText("% от икономически активното население", "% of economically active population"),
+            "economy",
             new[] { SourceRegistry.AzUnemployment2025Id },
             UnemploymentLensId + ".json",
             unemploymentValues);
@@ -81,6 +82,7 @@ public static class EconomyLensBuilder
             "viridis",
             new BilingualText("БВП на човек от населението по области", "GDP per capita by region"),
             new BilingualText("евро", "EUR"),
+            "economy",
             new[] { SourceRegistry.NsiGdpRegional2024Id },
             GdpLensId + ".json",
             gdpValues);

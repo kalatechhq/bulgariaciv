@@ -44,6 +44,11 @@ describe('lenses', () => {
         expect(() => validateLens({ ...validLens, format: 'permille' }, manifest)).toThrow('format');
     });
 
+    it('accepts a group key and rejects an empty one', () => {
+        expect(validateLens({ ...validLens, group: 'population' }, manifest).group).toBe('population');
+        expect(() => validateLens({ ...validLens, group: '' }, manifest)).toThrow('group');
+    });
+
     it('treats a null value as missing data, not zero', () => {
         const lens = validateLens(validLens, manifest);
         expect(lensValue(lens, '51528')).toBeNull();

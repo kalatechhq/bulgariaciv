@@ -136,8 +136,37 @@ export interface LensSelectCallbacks {
     onLensSelect(lens: LensIndexEntry | null): void;
 }
 
-// The lens picker is a dropdown: with a dozen lenses a stacked button list
-// would cover the map. The year rides along in each option label.
+// Lens groups in display order: generic demographic/economic lenses first,
+// elections last; unknown groups after, alphabetically.
+const GROUP_ORDER = ['population', 'economy', 'elections'];
+
+const GROUP_LABEL_KEYS: Record<string, string> = {
+    population: 'groupPopulation',
+    economy: 'groupEconomy',
+    elections: 'groupElections',
+    other: 'groupOther'
+};
+
+function groupLabel(lang: Lang, group: string): string {
+    const key = GROUP_LABEL_KEYS[group];
+    return key ? t(lang, key) : group;
+}
+
+function orderedGroups(lenses: LensIndexEntry[]): string[] {
+    const groups = [...new Set(lenses.map((lens) => lens.group ?? 'other'))];
+    return groups.sort((a, b) => {
+        const ia = GROUP_ORDER.indexOf(a);
+        const ib = GROUP_ORDER.indexOf(b);
+        if (ia !== -1 || ib !== -1) {
+            return (ia === -1 ? GROUP_ORDER.length : ia) - (ib === -1 ? GROUP_ORDER.length : ib);
+        }
+        return a.localeCompare(b);
+    });
+}
+
+// The lens picker is a dropdown grouped by lens group (population, economy,
+// elections, …): with a dozen lenses a flat list is hard to scan. The year
+// rides along in each option label.
 export function renderLensSelect(
     container: HTMLElement,
     lang: Lang,
@@ -153,11 +182,16 @@ export function renderLensSelect(
     noneOption.value = '';
     noneOption.textContent = t(lang, 'noLens');
     select.append(noneOption);
-    for (const lens of lenses) {
-        const option = document.createElement('option');
-        option.value = lens.id;
-        option.textContent = `${lens.titles[lang]} · ${lens.year}`;
-        select.append(option);
+    for (const group of orderedGroups(lenses)) {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = groupLabel(lang, group);
+        for (const lens of lenses.filter((candidate) => (candidate.group ?? 'other') === group)) {
+            const option = document.createElement('option');
+            option.value = lens.id;
+            option.textContent = `${lens.titles[lang]} · ${lens.year}`;
+            optgroup.append(option);
+        }
+        select.append(optgroup);
     }
     select.value = activeLensId ?? '';
     select.disabled = lenses.length === 0;

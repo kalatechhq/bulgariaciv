@@ -66,6 +66,7 @@ public static class ElectionsLensFiles
             ["palette"] = palette,
             ["titles"] = new JsonObject { ["bg"] = titleBg, ["en"] = titleEn },
             ["unit"] = new JsonObject { ["bg"] = unitBg, ["en"] = unitEn },
+            ["group"] = "elections",
             ["sourceIds"] = new JsonArray(result.SourceId),
             ["file"] = fileName,
             ["values"] = values,

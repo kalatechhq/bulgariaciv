@@ -25,6 +25,7 @@ export interface LensDefinition {
     titles: BilingualText;
     unit: BilingualText;
     format?: LensFormat;
+    group?: string;
     sourceIds: string[];
     file: string;
     values: Record<string, number | null>;
@@ -62,6 +63,9 @@ function checkMetadata(json: Record<string, unknown>, context: string): void {
     }
     if (json.format !== undefined && json.format !== 'number' && json.format !== 'percent') {
         throw new Error(`Invalid lens ${context}: format must be "number" or "percent"`);
+    }
+    if (json.group !== undefined && (typeof json.group !== 'string' || json.group === '')) {
+        throw new Error(`Invalid lens ${context}: group must be a non-empty string`);
     }
 }
 
