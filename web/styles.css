@@ -458,7 +458,7 @@ body {
 #lens-bar {
     flex: 1 1 16rem;
     min-width: 0;
-    max-width: 26rem;
+    max-width: 20rem;
 }
 
 #lens-bar .lens-select {
@@ -595,9 +595,40 @@ body {
     padding: 0.7rem 0.9rem;
 }
 
+#provenance-panel .provenance-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
 #provenance-panel h2 {
     font-size: 1rem;
-    margin: 0 0 0.5rem;
+    margin: 0;
+}
+
+#provenance-panel .provenance-close {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--panel);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+    color: var(--muted);
+    padding: 0;
+}
+
+#provenance-panel .provenance-close:hover {
+    background: var(--paper);
+    color: var(--ink);
+    border-color: var(--flag-green);
 }
 
 #provenance-panel h3 {

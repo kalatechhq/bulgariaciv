@@ -77,3 +77,30 @@ export function buildScale(paletteName: string, domain: [number, number]): Color
     }
     return scaleSequential(interpolator).domain(domain);
 }
+
+// A lens colour scale with square-root compression for heavily skewed
+// non-negative domains (population counts: one Sofia hex at ~1.4M against a
+// median of ~1.7k). A linear ramp over such a domain puts virtually every
+// feature in the darkest stop, so the map shows no colour variation at all.
+// The sqrt keeps both domain endpoints exact. Diverging palettes (they centre
+// on zero) and mildly skewed domains stay linear.
+const SKEW_RATIO = 100;
+
+export interface LensScale {
+    (value: number): string;
+    // The transformed input the ramp runs on, for MapLibre expressions.
+    input(value: number): number;
+    isSqrt: boolean;
+}
+
+export function buildLensScale(paletteName: string, domain: [number, number]): LensScale {
+    const palette = paletteByName(paletteName);
+    const [min, max] = domain;
+    const skewed = palette.kind === 'sequential' && min >= 0 && max > 0 && max > SKEW_RATIO * Math.max(min, 1);
+    const transform = skewed ? (value: number) => Math.sqrt(Math.max(value, 0)) : (value: number) => value;
+    const scale = buildScale(paletteName, [transform(min), transform(max)]);
+    const lensScale = ((value: number) => scale(transform(value))) as LensScale;
+    lensScale.input = transform;
+    lensScale.isSqrt = skewed;
+    return lensScale;
+}
