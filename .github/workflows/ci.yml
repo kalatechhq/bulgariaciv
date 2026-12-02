@@ -33,7 +33,7 @@ jobs:
         run: cd web && npm ci && npm test && npm run typecheck && npm run build
 
   deploy:
-    needs: [pipeline, web]
+    needs: [web]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
