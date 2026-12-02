@@ -67,4 +67,3 @@ jobs:
           git -C /tmp/hexbg-pages add -A
           git -C /tmp/hexbg-pages -c user.email=ci@kalatech.net -c user.name=ci commit -m "Publish HexBG [skip ci]" || echo "no changes to publish"
           git -C /tmp/hexbg-pages push origin pages
-          exit 0
