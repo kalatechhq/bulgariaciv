@@ -540,7 +540,12 @@ export class HexMap {
                 }
                 selected = { level, source, id };
                 setState(selected, { selected: true });
-                this.onSelect?.(level, String(id), feature.properties ?? {});
+                // Key from properties, not feature.id: MapLibre may coerce
+                // long numeric-looking ids, while properties keep the exact
+                // shapeID / ЕКАТТЕ / hex id the lens values are keyed by.
+                const props = feature.properties ?? {};
+                const key = String(props.shapeID ?? props.ekatte ?? props.id ?? id);
+                this.onSelect?.(level, key, props);
             }
             const lines = this.tooltipText(level, feature.properties ?? {});
             if (lines && lines.length > 0) {

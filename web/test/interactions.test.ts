@@ -12,7 +12,7 @@ import { HexMap } from '../src/map';
 
 
 interface FakeFeature {
-    id: string;
+    id: string | number;
     layer: { id: string };
     properties: Record<string, unknown>;
 }
@@ -151,6 +151,23 @@ describe('HexMap interactions', () => {
         expect(state.featureStates['hex/h6-17']?.hover).toBe(false);
         expect(state.featureStates['hex/h6-17']?.selected).toBe(true);
         expect(tooltip.style.display).toBe('block');
+    });
+
+    it('Click_KeysTheSelectionByProperties_NotByCoercedFeatureId', () => {
+        const { map } = makeMap();
+        const selections: string[] = [];
+        map.setOnSelect((level, key) => {
+            if (level) {
+                selections.push(key);
+            }
+        });
+        // MapLibre may coerce a long numeric-looking feature id; the key must
+        // come from properties.shapeID so the sidebar can resolve the name.
+        state.setQueried([
+            { id: 2.2928101e19, layer: { id: 'adm1-fill' }, properties: { shapeID: '22928101B16069235588997', shapeName: 'Sofia City', hasValue: true, value: 35412 } }
+        ]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(selections).toEqual(['22928101B16069235588997']);
     });
 
     it('Click_OnEmptySpace_ClearsSelectionAndTooltip', () => {
