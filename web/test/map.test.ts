@@ -132,15 +132,20 @@ describe('HexMap', () => {
 
     it('AddBaseLayers_ZoomLimitedLevel_PlacesMinMaxZoomAtTopLevelNotInLayout', () => {
         makeHexMap();
+        // bands are the nominal level bands widened by the 0.9-zoom fade on
+        // each side (levels cross-fade via opacity instead of hard cutoffs)
         const expectedZoom: Record<string, { minzoom?: number; maxzoom?: number }> = {
             'adm0-fill': {},
             'adm0-outline': {},
-            'adm1-fill': { minzoom: 7.5, maxzoom: 9 },
-            'adm1-outline': { minzoom: 7.5, maxzoom: 9 },
-            'adm2-fill': { minzoom: 9, maxzoom: 10.5 },
-            'adm2-outline': { minzoom: 9, maxzoom: 10.5 },
-            'hex-fill': { maxzoom: 7.5 },
-            'settlement-points': { minzoom: 10.5 }
+            'adm1-fill': { minzoom: 6.6, maxzoom: 9.9 },
+            'adm1-outline': { minzoom: 6.6, maxzoom: 9.9 },
+            'adm2-fill': { minzoom: 8.1, maxzoom: 11.4 },
+            'adm2-outline': { minzoom: 8.1, maxzoom: 11.4 },
+            'hex-fill': { maxzoom: 8.4 },
+            'settlement-points': { minzoom: 9.6 },
+            // click-selection highlight layers (own source, no zoom limits)
+            'selection-outline': {},
+            'selection-outline-point': {}
         };
         expect(maplibreMock.addedLayers.map((layer) => layer.id).sort()).toEqual(Object.keys(expectedZoom).sort());
         for (const layer of maplibreMock.addedLayers) {
@@ -171,13 +176,12 @@ describe('HexMap', () => {
         expect(maplibreMock.addedLayers.map((layer) => layer.id).sort()).toEqual([
             'hex-lens-fill',
             'hex-lens-hatch',
-            'hex-lens-hover'
         ]);
         for (const layer of maplibreMock.addedLayers) {
             expect(layer.layout ?? {}).not.toHaveProperty('minzoom');
             expect(layer.layout ?? {}).not.toHaveProperty('maxzoom');
             expect(layer.minzoom).toBeUndefined();
-            expect(layer.maxzoom).toBe(7.5);
+            expect(layer.maxzoom).toBe(8.4);
         }
     });
 });
