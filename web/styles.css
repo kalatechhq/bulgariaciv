@@ -687,35 +687,89 @@ body {
     font-size: 0.75rem;
 }
 
-/* ---- small screens: sidebar becomes a top sheet ---- */
+/* ---- sidebar toggle (mobile only) ---- */
+
+#sidebar-toggle {
+    display: none;
+}
+
+/* ---- small screens ---- */
 
 @media (max-width: 46rem) {
+    /* top row: menu toggle + lens dropdown */
+    #sidebar-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 6;
+        width: 2.4rem;
+        height: 2.4rem;
+        font-size: 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        cursor: pointer;
+    }
+
+    #lens-bar {
+        top: 0.5rem;
+        left: 3.4rem;
+        right: 0.5rem;
+        transform: none;
+        max-width: none;
+    }
+
+    /* second row: scrollable level pills */
+    #level-pills {
+        top: 3.5rem;
+        right: 0.5rem;
+        left: 0.5rem;
+        max-width: none;
+        overflow-x: auto;
+    }
+
+    /* sidebar is a collapsible top sheet, hidden until the toggle opens it */
     #sidebar {
+        display: none;
         top: 0.5rem;
         left: 0.5rem;
         right: 0.5rem;
         bottom: auto;
         width: auto;
-        max-height: 44%;
+        max-height: 46%;
+        z-index: 7;
     }
 
-    #lens-bar {
-        top: auto;
-        bottom: 2.6rem;
+    #sidebar.open {
+        display: block;
+    }
+
+    #provenance-panel {
+        top: 3.5rem;
         left: 0.5rem;
-        transform: none;
-        max-width: calc(100vw - 1rem);
+        right: 0.5rem;
+        width: auto;
+        max-height: 52%;
+        z-index: 8;
     }
 
-    #level-pills {
-        top: auto;
-        bottom: 5.6rem;
+    /* bottom sheet: legend, attribution strip below it */
+    #legend {
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 2rem;
+        width: auto;
+        max-height: 36%;
+        overflow-y: auto;
+    }
+
+    #attribution-bar {
         right: 0.5rem;
         max-width: calc(100vw - 1rem);
-        overflow-x: auto;
-    }
-
-    #legend {
-        bottom: 2.2rem;
     }
 }

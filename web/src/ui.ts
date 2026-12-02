@@ -18,6 +18,7 @@ export interface MapViewElements {
     view: HTMLElement;
     canvas: HTMLElement;
     sidebar: HTMLElement;
+    sidebarToggle: HTMLButtonElement;
     lensBar: HTMLElement;
     levelPills: HTMLElement;
     legend: HTMLElement;
@@ -43,6 +44,7 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
             view: existing,
             canvas: existing.querySelector<HTMLElement>('#map-canvas') as HTMLElement,
             sidebar: existing.querySelector<HTMLElement>('#sidebar') as HTMLElement,
+            sidebarToggle: existing.querySelector<HTMLButtonElement>('#sidebar-toggle') as HTMLButtonElement,
             lensBar: existing.querySelector<HTMLElement>('#lens-bar') as HTMLElement,
             levelPills: existing.querySelector<HTMLElement>('#level-pills') as HTMLElement,
             legend: existing.querySelector<HTMLElement>('#legend') as HTMLElement,
@@ -59,6 +61,16 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     canvas.id = 'map-canvas';
     const sidebar = document.createElement('aside');
     sidebar.id = 'sidebar';
+    const sidebarToggle = document.createElement('button');
+    sidebarToggle.type = 'button';
+    sidebarToggle.id = 'sidebar-toggle';
+    sidebarToggle.textContent = '☰';
+    sidebarToggle.setAttribute('aria-controls', 'sidebar');
+    sidebarToggle.setAttribute('aria-expanded', 'false');
+    sidebarToggle.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('open');
+        sidebarToggle.setAttribute('aria-expanded', String(open));
+    });
     const lensBar = document.createElement('div');
     lensBar.id = 'lens-bar';
     const levelPills = document.createElement('div');
@@ -74,9 +86,9 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     attribution.id = 'attribution-bar';
     const labels = document.createElement('div');
     labels.id = 'city-labels';
-    view.append(canvas, labels, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution);
+    view.append(canvas, labels, sidebarToggle, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution);
     main.append(view);
-    return { view, canvas, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution, labels };
+    return { view, canvas, sidebar, sidebarToggle, lensBar, levelPills, legend, panel, tooltip, attribution, labels };
 }
 
 export interface HeaderCallbacks {

@@ -351,6 +351,7 @@ function renderMapView(): void {
         return;
     }
     const elements = ensureMapView(main);
+    elements.sidebarToggle.setAttribute('aria-label', t(state.lang, 'menuLabel'));
     renderSidebarView();
     renderLensSelectView();
     renderLevelPillsView();

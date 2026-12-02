@@ -22,7 +22,7 @@ describe('ensureMapView', () => {
         document.body.append(main);
 
         const view = ensureMapView(main);
-        for (const id of ['#sidebar', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar', '#city-labels']) {
+        for (const id of ['#sidebar', '#sidebar-toggle', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar', '#city-labels']) {
             expect(main.querySelector(id), id).not.toBeNull();
         }
         expect(view.panel.hidden).toBe(true);
