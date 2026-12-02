@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lensValue, parseLensIndex, validateLens } from '../src/lenses';
+import { defaultLens, lensValue, parseLensIndex, validateLens } from '../src/lenses';
 import { parseManifest } from '../src/manifest';
 
 const manifest = parseManifest({
@@ -98,5 +98,35 @@ describe('lenses', () => {
     it('rejects a malformed lens index', () => {
         expect(() => parseLensIndex([{ id: 'x' }])).toThrow();
         expect(() => parseLensIndex('nope')).toThrow();
+    });
+});
+
+describe('defaultLens', () => {
+    const entry = (id: string, level: string, group?: string) => ({
+        id,
+        level,
+        year: 2026,
+        palette: 'viridis',
+        titles: { bg: id, en: id },
+        unit: { bg: 'x', en: 'x' },
+        ...(group ? { group } : {}),
+        sourceIds: ['ekatte'],
+        file: id + '.json'
+    });
+
+    it('prefers the hex-level population lens on first load', () => {
+        const index = parseLensIndex([
+            entry('elections-turnout', 'hex', 'elections'),
+            entry('population-2025', 'adm2', 'population'),
+            entry('population-hex-2026', 'hex', 'population')
+        ]);
+        expect(defaultLens(index)?.id).toBe('population-hex-2026');
+    });
+
+    it('falls back to any hex lens, then to the first lens, then to null', () => {
+        expect(defaultLens(parseLensIndex([entry('elections-turnout', 'hex', 'elections'), entry('population-2025', 'adm2', 'population')]))?.id)
+            .toBe('elections-turnout');
+        expect(defaultLens(parseLensIndex([entry('population-2025', 'adm2', 'population')]))?.id).toBe('population-2025');
+        expect(defaultLens([])).toBeNull();
     });
 });

@@ -209,10 +209,6 @@ export function renderLensSelect(
     const select = document.createElement('select');
     select.className = 'lens-select';
     select.setAttribute('aria-label', t(lang, 'lensSelectLabel'));
-    const noneOption = document.createElement('option');
-    noneOption.value = '';
-    noneOption.textContent = t(lang, 'noLens');
-    select.append(noneOption);
     for (const group of orderedGroups(lenses)) {
         const optgroup = document.createElement('optgroup');
         optgroup.label = groupLabel(lang, group);
@@ -229,11 +225,10 @@ export function renderLensSelect(
         }
         select.append(optgroup);
     }
-    select.value = activeLensId ?? '';
+    select.value = activeLensId ?? lenses[0]?.id ?? '';
     select.disabled = lenses.length === 0;
     select.addEventListener('change', () => {
-        const id = select.value;
-        callbacks.onLensSelect(id === '' ? null : (lenses.find((lens) => lens.id === id) ?? null));
+        callbacks.onLensSelect(lenses.find((lens) => lens.id === select.value) ?? null);
     });
     container.append(select);
 }

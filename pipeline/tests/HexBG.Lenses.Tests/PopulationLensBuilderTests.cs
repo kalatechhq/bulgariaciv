@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 
 using HexBG.Geo;
+using HexBG.Sources;
 
 using Xunit;
 
@@ -127,6 +128,48 @@ public class PopulationLensBuilderTests
         Assert.Empty(result.HexPopulation.Values);
         Assert.Equal(0, result.HexPopulation.SettlementsWithValue);
         Assert.Equal(3, result.HexPopulation.SettlementsWithoutValue);
+
+        // without an explicit settlement vintage the hex lens keeps the NSI 2025 label
+        Assert.Equal(2025, result.HexYear);
+        Assert.Contains(SourceRegistry.NsiPopulationByMunicipalityId, result.HexSourceIds);
+    }
+
+    [Fact]
+    public void Build_GraoSettlementValues_AggregatesPointSumsIntoHexesWithTheRegisterVintage()
+    {
+        var dir = LensFixtures.TempDir();
+        var spine = SpineTerritoryIndex.FromSpine(LensFixtures.Spine());
+        var pop2025 = TerritorialPopulationTable.Load(LensFixtures.WritePopulationWorkbook(Path.Combine(dir, "pop.xlsx")), 2025, spine);
+        var pop2015 = TerritorialPopulationTable.Load(Path.Combine(dir, "pop.xlsx"), 2015, spine);
+        var workingAge = WorkingAgeTable.Load(LensFixtures.WriteWorkingAgeWorkbook(Path.Combine(dir, "wa.xlsx")), 2025, spine);
+        var hexIds = new Dictionary<string, string> { ["00001"] = "h0-0", ["00002"] = "h0-0", ["00003"] = "h1-0" };
+
+        // GRAO register values: 00001 and 00002 share hex h0-0, a register zero is missing (null), never zero
+        var settlementValues = new Dictionary<string, double?>
+        {
+            ["00001"] = 10,
+            ["00002"] = 5,
+            ["00003"] = null,
+        };
+
+        var result = PopulationLensBuilder.Build(
+            LensFixtures.Spine(),
+            pop2025,
+            pop2015,
+            workingAge,
+            LensFixtures.Adm2(),
+            hexIds,
+            settlementValues,
+            settlementYear: 2026,
+            settlementSourceIds: new[] { SourceRegistry.GraoSettlements20260915Id },
+            officialTotal: 100);
+
+        Assert.Equal(15.0, result.HexPopulation.Values["h0-0"]);
+        Assert.False(result.HexPopulation.Values.ContainsKey("h1-0"));
+        Assert.Equal(2, result.HexPopulation.SettlementsWithValue);
+        Assert.Equal(1, result.HexPopulation.SettlementsWithoutValue);
+        Assert.Equal(2026, result.HexYear);
+        Assert.Contains(SourceRegistry.GraoSettlements20260915Id, result.HexSourceIds);
     }
 
     [Fact]

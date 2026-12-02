@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using HexBG.Geo;
+using HexBG.Sources;
 
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Geometries.Prepared;
@@ -176,6 +177,8 @@ public static class PopulationLensBuilder
     /// <param name="adm2">The ADM2 geometry layer from issue #2.</param>
     /// <param name="settlementHexIds">The settlement ЕКАТТЕ → hex id assignment.</param>
     /// <param name="settlementValues">Settlement point values (empty when no machine-readable settlement source exists).</param>
+    /// <param name="settlementYear">The vintage year of the settlement point values (e.g. the GRAO register snapshot year); defaults to 2025.</param>
+    /// <param name="settlementSourceIds">The manifest source ids behind the settlement point values; defaults to the NSI population sources.</param>
     /// <param name="officialTotal">The published official national total; defaults to 6,423,207 (31.12.2025 final).</param>
     /// <returns>The built lens result with the reconciliation figures.</returns>
     public static PopulationLensResult Build(
@@ -186,6 +189,8 @@ public static class PopulationLensBuilder
         AdminLayer adm2,
         IReadOnlyDictionary<string, string> settlementHexIds,
         IReadOnlyDictionary<string, double?> settlementValues,
+        int? settlementYear = null,
+        IReadOnlyList<string>? settlementSourceIds = null,
         long? officialTotal = null)
     {
         var official = officialTotal ?? OfficialNationalTotal2025;
@@ -263,6 +268,8 @@ public static class PopulationLensBuilder
             withoutAdm2,
             obshtinaAdm2,
             hexPopulation,
+            settlementYear ?? 2025,
+            settlementSourceIds ?? new[] { SourceRegistry.NsiPopulationByMunicipalityId, SourceRegistry.NsiPopulation2025FinalId },
             totalAreaKm2);
     }
 

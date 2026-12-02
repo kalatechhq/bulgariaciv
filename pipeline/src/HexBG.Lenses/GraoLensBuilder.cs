@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 using HexBG.Geo;
 using HexBG.Sources;
@@ -27,21 +26,6 @@ public static class GraoLensBuilder
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
-
-    // GRAO names that differ from the ЕКАТТЕ spine names; each alias maps to exactly one spine unit.
-    private static readonly Dictionary<string, string> OblastAliases = new(StringComparer.Ordinal)
-    {
-        ["СОФИЯ"] = "СОФИЯ (СТОЛИЦА)", // ГРАО's СОФИЯ is the capital city, the spine's "обл. София (столица)"
-        ["СОФИЙСКА"] = "СОФИЯ", // ГРАО's СОФИЙСКА is the surrounding district, the spine's "обл. София"
-    };
-
-    private static readonly Dictionary<string, string> ObshtinaAliases = new(StringComparer.Ordinal)
-    {
-        ["ДОБРИЧКА"] = "ДОБРИЧ-СЕЛСКА",
-        ["ДОБРИЧ-ГРАД"] = "ДОБРИЧ",
-    };
-
     /// <summary>Builds the settlement lens files and reconciliation.json; returns the summary for printing.</summary>
     /// <param name="cachePaths">Cache paths keyed by source id (the three GRAO tables plus the spine and locations).</param>
     /// <param name="outDir">Pipeline out dir; lenses go to <c>out/lenses/</c>, reconciliation.json to the out root.</param>
@@ -59,48 +43,12 @@ public static class GraoLensBuilder
 
         var spine = EkatteSpine.Load(cachePaths[SourceRegistry.EkatteSpineId], cachePaths[SourceRegistry.EkatteLocationsId]);
 
-        var index = new Dictionary<(string Oblast, string Obshtina, string Name), List<Settlement>>();
-        foreach (var s in spine.Settlements)
-        {
-            var key = (SpineOblast(s.OblastName), Normalize(s.ObshtinaName), Normalize(s.Name));
-            if (!index.TryGetValue(key, out var candidates))
-            {
-                candidates = [];
-                index[key] = candidates;
-            }
-
-            candidates.Add(s);
-        }
-
-        var permanentByEkatte = new Dictionary<string, int>();
-        var presentByEkatte = new Dictionary<string, int>();
-        var unmatchedRows = new List<GraoRowRef>();
-        var ambiguousRows = new List<GraoRowRef>();
-        var matched = 0;
-        foreach (var block in settlements.Blocks)
-        {
-            var oblastKey = Alias(OblastAliases, Normalize(block.Oblast));
-            var obshtinaKey = Alias(ObshtinaAliases, Normalize(block.Obshtina));
-            foreach (var row in block.Rows)
-            {
-                var key = (oblastKey, obshtinaKey, Normalize(row.Name));
-                if (!index.TryGetValue(key, out var candidates) || candidates.Count == 0)
-                {
-                    unmatchedRows.Add(new GraoRowRef(block.Oblast, block.Obshtina, row.RawName));
-                }
-                else if (candidates.Count > 1 || permanentByEkatte.ContainsKey(candidates[0].Ekatte))
-                {
-                    // several spine units share the name, or two GRAO rows claim one ЕКАТТЕ — never guess
-                    ambiguousRows.Add(new GraoRowRef(block.Oblast, block.Obshtina, row.RawName));
-                }
-                else
-                {
-                    matched++;
-                    permanentByEkatte[candidates[0].Ekatte] = row.Permanent;
-                    presentByEkatte[candidates[0].Ekatte] = row.Present;
-                }
-            }
-        }
+        var match = GraoSettlementResolver.Resolve(spine, settlements);
+        var permanentByEkatte = match.PermanentByEkatte.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        var presentByEkatte = match.PresentByEkatte.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        var unmatchedRows = match.UnmatchedRows.ToList();
+        var ambiguousRows = match.AmbiguousRows.ToList();
+        var matched = match.Matched;
 
         var rows = settlements.Blocks.Sum(b => b.Rows.Count);
         var year = settlements.SnapshotDate.Year;
@@ -292,14 +240,5 @@ public static class GraoLensBuilder
         return deltas;
     }
 
-    private static string Normalize(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? string.Empty : Whitespace.Replace(value.Trim().ToUpperInvariant(), " ");
-
-    private static string SpineOblast(string? oblastName)
-    {
-        var normalized = Normalize(oblastName);
-        return normalized.StartsWith("ОБЛ.", StringComparison.Ordinal) ? Normalize(normalized[4..]) : normalized;
-    }
-
-    private static string Alias(Dictionary<string, string> map, string key) => map.GetValueOrDefault(key, key);
+    private static string Normalize(string? value) => GraoSettlementResolver.Normalize(value);
 }
