@@ -5,7 +5,7 @@
 // is active, its values are joined onto the level layer's features by key
 // (hex id / shapeID / ekatte) as value + hasValue, coloured with the lens
 // palette, missing (null) shown with a runtime-generated hatch pattern.
-// Hover/selection accents use FlagGreen only.
+// FlagGreen is reserved for the click-selection only; hover uses ink.
 import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
@@ -95,14 +95,14 @@ const LEVEL_KEY_PROP: Record<Level, string> = {
     settlement: 'ekatte'
 };
 
-// Outline accent: FlagGreen on hover. Click-selection is drawn by the
-// dedicated SELECTION_SOURCE layers instead (always on top, transitioned).
+// Outline accent: ink on hover. Click-selection is drawn by the dedicated
+// SELECTION_SOURCE layers in FlagGreen instead (always on top, transitioned).
 function hoverOutlineExpression(base: string): string {
-    return ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, base] as unknown as string;
+    return ['case', ['boolean', ['feature-state', 'hover'], false], 'rgba(29, 39, 51, 0.85)', base] as unknown as string;
 }
 
 function hoverLineColorExpression(): ExpressionSpecification {
-    return ['case', ['boolean', ['feature-state', 'hover'], false], FlagGreen, 'rgba(0,0,0,0)'] as unknown as ExpressionSpecification;
+    return ['case', ['boolean', ['feature-state', 'hover'], false], 'rgba(29, 39, 51, 0.9)', 'rgba(0,0,0,0)'] as unknown as ExpressionSpecification;
 }
 
 function hoverLineWidthExpression(): ExpressionSpecification {
