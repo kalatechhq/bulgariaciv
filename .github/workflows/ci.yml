@@ -31,3 +31,41 @@ jobs:
           node-version: 24
       - name: Web test, typecheck and build
         run: cd web && npm ci && npm test && npm run typecheck && npm run build
+
+  deploy:
+    needs: [pipeline, web]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Run pipeline
+        run: dotnet run --project pipeline/src/HexBG.Pipeline -- run
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build web app
+        run: cd web && npm ci && npm run build
+      - name: Publish to Codeberg Pages
+        env:
+          SSH_KEY: ${{ secrets.CODEBERG_PAGES_SSH_KEY }}
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/hexbg_pages -o StrictHostKeyChecking=accept-new
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/hexbg_pages
+          chmod 600 ~/.ssh/hexbg_pages
+          ssh-keyscan codeberg.org >> ~/.ssh/known_hosts
+          rm -rf /tmp/hexbg-pages
+          git clone --branch pages git@codeberg.org:kkrastev/hexbg_pages.git /tmp/hexbg-pages 2>/dev/null || {
+            git init /tmp/hexbg-pages
+            cd /tmp/hexbg-pages
+            git checkout -b pages
+            git remote add origin git@codeberg.org:kkrastev/hexbg_pages.git
+          }
+          cp -r web/dist/. /tmp/hexbg-pages/
+          cd /tmp/hexbg-pages
+          git add -A
+          git -c user.email=ci@kalatech.net -c user.name=ci commit -m "Publish HexBG [skip ci]" || echo "no changes to publish"
+          git push origin pages
