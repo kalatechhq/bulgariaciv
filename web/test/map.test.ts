@@ -29,18 +29,13 @@ interface RecordedStyle {
 const maplibreMock = vi.hoisted(() => {
     const addedLayers: RecordedLayer[] = [];
     const handlers: Record<string, () => void> = {};
-    const addedControls: { options?: { customAttribution?: string } }[] = [];
-    let removedControls = 0;
     let lastOptions: { style?: RecordedStyle } | undefined;
     class FakeMap {
         constructor(options?: { style?: RecordedStyle }) {
             lastOptions = options;
         }
-        addControl(control: { options?: { customAttribution?: string } }): void {
-            addedControls.push(control);
-        }
-        removeControl(): void {
-            removedControls += 1;
+        addControl(): void {
+            // no-op
         }
         on(event: string, handler: () => void): void {
             handlers[event] = handler;
@@ -77,22 +72,14 @@ const maplibreMock = vi.hoisted(() => {
         }
     }
     class FakeControl {
-        options?: { customAttribution?: string };
-        constructor(options?: { customAttribution?: string }) {
-            this.options = options;
+        constructor(_options?: unknown) {
+            // no-op
         }
     }
     return {
         addedLayers,
         handlers,
-        addedControls,
-        getRemovedControls: () => removedControls,
         getLastOptions: () => lastOptions,
-        reset: () => {
-            addedControls.length = 0;
-            removedControls = 0;
-            lastOptions = undefined;
-        },
         default: { Map: FakeMap, AttributionControl: FakeControl, NavigationControl: FakeControl }
     };
 });
@@ -143,7 +130,7 @@ const baseData: BaseData = {
 };
 
 function makeHexMap(): HexMap {
-    const map = new HexMap({} as HTMLElement, {} as HTMLElement, baseData, () => null, 'attribution');
+    const map = new HexMap({} as HTMLElement, {} as HTMLElement, baseData, () => null);
     maplibreMock.handlers['load']();
     return map;
 }
@@ -151,7 +138,6 @@ function makeHexMap(): HexMap {
 describe('HexMap', () => {
     beforeEach(() => {
         maplibreMock.addedLayers.length = 0;
-        maplibreMock.reset();
         for (const key of Object.keys(maplibreMock.handlers)) {
             delete maplibreMock.handlers[key];
         }
@@ -241,15 +227,5 @@ describe('HexMap', () => {
         const opacity = hillshade?.paint?.['raster-opacity'] as number;
         expect(opacity).toBeGreaterThan(0);
         expect(opacity).toBeLessThanOrEqual(0.5);
-    });
-
-    it('SetAttribution_ReplacesAttributionControlWithTheNewCredit', () => {
-        const map = makeHexMap();
-        const controlsBefore = maplibreMock.addedControls.length;
-        map.setAttribution('© OpenStreetMap contributors · geoBoundaries (CC BY 4.0) · Esri World Hillshade');
-        expect(maplibreMock.getRemovedControls()).toBe(1);
-        expect(maplibreMock.addedControls.length).toBe(controlsBefore + 1);
-        const last = maplibreMock.addedControls.at(-1);
-        expect(last?.options?.customAttribution).toContain('Esri World Hillshade');
     });
 });

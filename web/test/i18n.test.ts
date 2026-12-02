@@ -19,13 +19,9 @@ describe('i18n', () => {
         expect(t('bg', 'navAbout')).toBe(dictionaries.bg.navAbout);
     });
 
-    it('credits OSM, geoBoundaries and the hillshade provider in the attribution bar in both languages', () => {
-        for (const lang of ['bg', 'en'] as const) {
-            const attribution = dictionaries[lang].mapAttribution;
-            expect(attribution).toContain('OpenStreetMap');
-            expect(attribution).toContain('geoBoundaries');
-            expect(attribution).toContain('Esri');
-        }
+    it('labels the hillshade relief credit in the attribution bar in both languages', () => {
+        expect(dictionaries.bg.reliefAttribution).toBe('Релеф');
+        expect(dictionaries.en.reliefAttribution).toBe('Relief');
     });
 
     it('has the same number of About paragraphs in both languages', () => {
