@@ -22,9 +22,14 @@ describe('ensureMapView', () => {
         document.body.append(main);
 
         const view = ensureMapView(main);
-        for (const id of ['#sidebar', '#sidebar-toggle', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar', '#city-labels']) {
+        for (const id of ['#sidebar', '#sidebar-toggle', '#top-bar', '#lens-bar', '#level-pills', '#legend', '#provenance-panel', '#map-tooltip', '#attribution-bar', '#city-labels']) {
             expect(main.querySelector(id), id).not.toBeNull();
         }
+        // lens dropdown and level pills live in the shared top bar, so they
+        // can never overlap at any viewport width
+        const topBar = main.querySelector('#top-bar');
+        expect(topBar?.contains(main.querySelector('#lens-bar'))).toBe(true);
+        expect(topBar?.contains(main.querySelector('#level-pills'))).toBe(true);
         expect(view.panel.hidden).toBe(true);
     });
 });

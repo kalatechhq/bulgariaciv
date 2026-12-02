@@ -441,15 +441,24 @@ body {
     padding-top: 0.6rem;
 }
 
-/* ---- top overlays ---- */
+/* ---- top overlays: one flex bar so the lens dropdown and the level pills
+       can never overlap, at any width ---- */
 
-#lens-bar {
+#top-bar {
     position: absolute;
     top: 0.75rem;
-    left: 50%;
-    transform: translateX(-50%);
+    left: calc(min(21rem, calc(100vw - 1.5rem)) + 1.5rem);
+    right: 0.75rem;
     z-index: 2;
-    max-width: min(26rem, calc(100vw - 22rem));
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+#lens-bar {
+    flex: 1 1 16rem;
+    min-width: 0;
+    max-width: 26rem;
 }
 
 #lens-bar .lens-select {
@@ -475,10 +484,10 @@ body {
 }
 
 #level-pills {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    z-index: 2;
+    flex: none;
+    margin-left: auto;
+    max-width: 55%;
+    overflow-x: auto;
     display: flex;
     gap: 0.15rem;
     padding: 0.2rem;
@@ -522,6 +531,11 @@ body {
     box-shadow: var(--shadow);
     padding: 0.7rem 0.8rem;
     width: min(18.5rem, calc(100vw - 1.5rem));
+}
+
+/* no lens active -> no legend card at all, not an empty box */
+#legend:empty {
+    display: none;
 }
 
 #legend .legend-header {
@@ -716,21 +730,25 @@ body {
         cursor: pointer;
     }
 
-    #lens-bar {
+    /* top bar starts right of the menu toggle; lens dropdown and pills each
+       get their own full row, so they never overlap */
+    #top-bar {
         top: 0.5rem;
         left: 3.4rem;
         right: 0.5rem;
-        transform: none;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    #lens-bar {
+        flex: 1 1 100%;
         max-width: none;
     }
 
-    /* second row: scrollable level pills */
     #level-pills {
-        top: 3.5rem;
-        right: 0.5rem;
-        left: 0.5rem;
+        flex: 1 1 100%;
         max-width: none;
-        overflow-x: auto;
+        margin-left: 0;
     }
 
     /* sidebar is a collapsible top sheet, hidden until the toggle opens it */

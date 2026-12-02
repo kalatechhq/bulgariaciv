@@ -71,10 +71,13 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
         const open = sidebar.classList.toggle('open');
         sidebarToggle.setAttribute('aria-expanded', String(open));
     });
+    const topBar = document.createElement('div');
+    topBar.id = 'top-bar';
     const lensBar = document.createElement('div');
     lensBar.id = 'lens-bar';
     const levelPills = document.createElement('div');
     levelPills.id = 'level-pills';
+    topBar.append(lensBar, levelPills);
     const legend = document.createElement('div');
     legend.id = 'legend';
     const panel = document.createElement('aside');
@@ -86,7 +89,7 @@ export function ensureMapView(main: HTMLElement): MapViewElements {
     attribution.id = 'attribution-bar';
     const labels = document.createElement('div');
     labels.id = 'city-labels';
-    view.append(canvas, labels, sidebarToggle, sidebar, lensBar, levelPills, legend, panel, tooltip, attribution);
+    view.append(canvas, labels, sidebarToggle, sidebar, topBar, legend, panel, tooltip, attribution);
     main.append(view);
     return { view, canvas, sidebar, sidebarToggle, lensBar, levelPills, legend, panel, tooltip, attribution, labels };
 }
