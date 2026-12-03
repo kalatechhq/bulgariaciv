@@ -29,11 +29,6 @@ export function tooltipLines(
     if (name) {
         lines.push(name);
     }
-    // Hexes carry their cell size (areaKm2 in the grid); show it so a hovered
-    // hexagon is identifiable even without a lens.
-    if (level === 'hex' && typeof properties.areaKm2 === 'number') {
-        lines.push(`${formatNumber(lang, properties.areaKm2, 1)} ${t(lang, 'km2Unit')}`);
-    }
     // A lens only colours/labels its own level; on other levels the feature
     // carries no value for it (stale value props from a previous lens must
     // not leak into the tooltip).
@@ -46,6 +41,11 @@ export function tooltipLines(
         } else if (name) {
             lines.push(t(lang, 'legendNoData'));
         }
+    }
+    // Hexes carry their cell size (areaKm2 in the grid); it is secondary info,
+    // so it goes after the lens value, never as the tooltip heading.
+    if (level === 'hex' && typeof properties.areaKm2 === 'number') {
+        lines.push(`${formatNumber(lang, properties.areaKm2, 1)} ${t(lang, 'km2Unit')}`);
     }
     // A pinned (clicked) card must never be empty-handed: with no lens it
     // points at the lens menu, with a lens from another level it says so.

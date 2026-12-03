@@ -53,6 +53,7 @@ const maplibreMock = vi.hoisted(() => {
             return layers.get(id);
         }
         moveLayer(): void { /* no-op */ }
+        setLayerZoomRange(): void { /* no-op */ }
         getSource(): undefined {
             return undefined;
         }

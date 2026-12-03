@@ -148,6 +148,14 @@ function fadeOpacity(level: Level): ExpressionSpecification {
 // exactly when district colours should stay on screen to keep you oriented).
 // Lens layers stay fully opaque down to zoom 0 and only fade out towards the
 // top of their band, where a finer level takes over.
+// The nominal band edges without the cross-fade widening: district borders
+// switch exactly where the level itself switches, at constant opacity, so
+// they never flicker mid-zoom.
+function bandZoom(level: Level): { minzoom: number; maxzoom: number } {
+    const band = LEVEL_ZOOM_BANDS[level];
+    return { minzoom: band[0], maxzoom: band[1] };
+}
+
 function lensOpacity(level: Level): ExpressionSpecification {
     const hi = levelZoom(level).maxzoom ?? 22;
     return ['interpolate', ['linear'], ['zoom'], hi - LEVEL_FADE, 1, hi, 0] as unknown as ExpressionSpecification;
@@ -383,13 +391,16 @@ export class HexMap {
                 'fill-opacity': fadeOpacity('hex')
             }
         });
-        // Subtle near-black district borders, constant at every zoom: no
-        // minzoom/maxzoom and no zoom-interpolated opacity, so they never
-        // flicker and stay visible next to the (zoom-persistent) lens colours.
+        // Subtle near-black district borders, shown only in their level's
+        // zoom band at constant opacity (no fade, so they never flicker).
+        // While a lens of that level is active the border stays visible at
+        // every zoom, next to the zoom-persistent lens colours (see
+        // ensureLensLayers / clearLens).
         map.addLayer({
             id: 'adm2-outline',
             type: 'line',
             source: 'adm2',
+            ...bandZoom('adm2'),
             layout: { visibility: 'visible' },
             paint: { 'line-color': 'rgba(29, 39, 51, 0.4)', 'line-width': 0.7 }
         });
@@ -397,6 +408,7 @@ export class HexMap {
             id: 'adm1-outline',
             type: 'line',
             source: 'adm1',
+            ...bandZoom('adm1'),
             layout: { visibility: 'visible' },
             paint: { 'line-color': 'rgba(29, 39, 51, 0.55)', 'line-width': 1 }
         });
@@ -535,6 +547,13 @@ export class HexMap {
                 this.map.setLayoutProperty(id, 'visibility', 'none');
             }
         }
+        // restore the band limits of the district borders widened for a lens
+        for (const level of ['adm1', 'adm2'] as const) {
+            const outlineId = `${level}-outline`;
+            if (this.map.getLayer(outlineId)) {
+                this.map.setLayerZoomRange(outlineId, ...LEVEL_ZOOM_BANDS[level]);
+            }
+        }
     }
 
     private ensureLensLayers(level: Level, lens: LensDefinition): void {
@@ -625,6 +644,14 @@ export class HexMap {
         for (const id of ['adm2-outline', 'adm1-outline', 'adm0-outline']) {
             if (map.getLayer(id)) {
                 map.moveLayer(id);
+            }
+        }
+        // while a lens of an admin level is active, its district borders stay
+        // visible at every zoom, matching the zoom-persistent lens colours
+        if (level === 'adm1' || level === 'adm2') {
+            const outlineId = `${level}-outline`;
+            if (map.getLayer(outlineId)) {
+                map.setLayerZoomRange(outlineId, 0, 24);
             }
         }
         this.raiseSelectionLayers();

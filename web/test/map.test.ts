@@ -29,6 +29,7 @@ interface RecordedStyle {
 const maplibreMock = vi.hoisted(() => {
     const addedLayers: RecordedLayer[] = [];
     const movedLayers: string[] = [];
+    const zoomRanges: Record<string, [number, number]> = {};
     const layers = new Map<string, RecordedLayer>();
     const handlers: Record<string, () => void> = {};
     let lastOptions: { style?: RecordedStyle } | undefined;
@@ -60,6 +61,9 @@ const maplibreMock = vi.hoisted(() => {
         moveLayer(id: string): void {
             movedLayers.push(id);
         }
+        setLayerZoomRange(id: string, minzoom: number, maxzoom: number): void {
+            zoomRanges[id] = [minzoom, maxzoom];
+        }
         fitBounds(): void {
             // no-op
         }
@@ -90,6 +94,7 @@ const maplibreMock = vi.hoisted(() => {
     return {
         addedLayers,
         movedLayers,
+        zoomRanges,
         layers,
         handlers,
         getLastOptions: () => lastOptions,
@@ -153,6 +158,9 @@ describe('HexMap', () => {
         maplibreMock.addedLayers.length = 0;
         maplibreMock.movedLayers.length = 0;
         maplibreMock.layers.clear();
+        for (const key of Object.keys(maplibreMock.zoomRanges)) {
+            delete maplibreMock.zoomRanges[key];
+        }
         for (const key of Object.keys(maplibreMock.handlers)) {
             delete maplibreMock.handlers[key];
         }
@@ -166,11 +174,11 @@ describe('HexMap', () => {
             'adm0-fill': {},
             'adm0-outline': {},
             'adm1-fill': { minzoom: 6.6, maxzoom: 9.9 },
-            // district borders are zoom-stable (no min/max, no opacity fade):
-            // a subtle near-black line that never flickers while zooming
-            'adm1-outline': {},
+            // district borders show only in their level's band (exact edges,
+            // no fade widening) at constant opacity, so they never flicker
+            'adm1-outline': { minzoom: 7.5, maxzoom: 9 },
             'adm2-fill': { minzoom: 8.1, maxzoom: 11.4 },
-            'adm2-outline': {},
+            'adm2-outline': { minzoom: 9, maxzoom: 10.5 },
             'hex-fill': { maxzoom: 8.4 },
             'settlement-points': { minzoom: 9.6 },
             // click-selection highlight layers (own source, no zoom limits)
@@ -238,6 +246,25 @@ describe('HexMap', () => {
             expect(layer?.paint?.['line-color']).toContain('29, 39, 51');
             expect(layer?.paint ?? {}).not.toHaveProperty('line-opacity');
         }
+    });
+
+    it('ApplyLens_Adm2Level_KeepsDistrictBordersVisibleAtEveryZoom', () => {
+        const map = makeHexMap();
+        map.applyLens({
+            id: 'adm2-lens',
+            level: 'adm2',
+            year: 2025,
+            palette: 'viridis',
+            titles: { bg: 'Тест', en: 'Test' },
+            unit: { bg: 'бр.', en: 'pcs' },
+            sourceIds: ['test-source'],
+            file: 'adm2-lens.json',
+            values: { ADM0: 42 }
+        });
+        // the active lens's borders match the zoom-persistent lens colours
+        expect(maplibreMock.zoomRanges['adm2-outline']).toEqual([0, 24]);
+        map.clearLens();
+        expect(maplibreMock.zoomRanges['adm2-outline']).toEqual([9, 10.5]);
     });
 
     it('ApplyLens_RaisesHillshadeAboveTheLensLayers', () => {
