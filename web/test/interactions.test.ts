@@ -66,6 +66,7 @@ const state = vi.hoisted(() => {
             return layers.get(id);
         }
         moveLayer(): void { /* no-op */ }
+        setLayerZoomRange(): void { /* no-op */ }
         setPaintProperty(layer: string, prop: string, value: unknown): void {
             (paintProps[layer] ??= {})[prop] = value;
         }

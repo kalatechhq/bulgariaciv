@@ -60,6 +60,14 @@ describe('tooltipLines', () => {
         expect(tooltipLines('bg', null, 'hex', { id: 'h6-17', areaKm2: 101.5 })).toEqual(['101,5 км²']);
     });
 
+    it('puts the lens value first and the hex size as the secondary line', () => {
+        const hexLens = { ...lens, level: 'hex' as const };
+        expect(tooltipLines('en', hexLens, 'hex', { id: 'h6-17', areaKm2: 101.5, hasValue: true, value: 42 })).toEqual([
+            expect.stringContaining('42'),
+            '101.5 km²'
+        ]);
+    });
+
     it('appends the pick-a-lens hint to a pinned card when no lens is active', () => {
 
         expect(tooltipLines('en', null, 'hex', { id: 'h6-17' }, true)).toEqual([
