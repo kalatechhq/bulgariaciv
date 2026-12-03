@@ -55,6 +55,11 @@ describe('tooltipLines', () => {
         expect(tooltipLines('en', null, 'hex', { id: 'h6-17' })).toEqual([]);
     });
 
+    it('shows the hex cell size (areaKm2) in the hex tooltip', () => {
+        expect(tooltipLines('en', null, 'hex', { id: 'h6-17', areaKm2: 101.5 })).toEqual(['101.5 km²']);
+        expect(tooltipLines('bg', null, 'hex', { id: 'h6-17', areaKm2: 101.5 })).toEqual(['101,5 км²']);
+    });
+
     it('appends the pick-a-lens hint to a pinned card when no lens is active', () => {
 
         expect(tooltipLines('en', null, 'hex', { id: 'h6-17' }, true)).toEqual([

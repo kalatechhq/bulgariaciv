@@ -365,7 +365,10 @@ async function chooseLevel(level: LevelChoice): Promise<void> {
         setActiveLevel(level);
         return;
     }
-    state.zoomSuppress = true;
+    // Only 'auto' (fitBounds lands wherever the viewport fits) needs to keep
+    // its pill across the resulting zoomend; explicit level pills are derived
+    // from the zoom itself, so the pill can never disagree with the map.
+    state.zoomSuppress = level === 'auto';
     if (level === 'auto') {
         const [minX, minY, maxX, maxY] = bboxOf(state.baseData.adm0);
         map.fitBounds([minX, minY, maxX, maxY], { padding: 20, animate: true });
@@ -384,7 +387,6 @@ function pickSearchEntry(entry: SearchEntry): void {
     state.marker = new maplibregl.Marker({ color: FlagGreen }).setLngLat([entry.lon, entry.lat]).addTo(map);
     const zoom =
         entry.level === 'settlement' ? 12 : entry.level === 'adm2' ? LEVEL_FLY_ZOOM.adm2 : entry.level === 'adm1' ? LEVEL_FLY_ZOOM.adm1 : LEVEL_FLY_ZOOM.hex;
-    state.zoomSuppress = true;
     map.flyTo({ center: [entry.lon, entry.lat], zoom, animate: true });
     setActiveLevel(entry.level);
 }
