@@ -8,7 +8,7 @@ import type { Level } from './levels';
 
 import type { LensDefinition } from './lenses';
 
-import { formatLensValue } from './stats';
+import { formatLensValue, formatNumber } from './stats';
 
 export function tooltipLines(
     lang: Lang,
@@ -41,6 +41,11 @@ export function tooltipLines(
         } else if (name) {
             lines.push(t(lang, 'legendNoData'));
         }
+    }
+    // Hexes carry their cell size (areaKm2 in the grid); it is secondary info,
+    // so it goes after the lens value, never as the tooltip heading.
+    if (level === 'hex' && typeof properties.areaKm2 === 'number') {
+        lines.push(`${formatNumber(lang, properties.areaKm2, 1)} ${t(lang, 'km2Unit')}`);
     }
     // A pinned (clicked) card must never be empty-handed: with no lens it
     // points at the lens menu, with a lens from another level it says so.

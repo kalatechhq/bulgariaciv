@@ -28,6 +28,7 @@ const state = vi.hoisted(() => {
     const layers = new Map<string, object>();
     const canvasStub = { style: { cursor: '' } };
     let queried: FakeFeature[] = [];
+    let zoom = 6;
     const fakeCanvasContext = {
         strokeStyle: '',
         lineWidth: 0,
@@ -65,6 +66,7 @@ const state = vi.hoisted(() => {
             return layers.get(id);
         }
         moveLayer(): void { /* no-op */ }
+        setLayerZoomRange(): void { /* no-op */ }
         setPaintProperty(layer: string, prop: string, value: unknown): void {
             (paintProps[layer] ??= {})[prop] = value;
         }
@@ -74,14 +76,20 @@ const state = vi.hoisted(() => {
             featureStates[key] = { ...featureStates[key], ...states };
         }
         fitBounds(): void { /* no-op */ }
+        getZoom(): number {
+            return zoom;
+        }
         getCanvas(): { style: { cursor: string } } {
             return canvasStub;
         }
         project(): { x: number; y: number } {
             return { x: 40, y: 50 };
         }
-        queryRenderedFeatures(): FakeFeature[] {
-            return queried;
+        queryRenderedFeatures(_point?: unknown, options?: { layers?: string[] }): FakeFeature[] {
+            if (!options?.layers) {
+                return queried;
+            }
+            return queried.filter((feature) => options.layers?.includes(feature.layer.id));
         }
     }
     return {
@@ -93,6 +101,9 @@ const state = vi.hoisted(() => {
         canvasStub,
         setQueried: (features: FakeFeature[]): void => {
             queried = features;
+        },
+        setZoom: (value: number): void => {
+            zoom = value;
         },
         FakeMap,
         fakeCanvasContext
@@ -168,6 +179,7 @@ describe('HexMap interactions', () => {
         state.layers.clear();
         state.canvasStub.style.cursor = '';
         state.setQueried([]);
+        state.setZoom(6);
     });
 
     it('Mousemove_OverFeature_ShowsTooltipHoverStateAndPointerCursor', () => {
@@ -241,11 +253,61 @@ describe('HexMap interactions', () => {
         });
         // MapLibre may coerce a long numeric-looking feature id; the key must
         // come from properties.shapeID so the sidebar can resolve the name.
+        state.setZoom(8.2); // adm1 band: the district, not the hex mosaic, is picked
         state.setQueried([
             { id: 2.2928101e19, layer: { id: 'adm1-fill' }, properties: { shapeID: '22928101B16069235588997', shapeName: 'Sofia City', hasValue: true, value: 35412 } }
         ]);
         state.handlers['click']?.({ point: { x: 10, y: 10 } });
         expect(selections).toEqual(['22928101B16069235588997']);
+    });
+
+    it('Click_AtAdm2Zoom_PrefersTheDistrictOverTheHexMosaic', () => {
+        const { map } = makeMap();
+        const selections: string[] = [];
+        map.setOnSelect((level, key) => {
+            if (level) {
+                selections.push(`${level}:${key}`);
+            }
+        });
+        state.setZoom(9.8); // adm2 band
+        const adm2Feature: FakeFeature = {
+            id: 'BG001',
+            layer: { id: 'adm2-fill' },
+            properties: { shapeID: 'BG001', shapeName: 'Sofia-grad', hasValue: true, value: 1200000 }
+        };
+        // hex-fill renders on top of adm2-fill, but at this zoom the district wins
+        state.setQueried([hexFeature, adm2Feature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(selections).toEqual(['adm2:BG001']);
+    });
+
+    it('Click_AtHexZoom_FallsBackToHexWhenNoDistrictIsRendered', () => {
+        const { map } = makeMap();
+        const selections: string[] = [];
+        map.setOnSelect((level, key) => {
+            if (level) {
+                selections.push(`${level}:${key}`);
+            }
+        });
+        state.setZoom(6); // hex band
+        state.setQueried([hexFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(selections).toEqual(['hex:h6-17']);
+    });
+
+    it('Click_AtHexZoom_IgnoresFinerLevelFeaturesUnderTheCursor', () => {
+        const { map } = makeMap();
+        const selections: (string | null)[] = [];
+        map.setOnSelect((level, key) => selections.push(level ? key : null));
+        state.setZoom(6); // hex band: only the hex layer is queried
+        const adm2Feature: FakeFeature = {
+            id: 'BG001',
+            layer: { id: 'adm2-fill' },
+            properties: { shapeID: 'BG001', shapeName: 'Sofia-grad' }
+        };
+        state.setQueried([adm2Feature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(selections).toEqual([]);
     });
 
     it('Mouseleave_Map_KeepsThePinnedCardVisible', () => {

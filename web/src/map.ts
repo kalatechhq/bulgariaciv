@@ -13,7 +13,7 @@
 import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
-import { LEVEL_ZOOM_BANDS, type Level } from './levels';
+import { LEVEL_ZOOM_BANDS, LEVELS, levelAtZoom, type Level } from './levels';
 import { buildLensScale, FlagGreen } from './palettes';
 import { lensValue, type LensDefinition } from './lenses';
 
@@ -99,9 +99,11 @@ const LEVEL_KEY_PROP: Record<Level, string> = {
     settlement: 'ekatte'
 };
 
-// No hover outline: default grey outlines stay, and the click-selection is
-// the only accent (FlagGreen, drawn by the dedicated SELECTION_SOURCE layers,
-// always on top, transitioned). Hover feedback is the pointer cursor + tooltip.
+// District borders are a constant, subtle ink line at every zoom (no
+// cross-fade, so they never flicker while zooming) and are raised above the
+// lens fills and the hillshade; the click-selection (FlagGreen, drawn by the
+// dedicated SELECTION_SOURCE layers, always on top, transitioned) is the only
+// thing drawn over them. Hover feedback is the pointer cursor + tooltip.
 
 // Levels switch by zoom, but not abruptly: each level's hard band is widened
 // by FADE zoom units on each side and its layers cross-fade with a
@@ -146,6 +148,14 @@ function fadeOpacity(level: Level): ExpressionSpecification {
 // exactly when district colours should stay on screen to keep you oriented).
 // Lens layers stay fully opaque down to zoom 0 and only fade out towards the
 // top of their band, where a finer level takes over.
+// The nominal band edges without the cross-fade widening: district borders
+// switch exactly where the level itself switches, at constant opacity, so
+// they never flicker mid-zoom.
+function bandZoom(level: Level): { minzoom: number; maxzoom: number } {
+    const band = LEVEL_ZOOM_BANDS[level];
+    return { minzoom: band[0], maxzoom: band[1] };
+}
+
 function lensOpacity(level: Level): ExpressionSpecification {
     const hi = levelZoom(level).maxzoom ?? 22;
     return ['interpolate', ['linear'], ['zoom'], hi - LEVEL_FADE, 1, hi, 0] as unknown as ExpressionSpecification;
@@ -381,21 +391,26 @@ export class HexMap {
                 'fill-opacity': fadeOpacity('hex')
             }
         });
+        // Subtle near-black district borders, shown only in their level's
+        // zoom band at constant opacity (no fade, so they never flicker).
+        // While a lens of that level is active the border stays visible at
+        // every zoom, next to the zoom-persistent lens colours (see
+        // ensureLensLayers / clearLens).
         map.addLayer({
             id: 'adm2-outline',
             type: 'line',
             source: 'adm2',
-            ...levelZoom('adm2'),
+            ...bandZoom('adm2'),
             layout: { visibility: 'visible' },
-            paint: { 'line-color': 'rgba(110, 104, 90, 0.55)', 'line-width': 0.6, 'line-opacity': fadeOpacity('adm2') }
+            paint: { 'line-color': 'rgba(29, 39, 51, 0.4)', 'line-width': 0.7 }
         });
         map.addLayer({
             id: 'adm1-outline',
             type: 'line',
             source: 'adm1',
-            ...levelZoom('adm1'),
+            ...bandZoom('adm1'),
             layout: { visibility: 'visible' },
-            paint: { 'line-color': 'rgba(90, 84, 72, 0.7)', 'line-width': 1, 'line-opacity': fadeOpacity('adm1') }
+            paint: { 'line-color': 'rgba(29, 39, 51, 0.55)', 'line-width': 1 }
         });
         map.addLayer({
             id: 'adm0-outline',
@@ -418,9 +433,11 @@ export class HexMap {
             }
         });
         // The hillshade starts under the (opaque) hex fill, which hides the
-        // relief over land; raise it above the base fills so the terrain is
-        // actually visible. Lens layers re-raise it in ensureLensLayers.
-        map.moveLayer('hillshade');
+        // relief over land; raise it above the base fills but keep it below
+        // the district borders, so the terrain shades the fills while the
+        // borders stay crisp. Lens layers re-raise everything in
+        // ensureLensLayers.
+        map.moveLayer('hillshade', 'adm2-outline');
     }
 
     // Selection highlight lives in its own source, always raised above the
@@ -530,6 +547,13 @@ export class HexMap {
                 this.map.setLayoutProperty(id, 'visibility', 'none');
             }
         }
+        // restore the band limits of the district borders widened for a lens
+        for (const level of ['adm1', 'adm2'] as const) {
+            const outlineId = `${level}-outline`;
+            if (this.map.getLayer(outlineId)) {
+                this.map.setLayerZoomRange(outlineId, ...LEVEL_ZOOM_BANDS[level]);
+            }
+        }
     }
 
     private ensureLensLayers(level: Level, lens: LensDefinition): void {
@@ -612,10 +636,23 @@ export class HexMap {
         } else {
             map.setLayoutProperty(hatchId, 'visibility', 'visible');
         }
-        // the relief shades the lens colours too, not just the base fills;
-        // only the selection highlight stays above it
+        // the relief shades the lens colours too; the stable district borders
+        // stay above it, and only the selection highlight is drawn over them
         if (map.getLayer('hillshade')) {
             map.moveLayer('hillshade');
+        }
+        for (const id of ['adm2-outline', 'adm1-outline', 'adm0-outline']) {
+            if (map.getLayer(id)) {
+                map.moveLayer(id);
+            }
+        }
+        // while a lens of an admin level is active, its district borders stay
+        // visible at every zoom, matching the zoom-persistent lens colours
+        if (level === 'adm1' || level === 'adm2') {
+            const outlineId = `${level}-outline`;
+            if (map.getLayer(outlineId)) {
+                map.setLayerZoomRange(outlineId, 0, 24);
+            }
         }
         this.raiseSelectionLayers();
     }
@@ -706,19 +743,25 @@ export class HexMap {
                 this.tooltip.style.display = 'none';
             }
         };
+        // Pick the visually dominant level at the current zoom first (e.g. at
+        // country zoom a district lens's shapes, not the hex mosaic on top),
+        // then fall back to coarser levels so clicking empty space still works.
         const pickAt = (point: maplibregl.PointLike): { level: Level; source: string; feature: maplibregl.MapGeoJSONFeature } | null => {
-            const found = map.queryRenderedFeatures(point, {
-                layers: Object.keys(levelLayers).filter((id) => map.getLayer(id))
-            });
-            if (found.length === 0) {
-                return null;
+            const current = levelAtZoom(map.getZoom());
+            const order = [current, ...LEVELS.slice(0, LEVELS.indexOf(current))];
+            for (const level of order) {
+                const layerId = Object.keys(levelLayers).find((id) => levelLayers[id] === level);
+                if (!layerId || !map.getLayer(layerId)) {
+                    continue;
+                }
+                const found = map.queryRenderedFeatures(point, { layers: [layerId] });
+                const feature = found[0];
+                if (!feature || feature.id === undefined) {
+                    continue;
+                }
+                return { level, source: sourceOf(level), feature };
             }
-            const feature = found[0];
-            const level = levelLayers[(feature.layer?.id ?? '') as string];
-            if (!level || feature.id === undefined) {
-                return null;
-            }
-            return { level, source: sourceOf(level), feature };
+            return null;
         };
         map.on('mousemove', (event) => {
             const picked = pickAt(event.point);
