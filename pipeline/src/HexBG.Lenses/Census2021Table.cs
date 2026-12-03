@@ -1,170 +1,218 @@
 using System.Text.RegularExpressions;
 
+using HexBG.Geo;
+
 namespace HexBG.Lenses;
 
 /// <summary>
-/// One NSI Census 2021 theme table (single-sheet XLSX, municipality level): the country row with
-/// its category rows and the municipality units keyed by obshtina ЕКАТТЕ code. Unit rows (country,
-/// oblast, municipality) are classified against the ЕКАТТЕ spine exactly like the NSI time-series
-/// tables; indented rows are category rows of the current unit. An unrecognized non-indented row is
-/// an error — never guessed. Missing is null, never zero.
+/// One sheet of an NSI Census 2021 theme table in its real columnar layout: column A carries the
+/// EKATTE code (BG = country, oblast codes, BGx statistical regions, 5-digit settlements, obshtina
+/// codes), column B the name, column C the unit total ("Общо") and columns D on the categories under
+/// a two-row header (optional group row above the label row, e.g. Общо / Мъже / Жени over the
+/// 5-year age bands). The join to the spine is by obshtina EKATTE code in column A; oblast, region
+/// and settlement rows are skipped, any other code fails the build. A blank row after the data ends
+/// the table (footnote block below). Category keys are dash-normalized labels ("0 - 4" → "0-4"),
+/// prefixed with the group when the group is not "Общо" ("Мъже 20 - 24" → "Мъже 20-24"). Missing
+/// cells and "-" read as null, never zero.
 /// </summary>
 public sealed record Census2021Table(
     double? CountryTotal,
     IReadOnlyDictionary<string, double?> CountryCategories,
     IReadOnlyDictionary<string, Census2021Unit> Municipalities)
 {
-    public static Census2021Table Load(string xlsxPath, SpineTerritoryIndex spine)
-    {
-        var rows = NsiXlsx.LoadFirstSheet(xlsxPath);
+    private const string CountryCode = "BG";
+    private const string TotalGroupLabel = "Общо";
 
-        var start = -1;
-        for (var i = 0; i < rows.Count; i++)
+    private static readonly Regex StatisticalRegionCode = new(@"^BG\d+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex SettlementCode = new(@"^\d+$", RegexOptions.Compiled);
+
+    public static Census2021Table Load(string xlsxPath, SpineLoadResult spine, int sheetNumber = 1)
+    {
+        var rows = NsiXlsx.LoadSheet(xlsxPath, sheetNumber);
+        var obshtinaCodes = new HashSet<string>(
+            spine.Settlements.Select(s => s.Obshtina).OfType<string>(),
+            StringComparer.OrdinalIgnoreCase);
+        var oblastCodes = new HashSet<string>(
+            spine.Settlements.Select(s => s.Oblast).OfType<string>(),
+            StringComparer.OrdinalIgnoreCase);
+
+        // the label row is the first header row with a blank code cell, a total label in column C
+        // and a different first category label in column D (a group row repeats column C in D)
+        var labelRowIndex = -1;
+        for (var i = 0; i < rows.Count && i < 10; i++)
         {
-            if (IsCountryLabel(SpineTerritoryIndex.NormalizeName(rows[i].Name)))
+            if (Text(rows[i], 0) is not null)
             {
-                start = i;
-                break;
+                continue;
             }
+
+            var totalLabel = Text(rows[i], 2);
+            var firstCategory = Text(rows[i], 3);
+            if (totalLabel is null || firstCategory is null || totalLabel == firstCategory)
+            {
+                continue;
+            }
+
+            labelRowIndex = i;
+            break;
         }
 
-        if (start < 0)
+        if (labelRowIndex < 0)
         {
-            throw new InvalidDataException("No country row ('ОБЩО за страната' / 'ОБЩО') found; the sheet is not a Census 2021 theme table");
+            throw new InvalidDataException(
+                $"No category label row (blank code, total label in column C, category in column D) in the first 10 rows of sheet #{sheetNumber} in {xlsxPath}");
+        }
+
+        var groupRowIndex = labelRowIndex - 1;
+        var hasGroups = groupRowIndex >= 0
+            && Text(rows[groupRowIndex], 2) is not null
+            && Text(rows[groupRowIndex], 3) is not null;
+
+        var columnKeys = new List<KeyValuePair<int, string>>();
+        var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var c = 3; c < rows[labelRowIndex].Cells.Count; c++)
+        {
+            var label = NormalizeLabel(Text(rows[labelRowIndex], c));
+            if (label is null)
+            {
+                continue;
+            }
+
+            string key;
+            if (hasGroups)
+            {
+                var group = NormalizeLabel(Text(rows[groupRowIndex], c));
+                key = string.IsNullOrEmpty(group) || string.Equals(group, TotalGroupLabel, StringComparison.OrdinalIgnoreCase)
+                    ? label
+                    : group + " " + label;
+            }
+            else
+            {
+                key = label;
+            }
+
+            if (!seenKeys.Add(key))
+            {
+                throw new InvalidDataException(
+                    $"Duplicate category column '{key}' (column {c + 1}) in sheet #{sheetNumber} of {xlsxPath}");
+            }
+
+            columnKeys.Add(new KeyValuePair<int, string>(c, key));
         }
 
         double? countryTotal = null;
         var countryCategories = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
-        var municipalities = new Dictionary<string, (double? Total, Dictionary<string, double?> Categories)>(StringComparer.OrdinalIgnoreCase);
-        string? currentOblast = null;
-        string? currentMunicipality = null;
-        var currentIsCountry = false;
-
-        for (var i = start; i < rows.Count; i++)
+        var municipalities = new Dictionary<string, Census2021Unit>(StringComparer.OrdinalIgnoreCase);
+        var sawData = false;
+        foreach (var row in rows.Skip(labelRowIndex + 1))
         {
-            var row = rows[i];
-            if (string.IsNullOrWhiteSpace(row.Name))
+            var code = Code(row);
+            if (code is null)
             {
-                continue;
-            }
-
-            var name = SpineTerritoryIndex.NormalizeName(row.Name);
-            if (name.Length == 0 || name.StartsWith('*'))
-            {
-                continue;
-            }
-
-            // category rows are indented in the Census 2021 theme files; they attach to the current unit
-            if (char.IsWhiteSpace(row.Name[0]))
-            {
-                var label = CategoryLabel(row.Name);
-                if (currentMunicipality is not null)
+                // a fully blank row after the data ends the table (the files carry a footnote block below)
+                if (sawData && IsBlank(row))
                 {
-                    var unit = municipalities[currentMunicipality];
-                    unit.Categories[label] = row.Total;
-                }
-                else if (currentIsCountry)
-                {
-                    countryCategories[label] = row.Total;
+                    break;
                 }
 
                 continue;
             }
 
-            if (IsCountryLabel(name))
+            sawData = true;
+            if (string.Equals(code, CountryCode, StringComparison.OrdinalIgnoreCase))
             {
-                countryTotal = row.Total;
-                currentOblast = null;
-                currentMunicipality = null;
-                currentIsCountry = true;
-                continue;
-            }
-
-            currentIsCountry = false;
-
-            // municipality first: an oblast whose name equals one of its obshtinas (Благоевград)
-            // appears as an oblast row and then again as the obshtina row under it
-            var municipality = ResolveMunicipality(name, currentOblast, spine);
-            if (municipality is not null)
-            {
-                currentMunicipality = municipality;
-                if (!municipalities.TryGetValue(municipality, out var unit))
+                if (countryTotal is not null)
                 {
-                    municipalities[municipality] = (row.Total, new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase));
+                    throw new InvalidDataException($"Duplicate country row ('{CountryCode}', row {row.RowNumber}) in sheet #{sheetNumber} of {xlsxPath}");
                 }
-                else
+
+                countryTotal = row.Cells.Count > 2 ? row.Cells[2].Number : null;
+                foreach (var (column, key) in columnKeys)
                 {
-                    // a split municipality (e.g. "X-селска" + "X-градска") contributes component rows: totals sum, categories merge
-                    unit.Total = SumNullable(unit.Total, row.Total);
-                    municipalities[municipality] = unit;
+                    countryCategories[key] = Value(row, column);
                 }
 
                 continue;
             }
 
-            if (spine.OblastCodeByName.TryGetValue(name, out _))
+            if (obshtinaCodes.Contains(code))
             {
-                currentOblast = name;
-                currentMunicipality = null;
+                if (municipalities.ContainsKey(code))
+                {
+                    throw new InvalidDataException($"Duplicate obshtina row '{code}' (row {row.RowNumber}) in sheet #{sheetNumber} of {xlsxPath}");
+                }
+
+                var categories = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (column, key) in columnKeys)
+                {
+                    categories[key] = Value(row, column);
+                }
+
+                municipalities[code] = new Census2021Unit(row.Cells.Count > 2 ? row.Cells[2].Number : null, categories);
                 continue;
             }
 
-            throw new InvalidDataException($"Unrecognized row '{row.Name}' (row {row.RowNumber}) in {xlsxPath} — not in the ЕКАТТЕ spine and not an indented category row");
+            if (oblastCodes.Contains(code) || StatisticalRegionCode.IsMatch(code) || SettlementCode.IsMatch(code))
+            {
+                continue;
+            }
+
+            throw new InvalidDataException(
+                $"Unrecognized code '{code}' (row {row.RowNumber}) in sheet #{sheetNumber} of {xlsxPath} — not an EKATTE obshtina or oblast code, statistical region or settlement");
         }
 
-        return new Census2021Table(
-            countryTotal,
-            countryCategories,
-            municipalities.ToDictionary(
-                kv => kv.Key,
-                kv => new Census2021Unit(kv.Value.Total, kv.Value.Categories),
-                StringComparer.OrdinalIgnoreCase));
+        if (countryTotal is null)
+        {
+            throw new InvalidDataException($"No country row ('{CountryCode}') found in sheet #{sheetNumber} of {xlsxPath}");
+        }
+
+        return new Census2021Table(countryTotal, countryCategories, municipalities);
     }
 
-    private static string? ResolveMunicipality(string name, string? currentOblast, SpineTerritoryIndex spine)
+    private static string? Code(NsiGridRow row)
     {
-        if (currentOblast is null)
+        if (row.Cells.Count == 0)
         {
             return null;
         }
 
-        ObshtinaRef? OfCurrentOblast(string n) =>
-            spine.ObshtinaByName.TryGetValue(n, out var refs)
-                ? refs.FirstOrDefault(r => string.Equals(r.OblastName, currentOblast, StringComparison.OrdinalIgnoreCase))
-                : null;
-
-        if (OfCurrentOblast(name) is { } match)
+        var cell = row.Cells[0];
+        if (cell.Text is not null)
         {
-            return match.Obshtina;
+            var text = cell.Text.Trim();
+            return text.Length == 0 ? null : text;
         }
 
-        // suffixed rows ("X-град"/"X-село") belong to the obshtina "X"
-        if (name.EndsWith("-град", StringComparison.OrdinalIgnoreCase) || name.EndsWith("-село", StringComparison.OrdinalIgnoreCase))
-        {
-            var baseName = name.Substring(0, name.LastIndexOf('-'));
-            if (OfCurrentOblast(baseName) is { } baseMatch)
-            {
-                return baseMatch.Obshtina;
-            }
-        }
-
-        return null;
+        return cell.Number?.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private static double? SumNullable(double? a, double? b) =>
-        a is null && b is null ? null : (a ?? 0) + (b ?? 0);
-
-    private static string CategoryLabel(string rawName)
+    private static string? Text(NsiGridRow row, int column)
     {
+        if (column >= row.Cells.Count)
+        {
+            return null;
+        }
+
+        var text = row.Cells[column].Text?.Trim();
+        return text is { Length: > 0 } ? text : null;
+    }
+
+    private static double? Value(NsiGridRow row, int column) =>
+        column < row.Cells.Count ? row.Cells[column].Number : null;
+
+    private static bool IsBlank(NsiGridRow row) =>
+        row.Cells.All(c => c.Number is null && string.IsNullOrWhiteSpace(c.Text));
+
+    private static string? NormalizeLabel(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
         // NSI writes age bands as "0 - 4" with spaces around the dash; normalize to "0-4"
-        var collapsed = Regex.Replace(rawName.Trim(), @"\s*-\s*", "-");
+        var collapsed = Regex.Replace(raw.Trim(), @"\s*-\s*", "-");
         collapsed = Regex.Replace(collapsed, @"\s+", " ");
-        return collapsed;
-    }
-
-    private static bool IsCountryLabel(string normalizedName)
-    {
-        var upper = normalizedName.ToUpperInvariant();
-        return upper is "ОБЩО" or "ОБЩО ЗА СТРАНАТА";
+        return collapsed.Length == 0 ? null : collapsed;
     }
 }

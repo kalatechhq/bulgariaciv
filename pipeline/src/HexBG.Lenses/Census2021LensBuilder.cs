@@ -7,25 +7,31 @@ using HexBG.Sources;
 namespace HexBG.Lenses;
 
 /// <summary>
-/// Builds the remaining issue #24 lenses from the NSI Census 2021 municipality-level theme tables:
-/// the People lenses not yet shipped (average age, under 18, foreign nationals, sex ratio 20-39,
-/// dependency ratio, ageing index), the work-and-education lenses (employment rate, higher
-/// education, students), the households lenses (size, single-person, 5+) and the housing lenses
-/// (rented, second/empty). All are administrative statistics at level adm2, year 2021, group
-/// "census2021" — never smeared onto hexes. Values are keyed by the geoBoundaries shapeID resolved
-/// through the ЕКАТТЕ spine; every theme table is reconciled against its published country total and
-/// the build fails on mismatch.
+/// Builds the remaining issue #24 lenses from the NSI Census 2021 municipality-level theme files
+/// (columnar layout, joined by EKATTE code): the People lenses not yet shipped (average age,
+/// under 18, sex ratio 20-39, dependency ratio, ageing index), the education lens (higher
+/// education), the households lenses (size, single-person, 5+) and the housing lens (uninhabited
+/// share). All are administrative statistics at level adm2, year 2021, group "census2021" — never
+/// smeared onto hexes. Values are keyed by the geoBoundaries shapeID resolved through the ЕКАТТЕ
+/// spine; every theme sheet is reconciled against its country row (the population sheet also
+/// against the published national total) and the build fails on mismatch or on a missing category
+/// column.
 /// </summary>
 public static class Census2021LensBuilder
 {
     public const int CensusYear = 2021;
     public const string Group = "census2021";
 
-    /// <summary>The published Census 2021 national population total.</summary>
+    /// <summary>The published Census 2021 national population total (as of 07.09.2021).</summary>
     public const double OfficialPopulationTotal2021 = 6519789;
 
     private static readonly Regex BandRange = new(@"^(\d+)-(\d+)$", RegexOptions.Compiled);
     private static readonly Regex BandOpen = new(@"^(\d+)\+$", RegexOptions.Compiled);
+
+    private static readonly IReadOnlyList<(int Size, string Label)> HouseholdSizes = new[]
+    {
+        (1, "Едночленно"), (2, "Двучленно"), (3, "Тричленно"), (4, "Четиричленно"), (5, "Петчленно"), (6, "Шестчленно и повече"),
+    };
 
     private static readonly IReadOnlyList<string> PopulationSource = new[] { SourceRegistry.NsiCensus2021PopulationId };
     private static readonly IReadOnlyList<string> EconomicSource = new[] { SourceRegistry.NsiCensus2021EconomicId };
@@ -37,11 +43,17 @@ public static class Census2021LensBuilder
         SpineLoadResult spine,
         AdminLayer adm2)
     {
-        var spineIndex = SpineTerritoryIndex.FromSpine(spine);
-        var population = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021PopulationId], spineIndex);
-        var economic = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021EconomicId], spineIndex);
-        var households = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021HouseholdsId], spineIndex);
-        var housing = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021HousingId], spineIndex);
+        // sheet 1 of the population, economic-characteristics (educational attainment) and households
+        // files; sheet 2 of the buildings-and-dwellings file (occupied vs uninhabited buildings)
+        var population = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021PopulationId], spine, 1);
+        var economic = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021EconomicId], spine, 1);
+        var households = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021HouseholdsId], spine, 1);
+        var housing = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021HousingId], spine, 2);
+
+        RequireCategories("census2021-population", population, "0-4", "85+", "Мъже 20-24", "Жени 20-24");
+        RequireCategories("census2021-economic-characteristics", economic, "Висше образование");
+        RequireCategories("census2021-households", households, "Едночленно", "Двучленно", "Тричленно", "Четиричленно", "Петчленно", "Шестчленно и повече");
+        RequireCategories("census2021-buildings-dwellings", housing, "Необитавани");
 
         var reconciliations = new List<LensReconciliation>
         {
@@ -83,14 +95,6 @@ public static class Census2021LensBuilder
                 PopulationSource,
                 ctx => Share(SumAgeRange(ctx.Population, 0, 17), ctx.Population?.Total)),
             new(
-                "census2021-foreign-nationals-share",
-                "magma",
-                "percent",
-                new BilingualText("Дял на чуждестранните граждани (2021)", "Share of foreign nationals (2021)"),
-                new BilingualText("% от населението", "% of population"),
-                PopulationSource,
-                ctx => Share(Category(ctx.Population, "Чужди граждани"), ctx.Population?.Total)),
-            new(
                 "census2021-sex-ratio-20-39",
                 "blue-vermillion",
                 null,
@@ -115,29 +119,13 @@ public static class Census2021LensBuilder
                 PopulationSource,
                 ctx => Ratio100(SumAgeFrom(ctx.Population, 65), SumAgeRange(ctx.Population, 0, 14))),
             new(
-                "census2021-employment-rate",
-                "viridis",
-                "percent",
-                new BilingualText("Коефициент на заетост (2021)", "Employment rate (2021)"),
-                new BilingualText("% от работната сила", "% of the labour force"),
-                EconomicSource,
-                ctx => Ratio(Category(ctx.Economic, "Заети"), Add(Category(ctx.Economic, "Заети"), Category(ctx.Economic, "Безработни")))),
-            new(
                 "census2021-higher-education-share",
                 "plasma",
                 "percent",
                 new BilingualText("Дял на населението с висше образование (2021)", "Share of the population with higher education (2021)"),
-                new BilingualText("% от населението", "% of population"),
+                new BilingualText("% от населението на 7 и повече години", "% of population aged 7+"),
                 EconomicSource,
                 ctx => Share(Category(ctx.Economic, "Висше образование"), ctx.Economic?.Total)),
-            new(
-                "census2021-students-share",
-                "magma",
-                "percent",
-                new BilingualText("Дял на учащите се (2021)", "Share of students (2021)"),
-                new BilingualText("% от населението", "% of population"),
-                EconomicSource,
-                ctx => Share(Category(ctx.Economic, "Учащи"), ctx.Economic?.Total)),
             new(
                 "census2021-household-size",
                 "viridis",
@@ -145,15 +133,15 @@ public static class Census2021LensBuilder
                 new BilingualText("Среден брой лица в домакинство (2021)", "Average household size (2021)"),
                 new BilingualText("лица", "persons"),
                 HouseholdsSource,
-                ctx => Ratio(Category(ctx.Households, "Лица в домакинствата"), ctx.Households?.Total)),
+                ctx => Ratio(HouseholdPersons(ctx.Households), ctx.Households?.Total)),
             new(
                 "census2021-single-person-households-share",
                 "inferno",
                 "percent",
-                new BilingualText("Дял на едноличните домакинства (2021)", "Share of single-person households (2021)"),
+                new BilingualText("Дял на едночленните домакинства (2021)", "Share of single-person households (2021)"),
                 new BilingualText("% от домакинствата", "% of households"),
                 HouseholdsSource,
-                ctx => Share(Category(ctx.Households, "1 лице"), ctx.Households?.Total)),
+                ctx => Share(Category(ctx.Households, "Едночленно"), ctx.Households?.Total)),
             new(
                 "census2021-households-5plus-share",
                 "plasma",
@@ -161,23 +149,15 @@ public static class Census2021LensBuilder
                 new BilingualText("Дял на домакинствата с 5 и повече лица (2021)", "Share of households with 5+ persons (2021)"),
                 new BilingualText("% от домакинствата", "% of households"),
                 HouseholdsSource,
-                ctx => Share(Category(ctx.Households, "5 и повече лица"), ctx.Households?.Total)),
+                ctx => Share(Add(Category(ctx.Households, "Петчленно"), Category(ctx.Households, "Шестчленно и повече")), ctx.Households?.Total)),
             new(
-                "census2021-rented-homes-share",
-                "viridis",
-                "percent",
-                new BilingualText("Дял на жилищата под наем (2021)", "Share of rented dwellings (2021)"),
-                new BilingualText("% от жилищата", "% of dwellings"),
-                HousingSource,
-                ctx => Share(Category(ctx.Housing, "Под наем"), ctx.Housing?.Total)),
-            new(
-                "census2021-second-empty-homes-share",
+                "census2021-uninhabited-homes-share",
                 "inferno",
                 "percent",
-                new BilingualText("Дял на вторите и празните жилища (2021)", "Share of second and empty dwellings (2021)"),
-                new BilingualText("% от жилищата", "% of dwellings"),
+                new BilingualText("Дял на необитаваните жилищни сгради (2021)", "Share of uninhabited residential buildings (2021)"),
+                new BilingualText("% от жилищните сгради", "% of residential buildings"),
                 HousingSource,
-                ctx => Share(Category(ctx.Housing, "Второ/празно жилище"), ctx.Housing?.Total)),
+                ctx => Share(Category(ctx.Housing, "Необитавани"), ctx.Housing?.Total)),
         };
 
         var lenses = new List<LensDefinition>(specs.Count);
@@ -206,6 +186,16 @@ public static class Census2021LensBuilder
         }
 
         return new Census2021LensResult(lenses, reconciliations, obshtinasWithoutAdm2);
+    }
+
+    private static void RequireCategories(string theme, Census2021Table table, params string[] labels)
+    {
+        var missing = labels.Where(label => !table.CountryCategories.ContainsKey(label)).ToList();
+        if (missing.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"Census 2021 theme '{theme}': category column(s) missing from the country row: {string.Join(", ", missing)}");
+        }
     }
 
     private static LensReconciliation ReconcileTheme(string lensId, Census2021Table table, double? publishedTotal)
@@ -254,6 +244,29 @@ public static class Census2021LensBuilder
         numerator is null || denominator is null || denominator == 0 ? null : 100 * numerator / denominator;
 
     private static double? Share(double? numerator, double? denominator) => Ratio(numerator, denominator);
+
+    /// <summary>Persons living in households, from the by-size columns (6+ counts as 6); null when any size column is missing.</summary>
+    private static double? HouseholdPersons(Census2021Unit? unit)
+    {
+        if (unit is null)
+        {
+            return null;
+        }
+
+        double? sum = null;
+        foreach (var (size, label) in HouseholdSizes)
+        {
+            var value = Category(unit, label);
+            if (value is null)
+            {
+                return null;
+            }
+
+            sum = sum is null ? size * value : sum + (size * value);
+        }
+
+        return sum;
+    }
 
     /// <summary>Sums the 5-year age-band categories fully inside [minAge, maxAge] ("0-4", "85+" labels).</summary>
     private static double? SumAgeRange(Census2021Unit? unit, int minAge, int maxAge)

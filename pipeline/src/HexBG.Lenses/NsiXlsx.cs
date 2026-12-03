@@ -28,13 +28,50 @@ public static class NsiXlsx
         return ReadRows(sheet);
     }
 
-    /// <summary>Loads the first worksheet of a workbook (Census 2021 theme files are single-sheet).</summary>
+    /// <summary>
+    /// Loads one worksheet of a workbook as a raw cell grid (Census 2021 theme files are columnar:
+    /// code in column A, name in column B, total in column C, category columns from D on).
+    /// </summary>
     /// <param name="xlsxPath">The downloaded XLSX file (cache path).</param>
-    /// <returns>The sheet's data rows in sheet order.</returns>
-    public static IReadOnlyList<NsiSheetRow> LoadFirstSheet(string xlsxPath)
+    /// <param name="sheetNumber">The 1-based sheet number.</param>
+    /// <returns>Every used row with its cells in column order.</returns>
+    public static IReadOnlyList<NsiGridRow> LoadSheet(string xlsxPath, int sheetNumber)
     {
         using var workbook = new XLWorkbook(xlsxPath);
-        return ReadRows(workbook.Worksheets.First());
+        var sheets = workbook.Worksheets.ToList();
+        if (sheetNumber < 1 || sheetNumber > sheets.Count)
+        {
+            throw new InvalidDataException(
+                $"Sheet #{sheetNumber} not found in {xlsxPath}; sheets: {string.Join(", ", sheets.Select(w => w.Name))}");
+        }
+
+        var sheet = sheets[sheetNumber - 1];
+        var lastColumn = sheet.LastColumnUsed()?.ColumnNumber() ?? 0;
+        var rows = new List<NsiGridRow>();
+        foreach (var row in sheet.RowsUsed())
+        {
+            var cells = new List<NsiGridCell>(lastColumn);
+            for (var c = 1; c <= lastColumn; c++)
+            {
+                var cell = row.Cell(c);
+                if (cell.IsEmpty())
+                {
+                    cells.Add(new NsiGridCell(null, null));
+                }
+                else if (cell.TryGetValue<double>(out var number))
+                {
+                    cells.Add(new NsiGridCell(number, null));
+                }
+                else
+                {
+                    cells.Add(new NsiGridCell(null, cell.GetString()));
+                }
+            }
+
+            rows.Add(new NsiGridRow(row.RowNumber(), cells));
+        }
+
+        return rows;
     }
 
     private static List<NsiSheetRow> ReadRows(IXLWorksheet sheet)
