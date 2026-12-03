@@ -80,7 +80,7 @@ internal static class CensusFixtures
         for (var c = 3; c <= 2 + labels.Length; c++)
         {
             ws.Cell(2, c).Value = "(брой)";
-            ws.Cell(3, c).Value = 2021;
+            ws.Cell(3, c).Value = "2021"; // the real file stores the year as text
             ws.Cell(4, c).Value = labels[c - 3];
         }
 

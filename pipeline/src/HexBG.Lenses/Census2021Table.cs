@@ -63,9 +63,12 @@ public sealed record Census2021Table(
                 $"No category label row (blank code, total label in column C, category in column D) in the first 10 rows of sheet #{sheetNumber} in {xlsxPath}");
         }
 
+        // the optional group row sits directly above the label row and repeats the total label in
+        // column C (e.g. "Общо" over the bands, "Мъже"/"Жени" over the sex groups); the year row
+        // above files without groups also carries text in some files, so require the same total label
         var groupRowIndex = labelRowIndex - 1;
         var hasGroups = groupRowIndex >= 0
-            && Text(rows[groupRowIndex], 2) is not null
+            && Text(rows[groupRowIndex], 2) == Text(rows[labelRowIndex], 2)
             && Text(rows[groupRowIndex], 3) is not null;
 
         var columnKeys = new List<KeyValuePair<int, string>>();
