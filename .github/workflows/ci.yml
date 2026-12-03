@@ -54,7 +54,8 @@ jobs:
         run: |
           if [ -z "$CODEBERG_TOKEN" ]; then echo "CODEBERG_TOKEN secret is missing"; exit 1; fi
           rm -rf /tmp/hexbg-pages
-          REPO_URL="https://x-access-token:${CODEBERG_TOKEN}@codeberg.org/kkrastev/hexbg_pages.git"
+          REPO_URL="https://codeberg.org/kkrastev/hexbg_pages.git"
+          git config --global credential.helper '!f() { echo "username=x-access-token"; echo "password=$CODEBERG_TOKEN"; }; f'
           if ! git clone --branch pages "$REPO_URL" /tmp/hexbg-pages 2>/dev/null; then
             git init /tmp/hexbg-pages
             git -C /tmp/hexbg-pages checkout -b pages
