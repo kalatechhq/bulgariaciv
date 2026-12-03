@@ -102,7 +102,7 @@ internal static class CensusFixtures
         using var wb = new XLWorkbook();
         var ws = wb.AddWorksheet("1");
         ws.Cell(1, 1).Value = "ДОМАКИНСТВА ПО БРОЙ НА ЧЛЕНОВЕТЕ КЪМ 07.09.2021 ГОДИНА";
-        var labels = new[] { "Общо за страната", "Едночленно", "Двучленно", "Тричленно", "Четиричленно", "Петчленно", "Шестчленно и повече" };
+        var labels = new[] { "Общо за страната", "Едночленни", "Двучленни", "Тричленни", "Четиричленни", "Петчленни", "Шестчленни и повече" };
         for (var c = 3; c <= 2 + labels.Length; c++)
         {
             ws.Cell(2, c).Value = 2021;

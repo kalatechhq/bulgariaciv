@@ -30,7 +30,7 @@ public static class Census2021LensBuilder
 
     private static readonly IReadOnlyList<(int Size, string Label)> HouseholdSizes = new[]
     {
-        (1, "Едночленно"), (2, "Двучленно"), (3, "Тричленно"), (4, "Четиричленно"), (5, "Петчленно"), (6, "Шестчленно и повече"),
+        (1, "Едночленни"), (2, "Двучленни"), (3, "Тричленни"), (4, "Четиричленни"), (5, "Петчленни"), (6, "Шестчленни и повече"),
     };
 
     private static readonly IReadOnlyList<string> PopulationSource = new[] { SourceRegistry.NsiCensus2021PopulationId };
@@ -52,7 +52,7 @@ public static class Census2021LensBuilder
 
         RequireCategories("census2021-population", population, "0-4", "85+", "Мъже 20-24", "Жени 20-24");
         RequireCategories("census2021-economic-characteristics", economic, "Висше образование");
-        RequireCategories("census2021-households", households, "Едночленно", "Двучленно", "Тричленно", "Четиричленно", "Петчленно", "Шестчленно и повече");
+        RequireCategories("census2021-households", households, "Едночленни", "Двучленни", "Тричленни", "Четиричленни", "Петчленни", "Шестчленни и повече");
         RequireCategories("census2021-buildings-dwellings", housing, "Необитавани");
 
         var reconciliations = new List<LensReconciliation>
@@ -141,7 +141,7 @@ public static class Census2021LensBuilder
                 new BilingualText("Дял на едночленните домакинства (2021)", "Share of single-person households (2021)"),
                 new BilingualText("% от домакинствата", "% of households"),
                 HouseholdsSource,
-                ctx => Share(Category(ctx.Households, "Едночленно"), ctx.Households?.Total)),
+                ctx => Share(Category(ctx.Households, "Едночленни"), ctx.Households?.Total)),
             new(
                 "census2021-households-5plus-share",
                 "plasma",
@@ -149,7 +149,7 @@ public static class Census2021LensBuilder
                 new BilingualText("Дял на домакинствата с 5 и повече лица (2021)", "Share of households with 5+ persons (2021)"),
                 new BilingualText("% от домакинствата", "% of households"),
                 HouseholdsSource,
-                ctx => Share(Add(Category(ctx.Households, "Петчленно"), Category(ctx.Households, "Шестчленно и повече")), ctx.Households?.Total)),
+                ctx => Share(Add(Category(ctx.Households, "Петчленни"), Category(ctx.Households, "Шестчленни и повече")), ctx.Households?.Total)),
             new(
                 "census2021-uninhabited-homes-share",
                 "inferno",
