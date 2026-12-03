@@ -194,7 +194,7 @@ public static class Census2021LensBuilder
         if (missing.Count > 0)
         {
             throw new InvalidDataException(
-                $"Census 2021 theme '{theme}': category column(s) missing from the country row: {string.Join(", ", missing)}");
+                $"Census 2021 theme '{theme}': category column(s) missing from the country row: {string.Join(", ", missing)}; available: {string.Join(", ", table.CountryCategories.Keys)}");
         }
     }
 
