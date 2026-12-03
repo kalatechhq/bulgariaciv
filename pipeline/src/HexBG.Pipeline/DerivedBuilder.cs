@@ -137,6 +137,20 @@ public static class DerivedBuilder
             $"lens {economy.Gdp.Id} ({economy.Gdp.Level}, {economy.Gdp.Year}): reconciliation {economy.GdpReconciliation.Describe()}; oblasts without ADM1 {economy.OblastsWithoutAdm1.Count}, null values {economy.Gdp.Values.Values.Count(v => v is null)} of {economy.Gdp.Values.Count}",
         };
 
+        // the remaining issue #24 lenses: the Census 2021 adm2 lenses in their own "census2021"
+        // group; Build throws when a theme table's reconciliation against the published country
+        // total fails, so the build fails
+        var census2021 = Census2021LensBuilder.Build(cachePaths, spine, adm2);
+        foreach (var lens in census2021.Lenses)
+        {
+            LensWriter.Write(lensesDir, lens);
+        }
+
+        var census2021LensLines = new List<string>
+        {
+            $"lens group {Census2021LensBuilder.Group}: {census2021.Lenses.Count} lenses ({string.Join(", ", census2021.Lenses.Select(l => l.Id))}); reconciliations: {string.Join("; ", census2021.Reconciliations.Select(r => r.Describe()))}; obshtinas without ADM2 {census2021.ObshtinasWithoutAdm2.Count}",
+        };
+
         var summary = new BuildSummary(
             SettlementsTotal: settlements.Count,
             WithCoordinates: settlements.Count - spine.WithoutCoordinates.Count,
@@ -160,6 +174,7 @@ public static class DerivedBuilder
             LensObshtinasWithoutPopulation: populationLens.ObshtinasWithoutPopulation,
             LensIds: PopulationLenses.Create(populationLens).Select(l => l.Id).ToList(),
             EconomyLensLines: economyLensLines,
+            Census2021LensLines: census2021LensLines,
             OutDir: outDir);
         WriteSummary(Path.Combine(outDir, "summary.json"), summary);
         return summary;
@@ -267,6 +282,7 @@ public static class DerivedBuilder
                 lenses = s.LensIds,
             },
             economyLenses = s.EconomyLensLines,
+            census2021Lenses = s.Census2021LensLines,
             attribution = new { geometry = Attribution.GeoBoundaries, credits = Attribution.Credits },
         };
         File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions) + Environment.NewLine);

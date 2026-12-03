@@ -23,12 +23,19 @@ public sealed class SourceRegistry
     public const string GraoMunicipalities20260915Id = "grao-municipalities-2026-09-15";
     public const string AzUnemployment2025Id = "az-unemployment-2025";
     public const string NsiGdpRegional2024Id = "nsi-gdp-regional-2024";
+    public const string NsiCensus2021PopulationId = "nsi-census2021-population";
+    public const string NsiCensus2021EconomicId = "nsi-census2021-economic-characteristics";
+    public const string NsiCensus2021HouseholdsId = "nsi-census2021-households";
+    public const string NsiCensus2021HousingId = "nsi-census2021-buildings-dwellings";
 
     private const string AzLicense =
         "Public sector information under ЗДОI — attribute Агенция по заетостта (see docs/SOURCES.md)";
 
     private const string NsiTimeSeries =
         "https://www.nsi.bg/sites/default/files/files/data/timeseries";
+
+    private const string NsiCensus2021 =
+        "https://www.nsi.bg/file/download";
 
     private const string NsiLicense =
         "NSI Licence v2.0 (attribution) — see docs/SOURCES.md";
@@ -199,5 +206,33 @@ public sealed class SourceRegistry
             License: NsiLicense,
             Notes: "Direct file endpoint of https://www.nsi.bg/bg/node/2215 (БВП - регионално ниво); announcement https://www.nsi.bg/announcement/bruten-vatreshen-produkt-bvp-regionalno-nivo-8921 (issue #5). NUTS3 breakdown confirmed in the export; columns I (GDP, million EUR) and J (GDP per capita, EUR).",
             FileName: "GDP_1.1.4_EUR.xlsx"),
+        new SourceEntry(
+            NsiCensus2021PopulationId,
+            "NSI Census 2021 results — Census2021_Population_BG.xlsx: population by municipality, age bands, sex and citizenship",
+            $"{NsiCensus2021}/63412e676270c92e166a333004767d40f0e23dc3",
+            License: NsiLicense,
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the People lenses (average age, under 18, foreign nationals, sex ratio 20-39, dependency ratio, ageing index).",
+            FileName: "Census2021_Population_BG.xlsx"),
+        new SourceEntry(
+            NsiCensus2021EconomicId,
+            "NSI Census 2021 results — Census2021_Economic characteristics_BG.xlsx: population by municipality, economic activity and educational attainment",
+            $"{NsiCensus2021}/2938c7d95e7cf23cf6f7599febf4d55c6266f73a",
+            License: NsiLicense,
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the employment-rate, higher-education and students lenses.",
+            FileName: "Census2021_Economic characteristics_BG.xlsx"),
+        new SourceEntry(
+            NsiCensus2021HouseholdsId,
+            "NSI Census 2021 results — Census2021_Households_BG.xlsx: households by municipality and household size",
+            $"{NsiCensus2021}/76a6f9d1d387ec19a8323bdee41d6629ade9bbf3",
+            License: NsiLicense,
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the household size, single-person and 5+ households lenses.",
+            FileName: "Census2021_Households_BG.xlsx"),
+        new SourceEntry(
+            NsiCensus2021HousingId,
+            "NSI Census 2021 results — Census2021_Buildings and dwellings_BG.xlsx: dwellings by municipality, tenure and occupancy",
+            $"{NsiCensus2021}/57be9afd15d1b23f1e42ff24bb279e3f8a053ac4",
+            License: NsiLicense,
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24); stable /file/download endpoint. Sheet 2 (occupied vs uninhabited residential buildings) feeds the uninhabited-homes lens.",
+            FileName: "Census2021_Buildings and dwellings_BG.xlsx"),
     };
 }

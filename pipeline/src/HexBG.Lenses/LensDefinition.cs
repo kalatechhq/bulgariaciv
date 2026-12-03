@@ -14,4 +14,5 @@ public sealed record LensDefinition(
     string Group,
     IReadOnlyList<string> SourceIds,
     string File,
-    IReadOnlyDictionary<string, double?> Values);
+    IReadOnlyDictionary<string, double?> Values,
+    string? Format = null);

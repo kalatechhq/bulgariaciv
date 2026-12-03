@@ -8,6 +8,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Feature } from 'geojson';
 
+import type { LensDefinition } from '../src/lenses';
+
 import type { BaseData } from '../src/map';
 
 import { HexMap } from '../src/map';
@@ -148,6 +150,29 @@ const hexFeature: FakeFeature = {
     properties: { id: 'h6-17', hasValue: true, value: 0.6 },
     geometry: { type: 'Polygon', coordinates: [[[24, 42], [25, 42], [25, 43], [24, 43], [24, 42]]] }
 };
+
+// a municipality as seen through the zoom-persistent adm2 lens layers
+// (rendered at every zoom while an adm2 lens is active)
+const adm2LensFeature: FakeFeature = {
+    id: 'BG001',
+    layer: { id: 'adm2-lens-fill' },
+    properties: { shapeID: 'BG001', shapeName: 'София-град', hasValue: true, value: 1200000 },
+    geometry: polygon.geometry
+};
+
+function lens(id: string, level: LensDefinition['level'], values: Record<string, number>): LensDefinition {
+    return {
+        id,
+        level,
+        year: 2021,
+        palette: 'viridis',
+        titles: { bg: 'Тест', en: 'Test' },
+        unit: { bg: 'бр.', en: 'pcs' },
+        sourceIds: ['src'],
+        file: `${id}.json`,
+        values
+    };
+}
 
 function makeMap(): { map: HexMap; tooltip: HTMLElement } {
     const tooltip = document.createElement('div');
@@ -343,6 +368,47 @@ describe('HexMap interactions', () => {
         expect(tooltip.style.display).toBe('block');
         state.handlers['mouseleave']?.();
         expect(tooltip.style.display).toBe('none');
+    });
+
+    it('Click_WithAdm2LensActive_AtHexZoom_PicksTheMunicipalityThroughTheLensLayer', () => {
+        const { map } = makeMap();
+        const selections: string[] = [];
+        map.setOnSelect((level, key) => {
+            if (level) {
+                selections.push(`${level}:${key}`);
+            }
+        });
+        map.applyLens(lens('census2021-test', 'adm2', { BG001: 1200000 }));
+        state.setZoom(6); // hex band: the base adm2-fill is outside its zoom band
+        state.setQueried([adm2LensFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(selections).toEqual(['adm2:BG001']);
+    });
+
+    it('Mousemove_WithAdm2LensActive_AtHexZoom_ShowsTheMunicipalityTooltip', () => {
+        const { map, tooltip } = makeMap();
+        map.applyLens(lens('census2021-test', 'adm2', { BG001: 1200000 }));
+        state.setZoom(6);
+        state.setQueried([adm2LensFeature]);
+        state.handlers['mousemove']?.({ point: { x: 10, y: 10 } });
+        expect(tooltip.style.display).toBe('block');
+        expect(tooltip.textContent).toContain('1200000');
+        expect(state.canvasStub.style.cursor).toBe('pointer');
+    });
+
+    it('Click_WithHexLensActive_AtAdm2Zoom_PrefersTheHexLensLevel', () => {
+        const { map } = makeMap();
+        const selections: string[] = [];
+        map.setOnSelect((level, key) => {
+            if (level) {
+                selections.push(`${level}:${key}`);
+            }
+        });
+        map.applyLens(lens('hex-lens', 'hex', { 'h6-17': 0.6 }));
+        state.setZoom(9.8); // adm2 band: without a lens the district would win
+        state.setQueried([hexFeature, adm2LensFeature]);
+        state.handlers['click']?.({ point: { x: 10, y: 10 } });
+        expect(selections).toEqual(['hex:h6-17']);
     });
 
     it('Click_OnEmptySpace_ClearsSelectionAndTooltip', () => {

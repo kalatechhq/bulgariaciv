@@ -56,6 +56,15 @@ public sealed class Downloader
 
         var tmp = cachePath + ".part";
         var (size, sha256, lastModified, etag) = await this.DownloadToAsync(source.Url, tmp, ct);
+
+        // an empty body means the URL does not serve the file (nsi.bg answers missing paths with 200 + empty
+        // body); never cache or record it — stop and report instead (docs/METHOD.md rule 7)
+        if (size == 0)
+        {
+            File.Delete(tmp);
+            throw new InvalidDataException($"Download of '{source.Id}' from {source.Url} returned an empty body (0 bytes); the URL does not serve the expected file");
+        }
+
         File.Move(tmp, cachePath, overwrite: true);
 
         var newMeta = new CacheMeta

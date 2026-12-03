@@ -167,13 +167,15 @@ export interface LensSelectCallbacks {
     onLensSelect(lens: LensIndexEntry | null): void;
 }
 
-// Lens groups in display order: generic demographic/economic lenses first,
-// elections last; unknown groups after, alphabetically.
-const GROUP_ORDER = ['population', 'economy', 'elections'];
+// Lens groups in display order: generic demographic/economic lenses first, then
+// the Census 2021 lenses in their own section, elections last; unknown groups
+// after, alphabetically.
+const GROUP_ORDER = ['population', 'economy', 'census2021', 'elections'];
 
 const GROUP_LABEL_KEYS: Record<string, string> = {
     population: 'groupPopulation',
     economy: 'groupEconomy',
+    census2021: 'groupCensus2021',
     elections: 'groupElections',
     other: 'groupOther'
 };

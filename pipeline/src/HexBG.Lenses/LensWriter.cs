@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace HexBG.Lenses;
 
@@ -16,19 +17,26 @@ public static class LensWriter
     public static void Write(string lensesDir, LensDefinition lens)
     {
         Directory.CreateDirectory(lensesDir);
-        var payload = new
+        var payload = new JsonObject
         {
-            lens.Id,
-            lens.Level,
-            lens.Year,
-            lens.Palette,
-            Titles = lens.Titles,
-            Unit = lens.Unit,
-            lens.Group,
-            lens.SourceIds,
-            lens.File,
-            Values = lens.Values,
+            ["id"] = lens.Id,
+            ["level"] = lens.Level,
+            ["year"] = lens.Year,
+            ["palette"] = lens.Palette,
+            ["titles"] = JsonSerializer.SerializeToNode(lens.Titles, Options),
+            ["unit"] = JsonSerializer.SerializeToNode(lens.Unit, Options),
+            ["group"] = lens.Group,
+            ["sourceIds"] = JsonSerializer.SerializeToNode(lens.SourceIds, Options),
+            ["file"] = lens.File,
+            ["values"] = JsonSerializer.SerializeToNode(lens.Values, Options),
         };
-        File.WriteAllText(Path.Combine(lensesDir, lens.File), JsonSerializer.Serialize(payload, Options) + Environment.NewLine);
+
+        // "format" is optional in the web schema; omitted entirely when the lens has none
+        if (lens.Format is not null)
+        {
+            payload["format"] = lens.Format;
+        }
+
+        File.WriteAllText(Path.Combine(lensesDir, lens.File), payload.ToJsonString(Options) + Environment.NewLine);
     }
 }
