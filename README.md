@@ -17,6 +17,22 @@ All lenses are bilingual (BG/EN) with year labels, provenance from pipeline/mani
 
 Administrative lenses (population, economy) display at their own level (ADM1/ADM2), never smeared onto hexes. Election sections are hex-binned by their own coordinates. No areal interpolation in v1.0.
 
+## Run locally
+
+Prerequisites: .NET 10 SDK and Node.js >= 20.
+
+```
+# 1. build the data pipeline outputs (pipeline/out/)
+dotnet run --project pipeline/src/HexBG.Pipeline -- run
+
+# 2. install web dependencies and start the dev server
+cd web
+npm ci
+npm run dev        # serves the app locally with Vite
+```
+
+Tests: `dotnet test pipeline/HexBG.sln` for the pipeline; in `web/`: `npm test` and `npm run typecheck`. Full web build: `npm run build` in `web/` (outputs `web/dist`). See [web/README.md](web/README.md) for details.
+
 ## Pipeline
 
 C# on .NET 10 in pipeline/. From the repository root:
