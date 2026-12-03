@@ -47,12 +47,9 @@ Downloads cache outside the repository (default ~/.hexbg/cache, override with HE
 
 The bilingual (BG/EN) static web app lives in web/ (TypeScript + Vite + MapLibre GL JS + d3): a Hexpana-style shell with sidebar, lens dropdown grouped by theme, level pills, histogram legend and mobile layout; a default-on hillshade relief basemap under the hex layer; a provenance panel reading pipeline/manifest.json; and an About page. It is hosted in the EU by Codeberg Pages. See [web/README.md](web/README.md) for dev setup, tests, build and the exact publish steps.
 
-## Open work
+## Credits
 
-- Issue #7: CORINE Land Cover 2024 land-cover lens (100 m raster, EEA)
-- Issue #24: Hexpana-inspired lens roadmap for Bulgaria beyond the shipped set
-
-Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. HexBG is developed and published by Kalatech (kalatech.net). Licence: MIT.
+The hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. HexBG is developed and published by Kalatech (kalatech.net). Licence: MIT.
 
 This repository is named bulgariaciv, after the usaciv/Hexpaña lineage it follows; the product itself is called HexBG.
 
