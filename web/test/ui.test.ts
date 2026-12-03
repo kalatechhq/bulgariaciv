@@ -138,6 +138,24 @@ describe('renderLensSelect', () => {
         expect(bar.querySelector('select')?.firstElementChild?.tagName).toBe('OPTGROUP');
     });
 
+    it('keeps the census2021 lenses in their own section between economy and elections', () => {
+        const mixed = parseLensIndex([
+            { id: 'cik-x-turnout', level: 'hex', year: 2026, palette: 'viridis', titles: { bg: 'Явка', en: 'Turnout' }, unit: { bg: 'дял', en: 'share' }, group: 'elections', sourceIds: ['cik'], file: 'cik-x-turnout.json' },
+            { id: 'census2021-ageing-index', level: 'adm2', year: 2021, palette: 'inferno', titles: { bg: 'Индекс на застаряване', en: 'Ageing index' }, unit: { bg: '65+ на 100 лица 0–14', en: '65+ per 100 persons 0–14' }, group: 'census2021', sourceIds: ['nsi-census2021-population'], file: 'census2021-ageing-index.json' },
+            { id: 'gdp-per-capita', level: 'adm1', year: 2024, palette: 'viridis', titles: { bg: 'БВП', en: 'GDP' }, unit: { bg: 'евро', en: 'EUR' }, group: 'economy', sourceIds: ['nsi'], file: 'gdp-per-capita.json' },
+            { id: 'population-2025', level: 'adm2', year: 2025, palette: 'viridis', titles: { bg: 'Население', en: 'Population' }, unit: { bg: 'души', en: 'people' }, group: 'population', sourceIds: ['nsi'], file: 'population-2025.json' }
+        ]);
+        const bar = document.createElement('div');
+        renderLensSelect(bar, 'en', mixed, null, { onLensSelect: () => undefined });
+        expect([...bar.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Population', 'Economy', 'Census 2021', 'Elections']);
+        const censusGroup = [...bar.querySelectorAll('optgroup')][2];
+        expect([...censusGroup.querySelectorAll('option')].map((o) => o.value)).toEqual(['census2021-ageing-index']);
+
+        const bgBar = document.createElement('div');
+        renderLensSelect(bgBar, 'bg', mixed, null, { onLensSelect: () => undefined });
+        expect([...bgBar.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Население', 'Икономика', 'Преброяване 2021', 'Избори']);
+    });
+
     it('localizes the group labels in Bulgarian', () => {
         const mixed = parseLensIndex([
             { id: 'cik-x-turnout', level: 'hex', year: 2026, palette: 'viridis', titles: { bg: 'Явка', en: 'Turnout' }, unit: { bg: 'дял', en: 'share' }, group: 'elections', sourceIds: ['cik'], file: 'cik-x-turnout.json' },

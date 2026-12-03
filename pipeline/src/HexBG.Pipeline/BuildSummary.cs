@@ -26,4 +26,5 @@ public sealed record BuildSummary(
     IReadOnlyList<string> LensObshtinasWithoutPopulation,
     IReadOnlyList<string> LensIds,
     IReadOnlyList<string> EconomyLensLines,
+    IReadOnlyList<string> Census2021LensLines,
     string OutDir);

@@ -43,9 +43,10 @@ keys (hex id / shapeID / ЕКАТТЕ) to `number | null` (`null` = missing,
 hatched on the map). The optional `format` is `"number"` (default) or
 `"percent"` for share lenses whose values are 0..1 fractions — the app
 displays those as percentages in the tooltip, sidebar, extremes and legend.
-The optional `group` key (`population`, `economy`, `elections`, …) groups
-the lens in the dropdown; the web app orders the known groups
-generic-first and puts unknown groups last under "Other".
+The optional `group` key (`population`, `economy`, `census2021`, `elections`,
+…) groups the lens in the dropdown; the web app orders the known groups
+generic-first and puts unknown groups last under "Other". The Census 2021
+lenses (issue #24) form their own `census2021` section.
 `collect-data` copies each file to `public/data/lenses/` and writes
 `index.json` with the lens metadata (without the values map). The app's lens
 switcher reads the index and loads a lens file on demand; `sourceIds` must

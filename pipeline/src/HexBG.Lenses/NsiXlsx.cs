@@ -25,6 +25,20 @@ public static class NsiXlsx
                 $"Sheet '{sheetName}' not found in {xlsxPath}; sheets: {string.Join(", ", workbook.Worksheets.Select(w => w.Name))}");
         }
 
+        return ReadRows(sheet);
+    }
+
+    /// <summary>Loads the first worksheet of a workbook (Census 2021 theme files are single-sheet).</summary>
+    /// <param name="xlsxPath">The downloaded XLSX file (cache path).</param>
+    /// <returns>The sheet's data rows in sheet order.</returns>
+    public static IReadOnlyList<NsiSheetRow> LoadFirstSheet(string xlsxPath)
+    {
+        using var workbook = new XLWorkbook(xlsxPath);
+        return ReadRows(workbook.Worksheets.First());
+    }
+
+    private static List<NsiSheetRow> ReadRows(IXLWorksheet sheet)
+    {
         var rows = new List<NsiSheetRow>();
         foreach (var row in sheet.RowsUsed())
         {
