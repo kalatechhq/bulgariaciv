@@ -52,7 +52,7 @@ The bilingual (BG/EN) static web app lives in web/ (TypeScript + Vite + MapLibre
 - Issue #7: CORINE Land Cover 2024 land-cover lens (100 m raster, EEA)
 - Issue #24: Hexpana-inspired lens roadmap for Bulgaria beyond the shipped set
 
-Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. Licence: MIT.
+Credits: the hex-mosaic idea comes from Andrej Karpathy's usaciv; the statistical-lens design follows Jose Fresco Benaim's Hexpaña; HexBG is an independent implementation for Bulgaria, developed with Mistral Large 4. HexBG is developed and published by Kalatech (kalatech.net). Licence: MIT.
 
 This repository is named bulgariaciv, after the usaciv/Hexpaña lineage it follows; the product itself is called HexBG.
 
