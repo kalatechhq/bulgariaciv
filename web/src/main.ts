@@ -12,7 +12,7 @@ import { loadManifest, provenanceForSources, type Manifest } from './manifest';
 
 import { defaultLens, loadLens, loadLensIndex, type LensDefinition, type LensIndexEntry } from './lenses';
 
-import { LEVEL_FLY_ZOOM, levelAtZoom, type Level } from './levels';
+import { LEVEL_FLY_ZOOM, lensChangeFlyZoom, levelAtZoom, type Level } from './levels';
 
 import { bboxOf, HexMap, loadBaseData, type BaseData } from './map';
 
@@ -241,9 +241,14 @@ async function selectLens(entry: LensIndexEntry | null): Promise<void> {
             const lens = await loadLens(entry.file, state.manifest);
             state.activeLens = lens;
             state.hexMap?.applyLens(lens);
-            // A lens lives on one level: fly the map into that level's zoom
-            // band so the freshly selected data is actually on screen.
-            void chooseLevel(lens.level);
+            // A lens lives on one level: fly out to that level's zoom band when
+            // the map is zoomed in past it, but never zoom in — the lens colours
+            // are zoom-persistent, so the data is already on screen where the
+            // user is.
+            const map = state.hexMap?.map;
+            if (map && lensChangeFlyZoom(map.getZoom(), lens.level) !== null) {
+                void chooseLevel(lens.level);
+            }
         } catch (error) {
             showError(error);
             return;

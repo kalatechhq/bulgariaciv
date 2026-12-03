@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_FLY_ZOOM, LEVEL_ZOOM_BANDS, LEVELS, levelAtZoom } from '../src/levels';
+import { LEVEL_FLY_ZOOM, LEVEL_ZOOM_BANDS, LEVELS, lensChangeFlyZoom, levelAtZoom } from '../src/levels';
 
 describe('levelAtZoom', () => {
     it('returns hex below zoom 7.5', () => {
@@ -31,5 +31,21 @@ describe('level bands', () => {
             expect(LEVEL_FLY_ZOOM[level]).toBeLessThan(max);
             expect(levelAtZoom(LEVEL_FLY_ZOOM[level])).toBe(level);
         }
+    });
+});
+
+describe('lensChangeFlyZoom', () => {
+    it('flies out to the lens level band when zoomed in past it', () => {
+        expect(lensChangeFlyZoom(12, 'hex')).toBe(LEVEL_FLY_ZOOM.hex);
+        expect(lensChangeFlyZoom(11.5, 'adm2')).toBe(LEVEL_FLY_ZOOM.adm2);
+    });
+
+    it('stays put when the lens level band is at or above the current zoom', () => {
+        // adm2 lens picked in the country view: colours are zoom-persistent, no zoom-in
+        expect(lensChangeFlyZoom(6, 'adm2')).toBeNull();
+        expect(lensChangeFlyZoom(6, 'adm1')).toBeNull();
+        // already inside the lens's own band
+        expect(lensChangeFlyZoom(LEVEL_FLY_ZOOM.adm2, 'adm2')).toBeNull();
+        expect(lensChangeFlyZoom(6, 'hex')).toBeNull();
     });
 });
