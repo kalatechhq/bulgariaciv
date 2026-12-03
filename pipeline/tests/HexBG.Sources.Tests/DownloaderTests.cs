@@ -56,6 +56,15 @@ public sealed class DownloaderTests : IDisposable
         Assert.False(File.Exists(Path.Combine(this.root, "cache", "empty-fixture.meta.json")));
     }
 
+    private static int FreePort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return port;
+    }
+
     private async Task ServeAsync()
     {
         while (this.listener.IsListening)
@@ -76,12 +85,4 @@ public sealed class DownloaderTests : IDisposable
         }
     }
 
-    private static int FreePort()
-    {
-        using var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        return port;
-    }
 }
