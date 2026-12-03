@@ -8,7 +8,7 @@ import type { Level } from './levels';
 
 import type { LensDefinition } from './lenses';
 
-import { formatLensValue } from './stats';
+import { formatLensValue, formatNumber } from './stats';
 
 export function tooltipLines(
     lang: Lang,
@@ -28,6 +28,11 @@ export function tooltipLines(
     const lines: string[] = [];
     if (name) {
         lines.push(name);
+    }
+    // Hexes carry their cell size (areaKm2 in the grid); show it so a hovered
+    // hexagon is identifiable even without a lens.
+    if (level === 'hex' && typeof properties.areaKm2 === 'number') {
+        lines.push(`${formatNumber(lang, properties.areaKm2, 1)} ${t(lang, 'km2Unit')}`);
     }
     // A lens only colours/labels its own level; on other levels the feature
     // carries no value for it (stale value props from a previous lens must

@@ -166,9 +166,11 @@ describe('HexMap', () => {
             'adm0-fill': {},
             'adm0-outline': {},
             'adm1-fill': { minzoom: 6.6, maxzoom: 9.9 },
-            'adm1-outline': { minzoom: 6.6, maxzoom: 9.9 },
+            // district borders are zoom-stable (no min/max, no opacity fade):
+            // a subtle near-black line that never flickers while zooming
+            'adm1-outline': {},
             'adm2-fill': { minzoom: 8.1, maxzoom: 11.4 },
-            'adm2-outline': { minzoom: 8.1, maxzoom: 11.4 },
+            'adm2-outline': {},
             'hex-fill': { maxzoom: 8.4 },
             'settlement-points': { minzoom: 9.6 },
             // click-selection highlight layers (own source, no zoom limits)
@@ -227,6 +229,15 @@ describe('HexMap', () => {
         // the style declares the hillshade under the fills; on load it is
         // moved above them, otherwise the opaque hex fill hides the relief
         expect(maplibreMock.movedLayers).toContain('hillshade');
+    });
+
+    it('AddBaseLayers_DistrictOutlines_AreConstantInkWithoutZoomFade', () => {
+        makeHexMap();
+        for (const id of ['adm1-outline', 'adm2-outline']) {
+            const layer = maplibreMock.layers.get(id);
+            expect(layer?.paint?.['line-color']).toContain('29, 39, 51');
+            expect(layer?.paint ?? {}).not.toHaveProperty('line-opacity');
+        }
     });
 
     it('ApplyLens_RaisesHillshadeAboveTheLensLayers', () => {
