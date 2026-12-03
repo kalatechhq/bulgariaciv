@@ -26,6 +26,7 @@ public sealed class PipelineRunnerTests : IDisposable
     public PipelineRunnerTests()
     {
         Directory.CreateDirectory(this.root);
+
         // FreePort has an inherent race: on a busy CI runner another process can
         // grab the port between probing and Start(), so retry with a fresh port.
         for (var attempt = 0; ; attempt++)
@@ -48,7 +49,7 @@ public sealed class PipelineRunnerTests : IDisposable
         _ = Task.Run(this.ServeAsync);
     }
 
-    private string FixtureUrl { get; set; } = "";
+    private string FixtureUrl { get; set; } = string.Empty;
 
     private string CacheDir => Path.Combine(this.root, "cache");
 
