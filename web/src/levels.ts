@@ -6,7 +6,8 @@ export const LEVELS: Level[] = ['hex', 'adm1', 'adm2', 'settlement'];
 
 // Zoom band in which each level is the visible one. levelAtZoom reads the band
 // edges; the level pills fly into LEVEL_FLY_ZOOM, a comfortable zoom inside
-// each band.
+// each band (lens changes use it too, but only to zoom out — see
+// lensChangeFlyZoom).
 export const LEVEL_ZOOM_BANDS: Record<Level, [number, number]> = {
     hex: [0, 7.5],
     adm1: [7.5, 9],
@@ -32,4 +33,13 @@ export function levelAtZoom(zoom: number): Level {
         return 'adm2';
     }
     return 'settlement';
+}
+
+// On a lens change the map flies to the lens's level band only when that means
+// zooming out (revealing the data's own view from a deeper zoom); it never
+// zooms in, because lens colours are zoom-persistent and already visible at
+// the current zoom. Returns the fly target zoom, or null to stay put.
+export function lensChangeFlyZoom(currentZoom: number, level: Level): number | null {
+    const target = LEVEL_FLY_ZOOM[level];
+    return currentZoom > target ? target : null;
 }
