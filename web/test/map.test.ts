@@ -330,6 +330,45 @@ describe('HexMap', () => {
         expect(hatch?.paint?.['fill-opacity']).toEqual(['*', ['interpolate', ['linear'], ['zoom'], 10.5, 1, 11.4, 0], 0.55]);
     });
 
+    it('ApplyLens_Adm2Level_LensLayersHaveNoMinZoomSoColoursPersistAtCountryZoom', () => {
+        const map = makeHexMap();
+        map.applyLens({
+            id: 'adm2-lens',
+            level: 'adm2',
+            year: 2025,
+            palette: 'viridis',
+            titles: { bg: 'Тест', en: 'Test' },
+            unit: { bg: 'бр.', en: 'pcs' },
+            sourceIds: ['test-source'],
+            file: 'adm2-lens.json',
+            values: { ADM0: 42 }
+        });
+        // only the top of the band is capped; below it the lens stays rendered
+        // down to zoom 0, so the district colours never vanish when zooming out
+        for (const id of ['adm2-lens-fill', 'adm2-lens-hatch']) {
+            const layer = maplibreMock.layers.get(id);
+            expect(layer?.minzoom).toBeUndefined();
+            expect(layer?.maxzoom).toBe(11.4);
+        }
+    });
+
+    it('ApplyLens_SettlementLevel_KeepsBandMinZoomOnLensLayers', () => {
+        const map = makeHexMap();
+        map.applyLens({
+            id: 'settlement-lens',
+            level: 'settlement',
+            year: 2025,
+            palette: 'viridis',
+            titles: { bg: 'Тест', en: 'Test' },
+            unit: { bg: 'бр.', en: 'pcs' },
+            sourceIds: ['test-source'],
+            file: 'settlement-lens.json',
+            values: { '00001': 42 }
+        });
+        // point lenses stay band-limited: settlement dots at country zoom would be clutter
+        expect(maplibreMock.layers.get('settlement-lens-fill')?.minzoom).toBe(9.6);
+    });
+
     it('Constructor_Style_HillshadeLayerIsVisibleByDefaultWithLowOpacity', () => {
         makeHexMap();
         const hillshade = (maplibreMock.getLastOptions()?.style?.layers ?? []).find((layer) => layer.id === 'hillshade');

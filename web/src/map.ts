@@ -8,8 +8,12 @@
 // is active, its values are joined onto the level layer's features by key
 // (hex id / shapeID / ekatte) as value + hasValue, coloured with the lens
 // palette, missing (null) shown with a runtime-generated hatch pattern.
-// FlagGreen is reserved for the click-selection only; hover feedback is the
-// pointer cursor and the tooltip, outlines stay at their default grey.
+// Admin-level (adm1/adm2) lens colours persist at every zoom below their
+// band, and hover/click resolve to the lens's own level at any zoom, so an
+// adm2-only lens stays visible and selectable on municipalities in the
+// zoomed-out hex view. FlagGreen is reserved for the click-selection only;
+// hover feedback is the pointer cursor and the tooltip, outlines stay at
+// their default grey.
 import maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
@@ -259,6 +263,11 @@ export class HexMap {
     private tooltipText: TooltipText;
     private onSelect: SelectCallback | null = null;
     private readonly lensLayers: string[] = [];
+
+    // Level of the currently applied lens; while set, hover/click resolve to
+    // that level at any zoom (an adm2 lens stays selectable on municipalities
+    // even in the zoomed-out hex view).
+    private activeLensLevel: Level | null = null;
     private readonly labels: MapLabels;
     private selectionAnchor: [number, number] | null = null;
     private loaded = false;
@@ -520,6 +529,7 @@ export class HexMap {
         // Switching lenses (possibly across levels) must hide the previous
         // lens's layers first, otherwise stale hex fills stay on top.
         this.clearLens();
+        this.activeLensLevel = lens.level;
         const level = lens.level;
         const sourceId = LEVEL_SOURCE[level];
         const keyProp = LEVEL_KEY_PROP[level];
@@ -542,6 +552,7 @@ export class HexMap {
 
     clearLens(): void {
         this.pendingLens = null;
+        this.activeLensLevel = null;
         for (const id of this.lensLayers) {
             if (this.map.getLayer(id)) {
                 this.map.setLayoutProperty(id, 'visibility', 'none');
@@ -560,6 +571,11 @@ export class HexMap {
         const map = this.map;
         const sourceId = LEVEL_SOURCE[level];
         const zoom = levelZoom(level);
+        // Admin-level lens colours stay on screen at every zoom below their
+        // band (the zoomed-out country view keeps the district colours); only
+        // the top of the band fades, where a finer level takes over. Hex and
+        // settlement lens layers keep their full band range.
+        const lensZoom = level === 'adm1' || level === 'adm2' ? { maxzoom: zoom.maxzoom } : zoom;
         const values = Object.values(lens.values).filter((v): v is number => typeof v === 'number');
         const domain: [number, number] =
             values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 1];
@@ -592,7 +608,7 @@ export class HexMap {
             const common = {
                 id: fillId,
                 source: sourceId,
-                ...zoom,
+                ...lensZoom,
                 layout: { visibility: 'visible' as const },
                 filter: ['boolean', ['get', 'hasValue'], false] as unknown as maplibregl.FilterSpecification
             };
@@ -628,7 +644,7 @@ export class HexMap {
                 id: hatchId,
                 type: 'fill',
                 source: sourceId,
-                ...zoom,
+                ...lensZoom,
                 layout: { visibility: 'visible' },
                 filter: ['!', ['boolean', ['get', 'hasValue'], false]],
                 paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['*', lensOpacity(level), 0.55] }
@@ -743,23 +759,36 @@ export class HexMap {
                 this.tooltip.style.display = 'none';
             }
         };
-        // Pick the visually dominant level at the current zoom first (e.g. at
-        // country zoom a district lens's shapes, not the hex mosaic on top),
-        // then fall back to coarser levels so clicking empty space still works.
+        // Pick the active lens's level first (an adm2 lens stays selectable on
+        // its municipalities even in the zoomed-out hex view, where the base
+        // district fill is outside its zoom band and only the zoom-persistent
+        // lens layers are rendered), then the visually dominant level at the
+        // current zoom, then coarser levels so clicking empty space still works.
         const pickAt = (point: maplibregl.PointLike): { level: Level; source: string; feature: maplibregl.MapGeoJSONFeature } | null => {
             const current = levelAtZoom(map.getZoom());
-            const order = [current, ...LEVELS.slice(0, LEVELS.indexOf(current))];
+            const order = [
+                ...(this.activeLensLevel ? [this.activeLensLevel] : []),
+                current,
+                ...LEVELS.slice(0, LEVELS.indexOf(current))
+            ].filter((level, index, all) => all.indexOf(level) === index);
             for (const level of order) {
-                const layerId = Object.keys(levelLayers).find((id) => levelLayers[id] === level);
-                if (!layerId || !map.getLayer(layerId)) {
-                    continue;
+                const baseLayerId = Object.keys(levelLayers).find((id) => levelLayers[id] === level);
+                const candidateLayers = baseLayerId ? [baseLayerId] : [];
+                if (this.activeLensLevel === level) {
+                    candidateLayers.push(`${level}-lens-fill`, `${level}-lens-hatch`);
                 }
-                const found = map.queryRenderedFeatures(point, { layers: [layerId] });
-                const feature = found[0];
-                if (!feature || feature.id === undefined) {
-                    continue;
+
+                for (const layerId of candidateLayers) {
+                    if (!map.getLayer(layerId)) {
+                        continue;
+                    }
+
+                    const found = map.queryRenderedFeatures(point, { layers: [layerId] });
+                    const feature = found[0];
+                    if (feature && feature.id !== undefined) {
+                        return { level, source: sourceOf(level), feature };
+                    }
                 }
-                return { level, source: sourceOf(level), feature };
             }
             return null;
         };
