@@ -118,6 +118,12 @@ public sealed record Census2021Table(
                 continue;
             }
 
+            // the files end with a footnote block ("Бележки" etc.): text in column A only, no name, no total
+            if (sawData && IsFootnoteRow(row))
+            {
+                break;
+            }
+
             sawData = true;
             if (string.Equals(code, CountryCode, StringComparison.OrdinalIgnoreCase))
             {
@@ -202,6 +208,9 @@ public sealed record Census2021Table(
 
     private static bool IsBlank(NsiGridRow row) =>
         row.Cells.All(c => c.Number is null && string.IsNullOrWhiteSpace(c.Text));
+
+    private static bool IsFootnoteRow(NsiGridRow row) =>
+        Text(row, 1) is null && (row.Cells.Count <= 2 || row.Cells[2].Number is null);
 
     private static string? NormalizeLabel(string? raw)
     {

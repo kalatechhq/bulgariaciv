@@ -199,7 +199,7 @@ internal static class CensusFixtures
         }
     }
 
-    private static IReadOnlyDictionary<string, double> Bands(params double[] values)
+    private static Dictionary<string, double> Bands(params double[] values)
     {
         var bands = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < values.Length && i < AgeBands.Length; i++)
@@ -216,15 +216,15 @@ internal static class CensusFixtures
         string code,
         string name,
         double total,
-        IReadOnlyDictionary<string, double> bands,
+        Dictionary<string, double> bands,
         double maleSexBand,
         double femaleSexBand)
     {
         DataRow(ws, row, code, name, total, PopulationCells(bands, maleSexBand, femaleSexBand));
     }
 
-    private static IReadOnlyList<double?> PopulationCells(
-        IReadOnlyDictionary<string, double> bands,
+    private static List<double?> PopulationCells(
+        Dictionary<string, double> bands,
         double maleSexBand,
         double femaleSexBand)
     {
