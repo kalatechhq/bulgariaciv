@@ -36,14 +36,30 @@ public sealed class DownloaderCurlFallbackTests : IDisposable
     public DownloaderCurlFallbackTests()
     {
         Directory.CreateDirectory(this.root);
-        var port = FreePort();
-        this.listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        this.listener.Start();
-        this.FixtureUrl = $"http://127.0.0.1:{port}/challenged.json";
+
+        // FreePort has an inherent race: on a busy CI runner another process can
+        // grab the port between probing and Start(), so retry with a fresh port.
+        for (var attempt = 0; ; attempt++)
+        {
+            var port = FreePort();
+            this.listener.Prefixes.Clear();
+            this.listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+            try
+            {
+                this.listener.Start();
+                this.FixtureUrl = $"http://127.0.0.1:{port}/challenged.json";
+                break;
+            }
+            catch (HttpListenerException) when (attempt < 3)
+            {
+                // address already in use: probe another port
+            }
+        }
+
         _ = Task.Run(this.ServeAsync);
     }
 
-    private string FixtureUrl { get; }
+    private string FixtureUrl { get; set; } = string.Empty;
 
     [Fact]
     public async Task FetchAsync_CdnChallengedSource_DownloadsViaCurlAndSecondFetchIsServedFromCache()
@@ -120,8 +136,21 @@ public sealed class DownloaderCurlFallbackTests : IDisposable
 
     public void Dispose()
     {
-        this.listener.Stop();
-        this.listener.Close();
+        // On Linux the managed HttpListener can throw "Address already in use"
+        // from Close() while the socket is still tearing down (seen on CI); the
+        // listener is test-only, so teardown failures must not fail the test.
+        try
+        {
+            this.listener.Stop();
+            this.listener.Close();
+        }
+        catch (HttpListenerException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
         try
         {
             Directory.Delete(this.root, recursive: true);
