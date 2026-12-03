@@ -156,7 +156,9 @@ public sealed record Census2021Table(
 
     private static string CategoryLabel(string rawName)
     {
-        var collapsed = Regex.Replace(rawName.Trim(), @"\s+", " ");
+        // NSI writes age bands as "0 - 4" with spaces around the dash; normalize to "0-4"
+        var collapsed = Regex.Replace(rawName.Trim(), @"\s*-\s*", "-");
+        collapsed = Regex.Replace(collapsed, @"\s+", " ");
         return collapsed;
     }
 

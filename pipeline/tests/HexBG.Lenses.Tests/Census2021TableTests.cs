@@ -22,6 +22,7 @@ public class Census2021TableTests
         Assert.Equal(100.0, blagoevgrad.Categories["0-4"] ?? double.NaN);
         Assert.Equal(50.0, blagoevgrad.Categories["Чужди граждани"] ?? double.NaN);
         Assert.Equal(110.0, blagoevgrad.Categories["Мъже 20-24"] ?? double.NaN);
+
         // the two obshtinas named Бяла resolve to their own oblasts
         Assert.True(table.Municipalities.ContainsKey("VAR01"));
         Assert.True(table.Municipalities.ContainsKey("RUS01"));

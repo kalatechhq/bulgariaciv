@@ -22,14 +22,13 @@ public static class Census2021LensBuilder
     public const string Group = "census2021";
 
     /// <summary>The published Census 2021 national population total.</summary>
-    public const double OfficialPopulationTotal2021 = 6927288;
+    public const double OfficialPopulationTotal2021 = 6519789;
 
     private static readonly Regex BandRange = new(@"^(\d+)-(\d+)$", RegexOptions.Compiled);
     private static readonly Regex BandOpen = new(@"^(\d+)\+$", RegexOptions.Compiled);
 
     private static readonly IReadOnlyList<string> PopulationSource = new[] { SourceRegistry.NsiCensus2021PopulationId };
-    private static readonly IReadOnlyList<string> EducationSource = new[] { SourceRegistry.NsiCensus2021EducationId };
-    private static readonly IReadOnlyList<string> ActivitySource = new[] { SourceRegistry.NsiCensus2021ActivityId };
+    private static readonly IReadOnlyList<string> EconomicSource = new[] { SourceRegistry.NsiCensus2021EconomicId };
     private static readonly IReadOnlyList<string> HouseholdsSource = new[] { SourceRegistry.NsiCensus2021HouseholdsId };
     private static readonly IReadOnlyList<string> HousingSource = new[] { SourceRegistry.NsiCensus2021HousingId };
 
@@ -40,18 +39,16 @@ public static class Census2021LensBuilder
     {
         var spineIndex = SpineTerritoryIndex.FromSpine(spine);
         var population = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021PopulationId], spineIndex);
-        var education = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021EducationId], spineIndex);
-        var activity = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021ActivityId], spineIndex);
+        var economic = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021EconomicId], spineIndex);
         var households = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021HouseholdsId], spineIndex);
         var housing = Census2021Table.Load(cachePaths[SourceRegistry.NsiCensus2021HousingId], spineIndex);
 
         var reconciliations = new List<LensReconciliation>
         {
             ReconcileTheme("census2021-population", population, OfficialPopulationTotal2021),
-            ReconcileTheme("census2021-education", education, null),
-            ReconcileTheme("census2021-economic-activity", activity, null),
+            ReconcileTheme("census2021-economic-characteristics", economic, null),
             ReconcileTheme("census2021-households", households, null),
-            ReconcileTheme("census2021-housing", housing, null),
+            ReconcileTheme("census2021-buildings-dwellings", housing, null),
         };
         foreach (var reconciliation in reconciliations)
         {
@@ -123,24 +120,24 @@ public static class Census2021LensBuilder
                 "percent",
                 new BilingualText("Коефициент на заетост (2021)", "Employment rate (2021)"),
                 new BilingualText("% от работната сила", "% of the labour force"),
-                ActivitySource,
-                ctx => Ratio(Category(ctx.Activity, "Заети"), Add(Category(ctx.Activity, "Заети"), Category(ctx.Activity, "Безработни")))),
+                EconomicSource,
+                ctx => Ratio(Category(ctx.Economic, "Заети"), Add(Category(ctx.Economic, "Заети"), Category(ctx.Economic, "Безработни")))),
             new(
                 "census2021-higher-education-share",
                 "plasma",
                 "percent",
                 new BilingualText("Дял на населението с висше образование (2021)", "Share of the population with higher education (2021)"),
                 new BilingualText("% от населението", "% of population"),
-                EducationSource,
-                ctx => Share(Category(ctx.Education, "Висше образование"), ctx.Education?.Total)),
+                EconomicSource,
+                ctx => Share(Category(ctx.Economic, "Висше образование"), ctx.Economic?.Total)),
             new(
                 "census2021-students-share",
                 "magma",
                 "percent",
                 new BilingualText("Дял на учащите се (2021)", "Share of students (2021)"),
                 new BilingualText("% от населението", "% of population"),
-                EducationSource,
-                ctx => Share(Category(ctx.Education, "Учащи"), ctx.Education?.Total)),
+                EconomicSource,
+                ctx => Share(Category(ctx.Economic, "Учащи"), ctx.Economic?.Total)),
             new(
                 "census2021-household-size",
                 "viridis",
@@ -190,7 +187,7 @@ public static class Census2021LensBuilder
             foreach (var feature in adm2.Features)
             {
                 var obshtina = obshtinaToAdm2.FirstOrDefault(pair => pair.Value.ShapeId == feature.ShapeId).Key;
-                var ctx = ContextFor(obshtina, population, education, activity, households, housing);
+                var ctx = ContextFor(obshtina, population, economic, households, housing);
                 values[feature.ShapeId] = ctx is null ? null : spec.Compute(ctx);
             }
 
@@ -228,8 +225,7 @@ public static class Census2021LensBuilder
     private static Census2021Context? ContextFor(
         string? obshtina,
         Census2021Table population,
-        Census2021Table education,
-        Census2021Table activity,
+        Census2021Table economic,
         Census2021Table households,
         Census2021Table housing)
     {
@@ -240,8 +236,7 @@ public static class Census2021LensBuilder
 
         return new Census2021Context(
             population.Municipalities.TryGetValue(obshtina, out var p) ? p : null,
-            education.Municipalities.TryGetValue(obshtina, out var e) ? e : null,
-            activity.Municipalities.TryGetValue(obshtina, out var a) ? a : null,
+            economic.Municipalities.TryGetValue(obshtina, out var e) ? e : null,
             households.Municipalities.TryGetValue(obshtina, out var h) ? h : null,
             housing.Municipalities.TryGetValue(obshtina, out var d) ? d : null);
     }
@@ -395,8 +390,7 @@ public static class Census2021LensBuilder
 
     private sealed record Census2021Context(
         Census2021Unit? Population,
-        Census2021Unit? Education,
-        Census2021Unit? Activity,
+        Census2021Unit? Economic,
         Census2021Unit? Households,
         Census2021Unit? Housing);
 }

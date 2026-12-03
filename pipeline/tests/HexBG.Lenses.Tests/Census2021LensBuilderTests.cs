@@ -6,6 +6,28 @@ namespace HexBG.Lenses.Tests;
 
 public sealed class Census2021LensBuilderTests : IDisposable
 {
+    private static readonly string[] ExpectedLensIds =
+    {
+        "census2021-average-age", "census2021-under18-share", "census2021-foreign-nationals-share",
+        "census2021-sex-ratio-20-39", "census2021-dependency-ratio", "census2021-ageing-index",
+        "census2021-employment-rate", "census2021-higher-education-share", "census2021-students-share",
+        "census2021-household-size", "census2021-single-person-households-share", "census2021-households-5plus-share",
+        "census2021-rented-homes-share", "census2021-second-empty-homes-share",
+    };
+
+    private static readonly string[] PercentLensIds =
+    {
+        "census2021-under18-share", "census2021-foreign-nationals-share", "census2021-employment-rate",
+        "census2021-higher-education-share", "census2021-students-share", "census2021-single-person-households-share",
+        "census2021-households-5plus-share", "census2021-rented-homes-share", "census2021-second-empty-homes-share",
+    };
+
+    private static readonly string[] NumberLensIds =
+    {
+        "census2021-average-age", "census2021-sex-ratio-20-39", "census2021-dependency-ratio",
+        "census2021-ageing-index", "census2021-household-size",
+    };
+
     private readonly string dir = LensFixtures.TempDir();
 
     public void Dispose() => Directory.Delete(this.dir, recursive: true);
@@ -22,16 +44,7 @@ public sealed class Census2021LensBuilderTests : IDisposable
             Assert.Equal("adm2", lens.Level);
             Assert.Equal(2021, lens.Year);
         });
-        Assert.Equal(
-            new[]
-            {
-                "census2021-average-age", "census2021-under18-share", "census2021-foreign-nationals-share",
-                "census2021-sex-ratio-20-39", "census2021-dependency-ratio", "census2021-ageing-index",
-                "census2021-employment-rate", "census2021-higher-education-share", "census2021-students-share",
-                "census2021-household-size", "census2021-single-person-households-share", "census2021-households-5plus-share",
-                "census2021-rented-homes-share", "census2021-second-empty-homes-share",
-            },
-            result.Lenses.Select(l => l.Id).ToArray());
+        Assert.Equal(ExpectedLensIds, result.Lenses.Select(l => l.Id).ToArray());
     }
 
     [Fact]
@@ -68,21 +81,12 @@ public sealed class Census2021LensBuilderTests : IDisposable
         var result = Census2021LensBuilder.Build(CensusFixtures.CachePaths(this.dir), LensFixtures.Spine(), LensFixtures.Adm2());
         var byId = result.Lenses.ToDictionary(l => l.Id, StringComparer.Ordinal);
 
-        foreach (var id in new[]
-        {
-            "census2021-under18-share", "census2021-foreign-nationals-share", "census2021-employment-rate",
-            "census2021-higher-education-share", "census2021-students-share", "census2021-single-person-households-share",
-            "census2021-households-5plus-share", "census2021-rented-homes-share", "census2021-second-empty-homes-share",
-        })
+        foreach (var id in PercentLensIds)
         {
             Assert.Equal("percent", byId[id].Format);
         }
 
-        foreach (var id in new[]
-        {
-            "census2021-average-age", "census2021-sex-ratio-20-39", "census2021-dependency-ratio",
-            "census2021-ageing-index", "census2021-household-size",
-        })
+        foreach (var id in NumberLensIds)
         {
             Assert.Null(byId[id].Format);
         }
@@ -103,7 +107,7 @@ public sealed class Census2021LensBuilderTests : IDisposable
     {
         var result = Census2021LensBuilder.Build(CensusFixtures.CachePaths(this.dir), LensFixtures.Spine(), LensFixtures.Adm2());
 
-        Assert.Equal(5, result.Reconciliations.Count);
+        Assert.Equal(4, result.Reconciliations.Count);
         Assert.All(result.Reconciliations, r => Assert.True(r.Matches));
         Assert.Empty(result.ObshtinasWithoutAdm2);
     }

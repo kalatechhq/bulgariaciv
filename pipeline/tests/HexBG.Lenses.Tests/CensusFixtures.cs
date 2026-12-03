@@ -12,13 +12,12 @@ namespace HexBG.Lenses.Tests;
 /// </summary>
 internal static class CensusFixtures
 {
-    public const double CensusCountryTotal = 6927288;
+    public const double CensusCountryTotal = 6519789;
 
-    public static IReadOnlyDictionary<string, string> CachePaths(string dir) => new Dictionary<string, string>
+    public static Dictionary<string, string> CachePaths(string dir) => new()
     {
         [SourceRegistry.NsiCensus2021PopulationId] = WritePopulationTheme(Path.Combine(dir, "population.xlsx")),
-        [SourceRegistry.NsiCensus2021EducationId] = WriteEducationTheme(Path.Combine(dir, "education.xlsx")),
-        [SourceRegistry.NsiCensus2021ActivityId] = WriteActivityTheme(Path.Combine(dir, "activity.xlsx")),
+        [SourceRegistry.NsiCensus2021EconomicId] = WriteEconomicTheme(Path.Combine(dir, "economic.xlsx")),
         [SourceRegistry.NsiCensus2021HouseholdsId] = WriteHouseholdsTheme(Path.Combine(dir, "households.xlsx")),
         [SourceRegistry.NsiCensus2021HousingId] = WriteHousingTheme(Path.Combine(dir, "housing.xlsx")),
     };
@@ -58,29 +57,16 @@ internal static class CensusFixtures
         return path;
     }
 
-    public static string WriteEducationTheme(string path)
+    public static string WriteEconomicTheme(string path)
     {
         using var wb = new XLWorkbook();
         var ws = wb.AddWorksheet("census2021");
         Row(ws, 2, "ОБЩО ЗА СТРАНАТА", 6000000.0);
         Row(ws, 3, "Благоевград", 3000000.0);
-        Unit(ws, 4, "Благоевград", 3000000, new (string, double)[] { ("Висше образование", 600000), ("Учащи", 300000) });
-        Unit(ws, 5, "Банско", 1000000, Array.Empty<(string, double)>());
-        Row(ws, 6, "Варна", 1000000.0);
-        Unit(ws, 7, "Бяла", 1000000, Array.Empty<(string, double)>());
-        Row(ws, 8, "Русе", 1000000.0);
-        Unit(ws, 9, "Бяла", 1000000, Array.Empty<(string, double)>());
-        wb.SaveAs(path);
-        return path;
-    }
-
-    public static string WriteActivityTheme(string path)
-    {
-        using var wb = new XLWorkbook();
-        var ws = wb.AddWorksheet("census2021");
-        Row(ws, 2, "ОБЩО ЗА СТРАНАТА", 6000000.0);
-        Row(ws, 3, "Благоевград", 3000000.0);
-        Unit(ws, 4, "Благоевград", 3000000, new (string, double)[] { ("Заети", 1500000), ("Безработни", 500000) });
+        Unit(ws, 4, "Благоевград", 3000000, new (string, double)[]
+        {
+            ("Висше образование", 600000), ("Учащи", 300000), ("Заети", 1500000), ("Безработни", 500000),
+        });
         Unit(ws, 5, "Банско", 1000000, Array.Empty<(string, double)>());
         Row(ws, 6, "Варна", 1000000.0);
         Unit(ws, 7, "Бяла", 1000000, Array.Empty<(string, double)>());

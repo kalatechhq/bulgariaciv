@@ -60,14 +60,16 @@ Both economy lenses are administrative statistics displayed at their own level o
 
 ### Census 2021 lenses (issue #24)
 
+The four Census 2021 theme files (`Census2021_Population_BG.xlsx`, `Census2021_Economic characteristics_BG.xlsx`, `Census2021_Households_BG.xlsx`, `Census2021_Buildings and dwellings_BG.xlsx` from the results page https://www.nsi.bg/bg/statistical-data/151/1349) are read as unit rows (country / oblast / municipality, names classified against the ЕКАТТЕ spine) each followed by indented category rows with the value in column B — the Pop_6.1.10 band-row shape; age-band labels are dash-normalized ("0 - 4" → "0-4"). An unrecognized non-indented row fails the build.
+
 The remaining issue #24 lenses ship as 14 adm2 lenses, year 2021, in their own dropdown group `census2021` ("Census 2021" / "Преброяване 2021"), never smeared onto hexes:
 
 - People (source `nsi-census2021-population`): `census2021-average-age` (band midpoints, the open 85+ band at 87.5), `census2021-under18-share`, `census2021-foreign-nationals-share`, `census2021-sex-ratio-20-39` (men per 100 women 20–39), `census2021-dependency-ratio` (100 × (0–14 + 65+) / 15–64), `census2021-ageing-index` (100 × 65+ / 0–14).
-- Work and education: `census2021-employment-rate` (`nsi-census2021-economic-activity`; employed / labour force), `census2021-higher-education-share` and `census2021-students-share` (`nsi-census2021-education`).
+- Work and education: `census2021-employment-rate`, `census2021-higher-education-share` and `census2021-students-share` (all from `nsi-census2021-economic-characteristics`; employment rate = employed / labour force).
 - Households (`nsi-census2021-households`): `census2021-household-size`, `census2021-single-person-households-share`, `census2021-households-5plus-share`.
-- Housing (`nsi-census2021-housing`): `census2021-rented-homes-share`, `census2021-second-empty-homes-share`.
+- Housing (`nsi-census2021-buildings-dwellings`): `census2021-rented-homes-share`, `census2021-second-empty-homes-share`.
 
-Share lenses store 0..1 fractions with `"format": "percent"`; ratio/age/size lenses are plain numbers. Values are keyed by geoBoundaries ADM2 shapeID via `PopulationLensBuilder.MapObshtinasToAdm2`; obshtinas without an ADM2 polygon are listed in `summary.json`, never estimated. Reconciliation: each theme table's municipality totals must sum to the file's country row — and for the population theme to the published Census 2021 national total 6,927,288 — exactly, or the build fails. The `run` command prints the reconciliations; `summary.json` carries them under `census2021Lenses`. Not part of this change: the issue's Economy income lenses (Gini, low-income share, income-source shares are published at national level only, which the lens schema has no level for) and the Land lenses (land cover is owned by #7/PR #17; elevation/slope need the Copernicus DEM raster pipeline).
+Share lenses store 0..1 fractions with `"format": "percent"`; ratio/age/size lenses are plain numbers. Values are keyed by geoBoundaries ADM2 shapeID via `PopulationLensBuilder.MapObshtinasToAdm2`; obshtinas without an ADM2 polygon are listed in `summary.json`, never estimated. Reconciliation: each theme table's municipality totals must sum to the file's country row — and for the population theme to the published Census 2021 national total 6,519,789 (as of 07.09.2021) — exactly, or the build fails. The `run` command prints the reconciliations; `summary.json` carries them under `census2021Lenses`. Not part of this change: the issue's Economy income lenses (Gini, low-income share, income-source shares are published at national level only, which the lens schema has no level for) and the Land lenses (land cover is owned by #7/PR #17; elevation/slope need the Copernicus DEM raster pipeline).
 
 ## Known limitations
 

@@ -24,10 +24,9 @@ public sealed class SourceRegistry
     public const string AzUnemployment2025Id = "az-unemployment-2025";
     public const string NsiGdpRegional2024Id = "nsi-gdp-regional-2024";
     public const string NsiCensus2021PopulationId = "nsi-census2021-population";
-    public const string NsiCensus2021EducationId = "nsi-census2021-education";
-    public const string NsiCensus2021ActivityId = "nsi-census2021-economic-activity";
+    public const string NsiCensus2021EconomicId = "nsi-census2021-economic-characteristics";
     public const string NsiCensus2021HouseholdsId = "nsi-census2021-households";
-    public const string NsiCensus2021HousingId = "nsi-census2021-housing";
+    public const string NsiCensus2021HousingId = "nsi-census2021-buildings-dwellings";
 
     private const string AzLicense =
         "Public sector information under ЗДОI — attribute Агенция по заетостта (see docs/SOURCES.md)";
@@ -36,7 +35,7 @@ public sealed class SourceRegistry
         "https://www.nsi.bg/sites/default/files/files/data/timeseries";
 
     private const string NsiCensus2021 =
-        "https://www.nsi.bg/sites/default/files/files/data/census2021";
+        "https://www.nsi.bg/sites/default/files/files/census2021";
 
     private const string NsiLicense =
         "NSI Licence v2.0 (attribution) — see docs/SOURCES.md";
@@ -209,38 +208,31 @@ public sealed class SourceRegistry
             FileName: "GDP_1.1.4_EUR.xlsx"),
         new SourceEntry(
             NsiCensus2021PopulationId,
-            "NSI Census 2021 results — population by municipality, age bands, sex and citizenship (XLSX)",
-            $"{NsiCensus2021}/census2021_population_municipality.xlsx",
+            "NSI Census 2021 results — Census2021_Population_BG.xlsx: population by municipality, age bands, sex and citizenship",
+            $"{NsiCensus2021}/Census2021_Population_BG.xlsx",
             License: NsiLicense,
-            Notes: "Census 2021 theme download linked from the Census 2021 results pages (issue #24). PARTIAL: the direct XLSX URL is resolved at build time; a moved file fails the download loudly, never substituted. Feeds the People lenses (average age, under 18, foreign nationals, sex ratio 20-39, dependency ratio, ageing index).",
-            FileName: "census2021_population_municipality.xlsx"),
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the People lenses (average age, under 18, foreign nationals, sex ratio 20-39, dependency ratio, ageing index).",
+            FileName: "Census2021_Population_BG.xlsx"),
         new SourceEntry(
-            NsiCensus2021EducationId,
-            "NSI Census 2021 results — population by municipality, educational attainment and students (XLSX)",
-            $"{NsiCensus2021}/census2021_education_municipality.xlsx",
+            NsiCensus2021EconomicId,
+            "NSI Census 2021 results — Census2021_Economic characteristics_BG.xlsx: population by municipality, economic activity and educational attainment",
+            $"{NsiCensus2021}/Census2021_Economic%20characteristics_BG.xlsx",
             License: NsiLicense,
-            Notes: "Census 2021 theme download (issue #24). PARTIAL: direct XLSX URL resolved at build time. Feeds the higher-education and students lenses.",
-            FileName: "census2021_education_municipality.xlsx"),
-        new SourceEntry(
-            NsiCensus2021ActivityId,
-            "NSI Census 2021 results — population by municipality and economic activity (employed / unemployed / inactive) (XLSX)",
-            $"{NsiCensus2021}/census2021_economic_activity_municipality.xlsx",
-            License: NsiLicense,
-            Notes: "Census 2021 theme download (issue #24). PARTIAL: direct XLSX URL resolved at build time. Feeds the employment-rate lens.",
-            FileName: "census2021_economic_activity_municipality.xlsx"),
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the employment-rate, higher-education and students lenses.",
+            FileName: "Census2021_Economic characteristics_BG.xlsx"),
         new SourceEntry(
             NsiCensus2021HouseholdsId,
-            "NSI Census 2021 results — households by municipality and household size (XLSX)",
-            $"{NsiCensus2021}/census2021_households_municipality.xlsx",
+            "NSI Census 2021 results — Census2021_Households_BG.xlsx: households by municipality and household size",
+            $"{NsiCensus2021}/Census2021_Households_BG.xlsx",
             License: NsiLicense,
-            Notes: "Census 2021 theme download (issue #24). PARTIAL: direct XLSX URL resolved at build time. Feeds the household size, single-person and 5+ households lenses.",
-            FileName: "census2021_households_municipality.xlsx"),
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the household size, single-person and 5+ households lenses.",
+            FileName: "Census2021_Households_BG.xlsx"),
         new SourceEntry(
             NsiCensus2021HousingId,
-            "NSI Census 2021 results — dwellings by municipality, tenure and occupancy (XLSX)",
-            $"{NsiCensus2021}/census2021_housing_municipality.xlsx",
+            "NSI Census 2021 results — Census2021_Buildings and dwellings_BG.xlsx: dwellings by municipality, tenure and occupancy",
+            $"{NsiCensus2021}/Census2021_Buildings%20and%20dwellings_BG.xlsx",
             License: NsiLicense,
-            Notes: "Census 2021 theme download (issue #24). PARTIAL: direct XLSX URL resolved at build time. Feeds the rented-homes and second/empty-homes lenses.",
-            FileName: "census2021_housing_municipality.xlsx"),
+            Notes: "Census 2021 theme file from the results page https://www.nsi.bg/bg/statistical-data/151/1349 (issue #24). Feeds the rented-homes and second/empty-homes lenses.",
+            FileName: "Census2021_Buildings and dwellings_BG.xlsx"),
     };
 }
