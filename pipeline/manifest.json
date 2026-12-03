@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T20:07:21.5873277+00:00",
+  "generatedAt": "2026-12-03T12:35:15.493155+00:00",
   "sources": [
     {
       "id": "az-unemployment-2025",
       "name": "Employment Agency — 2025 annual labour-market review, godishni-danni-za-rbl-2025-g.xlsx (registered unemployment)",
       "url": "https://www.az.government.bg/web/files/StatsFile/478/2308/godishni-danni-za-rbl-2025-g.xlsx",
-      "downloadedAt": "2026-12-01T20:24:13.2734507+00:00",
+      "downloadedAt": "2026-12-03T12:35:09.980342+00:00",
       "sizeBytes": 91740,
       "sha256": "faee5883f07a44ab0c86280e01abef329204f9689508bc7acc44bf71f14d8a3e"
     },
@@ -13,7 +13,7 @@
       "id": "cik-pe202604",
       "name": "ЦИК open data — parliamentary election 19.04.2026 (export.zip: sections/protocols/votes)",
       "url": "https://results.cik.bg/pe202604/opendata/export.zip",
-      "downloadedAt": "2026-12-01T18:46:23.5630418+00:00",
+      "downloadedAt": "2026-12-03T08:25:06.271739+00:00",
       "sizeBytes": 26762696,
       "sha256": "40da58a58d220b0080cacc7fe8f391dd1726262630fb807c558b5a8a4b3a7f4a"
     },
@@ -21,7 +21,7 @@
       "id": "cik-pvr202610-tur1",
       "name": "ЦИК open data — presidential election 25.10.2026, first round (export.zip: sections/protocols/votes)",
       "url": "https://results.cik.bg/pvr202610/tur1/opendata/export.zip",
-      "downloadedAt": "2026-12-01T18:46:25.199105+00:00",
+      "downloadedAt": "2026-12-03T08:25:07.582404+00:00",
       "sizeBytes": 18397341,
       "sha256": "fab23a6837b247f8892c7ee23bbfdb40c9b2b73e5aa4f15cee330e506cc8f314"
     },
@@ -29,7 +29,7 @@
       "id": "cik-pvr202610-tur2",
       "name": "ЦИК open data — presidential election 01.11.2026, second round (export.zip: sections/protocols/votes)",
       "url": "https://results.cik.bg/pvr202610/tur2/opendata/export.zip",
-      "downloadedAt": "2026-12-01T18:46:26.875554+00:00",
+      "downloadedAt": "2026-12-03T08:25:08.822442+00:00",
       "sizeBytes": 17306210,
       "sha256": "64edd702d8621f30ebaa9b52d22ffd2dd0695b41b11cc6b56f16bec2c35a34c4"
     },
@@ -37,15 +37,15 @@
       "id": "ekatte",
       "name": "ЕКАТТЕ classifier — EK_* files (NSI, Ekatte.zip)",
       "url": "https://www.nsi.bg/nrnm/ekatte/zip/download?files_type=json",
-      "downloadedAt": "2026-12-01T15:22:59.2001283+00:00",
-      "sizeBytes": 225232,
-      "sha256": "42b647c7fdddf78095619234b97cf7136306b4f3d7fdc19a1e1f20fa9e5d9b8c"
+      "downloadedAt": "2026-12-03T08:25:09.308204+00:00",
+      "sizeBytes": 384923,
+      "sha256": "168cfa333cf06deca5584a083ecd446a97c7f1c17c3b265b0553a525f245bdf1"
     },
     {
       "id": "ekatte-locations",
       "name": "Settlement coordinates CSV extract (yurukov/Bulgaria-geocoding, settlements_loc.csv)",
       "url": "https://raw.githubusercontent.com/yurukov/Bulgaria-geocoding/master/settlements_loc.csv",
-      "downloadedAt": "2026-12-01T16:06:49.1550543+00:00",
+      "downloadedAt": "2026-12-03T08:25:09.592112+00:00",
       "sizeBytes": 546515,
       "sha256": "c2e05c26451b398705ca5dc665db9c18dfc4ccce5e28fe496f42dcc8459f83b4"
     },
@@ -53,15 +53,15 @@
       "id": "ekatte-spine",
       "name": "ЕКАТТЕ classifier — full territorial-units JSON export (NSI, nrnm.nsi.bg)",
       "url": "https://nrnm.nsi.bg/ekatte/territorial-units/json",
-      "downloadedAt": "2026-12-01T20:07:19.8142231+00:00",
+      "downloadedAt": "2026-12-03T12:35:11.874978+00:00",
       "sizeBytes": 2449274,
-      "sha256": "feed46a54389453e324c0be855228a5e29ca09dce0ba7344e188fe19d70ee1b8"
+      "sha256": "5ff427ec5d77c06e01880300760632732cca60df223ab6e2c81627fa0443a04f"
     },
     {
       "id": "geoboundaries-adm0",
       "name": "geoBoundaries BGR ADM0 GeoJSON (country boundary)",
       "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR/ADM0/geoBoundaries-BGR-ADM0.geojson",
-      "downloadedAt": "2026-12-01T16:06:50.7507124+00:00",
+      "downloadedAt": "2026-12-03T08:25:10.782869+00:00",
       "sizeBytes": 68737,
       "sha256": "c9b8f164da8d54e95b8e431a632754b136e4e67fa4b0f8e83ddf0a53c6b46206"
     },
@@ -69,7 +69,7 @@
       "id": "geoboundaries-adm1",
       "name": "geoBoundaries BGR ADM1 GeoJSON (28 districts / oblasti)",
       "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR/ADM1/geoBoundaries-BGR-ADM1.geojson",
-      "downloadedAt": "2026-12-01T16:06:51.13261+00:00",
+      "downloadedAt": "2026-12-03T08:25:11.19305+00:00",
       "sizeBytes": 411119,
       "sha256": "1389b262e316a9d90e3810d9e7304589b7a869a499c258bfd691f622167174f8"
     },
@@ -77,7 +77,7 @@
       "id": "geoboundaries-adm2",
       "name": "geoBoundaries BGR ADM2 GeoJSON (265 municipalities / obshtini)",
       "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR/ADM2/geoBoundaries-BGR-ADM2.geojson",
-      "downloadedAt": "2026-12-01T16:06:51.5371146+00:00",
+      "downloadedAt": "2026-12-03T08:25:11.636274+00:00",
       "sizeBytes": 1159003,
       "sha256": "2b7d8eae4b790c0d70bab1ecbcd38cb8496b211f2b5b357155ab327d684feeae"
     },
@@ -85,7 +85,7 @@
       "id": "grao-municipalities-2026-09-15",
       "name": "ГРАО population register — obshtini by oblast (t41ob, snapshot 15.09.2026)",
       "url": "https://www.grao.bg/tna/t41ob-15-09-2026_1.txt",
-      "downloadedAt": "2026-12-01T18:05:04.2412374+00:00",
+      "downloadedAt": "2026-12-03T08:25:11.993431+00:00",
       "sizeBytes": 73060,
       "sha256": "7f3d0c680076f10262311a501e30524327bbcecc8b30f56456937046b629b006"
     },
@@ -93,7 +93,7 @@
       "id": "grao-municipalities-2026-11-15",
       "name": "ГРАО population register — obshtini by oblast (t41ob, current 15.11.2026)",
       "url": "https://www.grao.bg/tna/t41ob-15-11-2026_1.txt",
-      "downloadedAt": "2026-12-01T18:05:00.8281042+00:00",
+      "downloadedAt": "2026-12-03T08:25:12.03976+00:00",
       "sizeBytes": 73060,
       "sha256": "6becd0c21925f9e0fd0625e9dff9ea2fb0f16f9520b34b2d05dd49772fb69668"
     },
@@ -101,15 +101,47 @@
       "id": "grao-settlements-2026-09-15",
       "name": "ГРАО population register — settlements by oblast, obshtina and settlement (t41nm, snapshot 15.09.2026)",
       "url": "https://www.grao.bg/tna/t41nm-15-09-2026_2.txt",
-      "downloadedAt": "2026-12-01T18:04:58.3598659+00:00",
+      "downloadedAt": "2026-12-03T08:25:12.193548+00:00",
       "sizeBytes": 505573,
       "sha256": "a87c2d2c3bf9046e548aac952a0e2c90c7d464f71ec24d43514c4092094ac6c7"
+    },
+    {
+      "id": "nsi-census2021-buildings-dwellings",
+      "name": "NSI Census 2021 results — Census2021_Buildings and dwellings_BG.xlsx: dwellings by municipality, tenure and occupancy",
+      "url": "https://www.nsi.bg/file/download/57be9afd15d1b23f1e42ff24bb279e3f8a053ac4",
+      "downloadedAt": "2026-12-03T12:35:13.924009+00:00",
+      "sizeBytes": 167801,
+      "sha256": "f1260c370b996f73151c838f8ceebf9312346f4aee6f9dbb60886fd77c174b92"
+    },
+    {
+      "id": "nsi-census2021-economic-characteristics",
+      "name": "NSI Census 2021 results — Census2021_Economic characteristics_BG.xlsx: population by municipality, economic activity and educational attainment",
+      "url": "https://www.nsi.bg/file/download/2938c7d95e7cf23cf6f7599febf4d55c6266f73a",
+      "downloadedAt": "2026-12-03T12:35:14.031507+00:00",
+      "sizeBytes": 91425,
+      "sha256": "91df25a4dc693c601059d522f7a2784c00a422fc5b1d1054c308945acde9eb12"
+    },
+    {
+      "id": "nsi-census2021-households",
+      "name": "NSI Census 2021 results — Census2021_Households_BG.xlsx: households by municipality and household size",
+      "url": "https://www.nsi.bg/file/download/76a6f9d1d387ec19a8323bdee41d6629ade9bbf3",
+      "downloadedAt": "2026-12-03T12:35:14.205861+00:00",
+      "sizeBytes": 330416,
+      "sha256": "772c7bb7e66bfdac6809c6227850e357eed2f621672063dff0a35a8fd1c6c693"
+    },
+    {
+      "id": "nsi-census2021-population",
+      "name": "NSI Census 2021 results — Census2021_Population_BG.xlsx: population by municipality, age bands, sex and citizenship",
+      "url": "https://www.nsi.bg/file/download/63412e676270c92e166a333004767d40f0e23dc3",
+      "downloadedAt": "2026-12-03T12:35:14.693086+00:00",
+      "sizeBytes": 1670809,
+      "sha256": "0698f9ce0d817b2f36205f3cde2aba740baa8121bd3b948b2399c232f681ee95"
     },
     {
       "id": "nsi-gdp-regional-2024",
       "name": "NSI time series GDP_1.1.4 — GDP by economic sector and region (EUR), sheet 2024 (NUTS3 oblasts)",
       "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/GDP_1.1.4_EUR.xlsx",
-      "downloadedAt": "2026-12-01T20:21:08.9173436+00:00",
+      "downloadedAt": "2026-12-03T08:25:12.367425+00:00",
       "sizeBytes": 176038,
       "sha256": "a015b6c4206ce5040e4c6893d13cc0e6850d7e75211a8809add96e9c246255c3"
     },
@@ -117,7 +149,7 @@
       "id": "nsi-population-2025-final-press-release",
       "name": "NSI press release — Population and demographic processes 2025, final data (PDF; official national total 6,423,207 as of 31.12.2025)",
       "url": "https://www.nsi.bg/file/35318/naselenie_i_demografski_procesi.pdf",
-      "downloadedAt": "2026-12-01T18:30:38.7508676+00:00",
+      "downloadedAt": "2026-12-03T08:25:12.799915+00:00",
       "sizeBytes": 767758,
       "sha256": "ed4c04f0d76ef729acb530f9910949f2eaccfeb6805a17c39d52f8c6596fab80"
     },
@@ -125,7 +157,7 @@
       "id": "nsi-population-by-municipality",
       "name": "NSI time series Pop_6.1.1 — population as of 31.12 by oblast, municipality, residence and sex (XLSX, sheets 2010-2025)",
       "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Pop_6.1.1_Pop_DR.xlsx",
-      "downloadedAt": "2026-12-01T18:30:39.0912416+00:00",
+      "downloadedAt": "2026-12-03T08:25:13.044254+00:00",
       "sizeBytes": 351945,
       "sha256": "dd5c7058c5bc26897c0d07d6799601dc34941b392879242f7a3f37963a854206"
     },
@@ -133,7 +165,7 @@
       "id": "nsi-population-working-age",
       "name": "NSI time series Pop_6.1.10 — population under, at and over working age as of 31.12 by oblast, municipality and residence (XLSX, sheets 2010-2025)",
       "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Pop_6.1.10_Pop_DR.xlsx",
-      "downloadedAt": "2026-12-01T18:30:39.6375871+00:00",
+      "downloadedAt": "2026-12-03T08:25:13.27062+00:00",
       "sizeBytes": 937646,
       "sha256": "410125df960e8dcd0aa109ea9cd99327f784a10ec47dc84a32cb4d2bdff37507"
     }
