@@ -58,8 +58,10 @@ public static class NsiXlsx
                 {
                     cells.Add(new NsiGridCell(null, null));
                 }
-                else if (cell.TryGetValue<double>(out var number))
+                else if (cell.DataType == XLDataType.Number && cell.TryGetValue<double>(out var number))
                 {
+                    // only real numeric cells read as numbers: text like the "85+" age band would
+                    // otherwise parse as 85 (NumberStyles.Any allows a trailing sign)
                     cells.Add(new NsiGridCell(number, null));
                 }
                 else
