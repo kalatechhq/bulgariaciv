@@ -22,6 +22,8 @@ public sealed class Census2021LensBuilderTests : IDisposable
         "census2021-households-5plus-share", "census2021-rented-homes-share", "census2021-second-empty-homes-share",
     };
 
+    private static readonly string[] ExpectedShapeIds = { "F-BLG02", "F-BLG03", "F-RUS01", "F-VAR01" };
+
     private static readonly string[] NumberLensIds =
     {
         "census2021-average-age", "census2021-sex-ratio-20-39", "census2021-dependency-ratio",
@@ -71,7 +73,7 @@ public sealed class Census2021LensBuilderTests : IDisposable
         Assert.Equal(0.2, byId["census2021-second-empty-homes-share"].Values["F-BLG03"] ?? double.NaN, 10);
 
         Assert.Equal(
-            new[] { "F-BLG02", "F-BLG03", "F-RUS01", "F-VAR01" },
+            ExpectedShapeIds,
             byId["census2021-under18-share"].Values.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
     }
 
