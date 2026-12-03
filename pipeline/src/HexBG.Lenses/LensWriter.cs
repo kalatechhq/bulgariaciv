@@ -30,6 +30,7 @@ public static class LensWriter
             ["file"] = lens.File,
             ["values"] = JsonSerializer.SerializeToNode(lens.Values, Options),
         };
+
         // "format" is optional in the web schema; omitted entirely when the lens has none
         if (lens.Format is not null)
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 using HexBG.Geo;
@@ -25,6 +26,12 @@ public static class Census2021LensBuilder
 
     private static readonly Regex BandRange = new(@"^(\d+)-(\d+)$", RegexOptions.Compiled);
     private static readonly Regex BandOpen = new(@"^(\d+)\+$", RegexOptions.Compiled);
+
+    private static readonly IReadOnlyList<string> PopulationSource = new[] { SourceRegistry.NsiCensus2021PopulationId };
+    private static readonly IReadOnlyList<string> EducationSource = new[] { SourceRegistry.NsiCensus2021EducationId };
+    private static readonly IReadOnlyList<string> ActivitySource = new[] { SourceRegistry.NsiCensus2021ActivityId };
+    private static readonly IReadOnlyList<string> HouseholdsSource = new[] { SourceRegistry.NsiCensus2021HouseholdsId };
+    private static readonly IReadOnlyList<string> HousingSource = new[] { SourceRegistry.NsiCensus2021HousingId };
 
     public static Census2021LensResult Build(
         IReadOnlyDictionary<string, string> cachePaths,
@@ -204,12 +211,6 @@ public static class Census2021LensBuilder
         return new Census2021LensResult(lenses, reconciliations, obshtinasWithoutAdm2);
     }
 
-    private static readonly IReadOnlyList<string> PopulationSource = new[] { SourceRegistry.NsiCensus2021PopulationId };
-    private static readonly IReadOnlyList<string> EducationSource = new[] { SourceRegistry.NsiCensus2021EducationId };
-    private static readonly IReadOnlyList<string> ActivitySource = new[] { SourceRegistry.NsiCensus2021ActivityId };
-    private static readonly IReadOnlyList<string> HouseholdsSource = new[] { SourceRegistry.NsiCensus2021HouseholdsId };
-    private static readonly IReadOnlyList<string> HousingSource = new[] { SourceRegistry.NsiCensus2021HousingId };
-
     private static LensReconciliation ReconcileTheme(string lensId, Census2021Table table, double? publishedTotal)
     {
         var components = table.Municipalities.Values.Select(u => u.Total ?? 0).ToList();
@@ -276,8 +277,8 @@ public static class Census2021LensBuilder
                 continue;
             }
 
-            var lo = int.Parse(match.Groups[1].Value);
-            var hi = int.Parse(match.Groups[2].Value);
+            var lo = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            var hi = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
             if (lo >= minAge && hi <= maxAge)
             {
                 sum = sum is null ? value : sum + value;
@@ -299,14 +300,14 @@ public static class Census2021LensBuilder
         foreach (var (label, value) in unit.Categories)
         {
             var range = BandRange.Match(label);
-            if (range.Success && int.Parse(range.Groups[1].Value) >= minAge)
+            if (range.Success && int.Parse(range.Groups[1].Value, CultureInfo.InvariantCulture) >= minAge)
             {
                 sum = sum is null ? value : sum + value;
                 continue;
             }
 
             var open = BandOpen.Match(label);
-            if (open.Success && int.Parse(open.Groups[1].Value) >= minAge)
+            if (open.Success && int.Parse(open.Groups[1].Value, CultureInfo.InvariantCulture) >= minAge)
             {
                 sum = sum is null ? value : sum + value;
             }
@@ -337,8 +338,8 @@ public static class Census2021LensBuilder
                 continue;
             }
 
-            var lo = int.Parse(range.Groups[1].Value);
-            var hi = int.Parse(range.Groups[2].Value);
+            var lo = int.Parse(range.Groups[1].Value, CultureInfo.InvariantCulture);
+            var hi = int.Parse(range.Groups[2].Value, CultureInfo.InvariantCulture);
             if (lo >= minAge && hi <= maxAge)
             {
                 sum = sum is null ? value : sum + value;
@@ -367,15 +368,16 @@ public static class Census2021LensBuilder
             var range = BandRange.Match(label);
             if (range.Success)
             {
-                var midpoint = (int.Parse(range.Groups[1].Value) + int.Parse(range.Groups[2].Value)) / 2.0;
-                weighted = weighted is null ? midpoint * value : weighted + midpoint * value;
+                var midpoint = (int.Parse(range.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(range.Groups[2].Value, CultureInfo.InvariantCulture)) / 2.0;
+                weighted = weighted is null ? midpoint * value : weighted + (midpoint * value);
                 continue;
             }
 
             var open = BandOpen.Match(label);
             if (open.Success)
             {
-                weighted = weighted is null ? (int.Parse(open.Groups[1].Value) + 2.5) * value : weighted + (int.Parse(open.Groups[1].Value) + 2.5) * value;
+                var openMidpoint = int.Parse(open.Groups[1].Value, CultureInfo.InvariantCulture) + 2.5;
+                weighted = weighted is null ? openMidpoint * value : weighted + (openMidpoint * value);
             }
         }
 

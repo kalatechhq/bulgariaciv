@@ -3,14 +3,6 @@ using System.Text.RegularExpressions;
 namespace HexBG.Lenses;
 
 /// <summary>
-/// One unit of a Census 2021 theme table: the unit row's own total plus its category rows
-/// (indented labels in column A, values in column B), keyed by the normalized category label.
-/// </summary>
-public sealed record Census2021Unit(
-    double? Total,
-    IReadOnlyDictionary<string, double?> Categories);
-
-/// <summary>
 /// One NSI Census 2021 theme table (single-sheet XLSX, municipality level): the country row with
 /// its category rows and the municipality units keyed by obshtina ЕКАТТЕ code. Unit rows (country,
 /// oblast, municipality) are classified against the ЕКАТТЕ spine exactly like the NSI time-series
@@ -96,14 +88,13 @@ public sealed record Census2021Table(
             if (municipality is not null)
             {
                 currentMunicipality = municipality;
-                if (!municipalities.ContainsKey(municipality))
+                if (!municipalities.TryGetValue(municipality, out var unit))
                 {
                     municipalities[municipality] = (row.Total, new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase));
                 }
                 else
                 {
                     // a split municipality (e.g. "X-селска" + "X-градска") contributes component rows: totals sum, categories merge
-                    var unit = municipalities[municipality];
                     unit.Total = SumNullable(unit.Total, row.Total);
                     municipalities[municipality] = unit;
                 }
